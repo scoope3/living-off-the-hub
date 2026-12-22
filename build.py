@@ -9,6 +9,7 @@ import argparse
 import html
 import json
 import pathlib
+import re
 import sys
 
 import feed
@@ -46,6 +47,7 @@ class Site:
             here = ' aria-current="page"' if key == current else ""
             return f'<a href="{up}{href}"{here}>{label}</a>'
         updated = max(x["updated"] for x in self.entries)
+        brand = " ".join(f"<span>{e(part)}</span>" for part in re.split(r"(?<=:) ", self.name))    # a narrow screen breaks after the colon
         return f"""<!doctype html>
 <html lang="en">
 <head>
@@ -61,7 +63,7 @@ class Site:
 <body>
 <a class="skip" href="#main">Skip to content</a>
 <header class="top wrap">
-<a class="brand" href="{up}index.html">{HOOK}<span>{e(self.name)}</span></a>
+<a class="brand" href="{up}index.html">{HOOK}<span>{brand}</span></a>
 <nav aria-label="Main">{nav("index.html", "Techniques", "index")}{nav("indicators.html", "Feeds", "indicators") if self.feed else ""}{nav("about.html", "About", "about")}</nav>
 </header>
 <main id="main" class="wrap" tabindex="-1">
@@ -99,7 +101,7 @@ class Site:
 <h1>How attackers use GitHub to reach people</h1>
 <p>{e(self.config["tagline"])}</p></div>
 <ul class="entries">{rows}</ul>"""
-        return self.page(f"{self.name}: how attackers use GitHub to reach people", self.config["tagline"], body, current="index")
+        return self.page(f"{self.name} | How attackers use GitHub to reach people", self.config["tagline"], body, current="index")
 
     def outside(self, r):
         label = f'{e(r["title"])}</a>, {e(r["publisher"])}' if "title" in r else f'{e(r["publisher"])}</a>'
@@ -164,9 +166,9 @@ class Site:
 <li>If it leads to another host or to a package, report that to the hosting provider or the package store too.</li>
 <li>If the repository is honest and only its instructions are abused, tell the maintainer.</li></ol></section>
 <section><h2>Reuse</h2>
-<p>The text and the data are under <a href="https://creativecommons.org/licenses/by/4.0/" rel="noopener noreferrer">CC BY 4.0</a> with credit to {e(self.name)}, and the code is under the MIT License. The techniques are also available <a href="entries.json">as JSON</a>. <a href="{e(self.config["repository_url"])}" rel="noopener noreferrer">Suggest a change on GitHub</a>.</p></section>
+<p>The text and the data are under <a href="https://creativecommons.org/licenses/by/4.0/" rel="noopener noreferrer">CC BY 4.0</a> with credit to {e(self.config["short_name"])}, and the code is under the MIT License. The techniques are also available <a href="entries.json">as JSON</a>. <a href="{e(self.config["repository_url"])}" rel="noopener noreferrer">Suggest a change on GitHub</a>.</p></section>
 </div>"""
-        return self.page(f"About | {self.name}", f"What {self.name} is and how to report a lure.", body, current="about")
+        return self.page(f"About | {self.name}", f"What {self.config['short_name']} is and how to report a lure.", body, current="about")
 
     def indicators(self):
         """The addresses of the feeds. The indicators themselves are only in the feeds."""

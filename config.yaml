@@ -1,5 +1,8 @@
 # The name of the project lives here and nowhere else. Change it, then run build.py.
-name: Living off the Hub
+name: "LOLHub: Living off the Hub"
+
+# The same name inside a sentence.
+short_name: LOLHub
 
 tagline: Techniques seen in real attacks, documented from Groundwork cases.
 

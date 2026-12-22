@@ -41,7 +41,7 @@ main:focus { outline: none; }
 
 .top { display: flex; justify-content: space-between; align-items: center; gap: 1rem; padding-block: 1.1rem; }
 .brand { display: inline-flex; align-items: center; gap: 0.55rem; font: 700 1.3rem/1 var(--slab); color: var(--ink); text-decoration: none; }
-.brand .hook { color: var(--red); width: 18px; height: 27px; }
+.brand .hook { color: var(--red); width: 18px; height: 27px; flex: none; }
 .top nav { display: flex; gap: 0.4rem; }
 .top nav a { padding: 0.6rem 0.7rem; color: var(--ink); text-decoration: none; }
 .top nav a:hover, .top nav a[aria-current] { text-decoration: underline; text-decoration-thickness: 3px; text-decoration-color: var(--red); text-underline-offset: 0.4em; }
@@ -113,7 +113,7 @@ footer { margin-top: 4rem; padding-block: 1.5rem 2.5rem; border-top: 1px solid v
   .route li:has(+ .on-unknown)::after { border-left: 2px dotted var(--soft) !important; }
   .route li:last-child { padding-bottom: 0; }
 }
-@media (max-width: 23rem) {
+@media (max-width: 42rem) {
   .top { flex-wrap: wrap; gap: 0.2rem 1rem; }
   .top nav { margin-left: -0.7rem; }
 }
@@ -131,3 +131,5 @@ footer { margin-top: 4rem; padding-block: 1.5rem 2.5rem; border-top: 1px solid v
 .feeds p { max-width: 62ch; }
 .feeds code { display: block; margin-top: 0.25rem; font-size: 0.95rem; overflow-wrap: anywhere; }
 @media (max-width: 42rem) { .feeds li { grid-template-columns: 1fr; justify-items: start; } }
+
+.brand span span { display: inline-block; }
