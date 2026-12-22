@@ -3,6 +3,8 @@ import csv
 import io
 import json
 import pathlib
+import posixpath
+import re
 import subprocess
 import sys
 import tempfile
@@ -78,6 +80,16 @@ class FeedTest(unittest.TestCase):
             if name.endswith(".html"):
                 for tag in ("<script", "<form", "<select", "<input", "<button"):
                     self.assertNotIn(tag, text, name)
+
+    def test_every_address_on_the_feeds_page_opens(self):
+        """A person who opens the printed MISP address gets a page, not GitHub's 404."""
+        files, base = self.files(), "https://scoope3.github.io/living-off-the-hub/"
+        shown = re.findall(re.escape(base) + r"([^<\"]+)</a>", files["indicators.html"])
+        self.assertEqual(len(shown), 4)
+        for path in shown:
+            self.assertTrue(path in files or path + "/index.html" in files, path)
+        for link in re.findall(r'href="([^"#:]+)"', files["feed/misp/index.html"]):
+            self.assertIn(posixpath.normpath("feed/misp/" + link), files)
 
     def test_withdrawn_row_leaves_and_event_gets_newer(self):
         before = self.files()

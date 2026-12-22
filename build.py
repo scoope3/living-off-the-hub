@@ -185,6 +185,16 @@ class Site:
         return self.page(f"Feeds | {self.name}", "The indicators behind the techniques as a MISP feed, a STIX 2.1 bundle, CSV and a host list.",
                          body, current="indicators")
 
+    def misp_page(self):
+        """What a browser gets at the MISP feed's address. MISP itself reads manifest.json below it."""
+        address = f'{self.config["site_url"]}/feed/misp'
+        body = f"""<div class="intro"><h1>MISP feed</h1>
+<p>This address is for MISP. Add it there as a feed with the source format MISP Feed.</p></div>
+<ul class="feeds"><li><h2>Address</h2><div><code>{e(address)}</code></div></li>
+<li><h2>Events</h2><div><p>The list of events that MISP reads first.</p><code><a href="manifest.json">manifest.json</a></code></div></li>
+<li><h2>Other formats</h2><div><p><a href="../../indicators.html">STIX 2.1, CSV and a host list</a></p></div></li></ul>"""
+        return self.page(f"MISP feed | {self.name}", "The address of the MISP feed.", body, up="../../", current="indicators")
+
     def export(self):
         out = []
         for x in self.entries:
@@ -207,6 +217,7 @@ def render(root=library.ROOT, cases=None):
         files["feed/hosts.txt"] = site.feed.hosts()
         files["feed/stix/bundle.json"] = site.feed.stix(site.case_link)
         files.update({f"feed/misp/{k}": v for k, v in site.feed.misp(site.case_link).items()})
+        files["feed/misp/index.html"] = site.misp_page()
     for asset in ("style.css", "icon.svg"):
         files[f"assets/{asset}"] = (root / "site" / asset).read_text(encoding="utf-8")
     return {k: v.encode("utf-8") for k, v in files.items()}
