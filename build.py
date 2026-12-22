@@ -291,13 +291,13 @@ class Site:
         def safe(text):
             return e(text.replace("http", "hxxp", 1).replace(".", "[.]") if text.startswith("http") else text.replace(".", "[.]"))
 
-        def way(title, text, path):
-            url = f"{base}/{path}"
+        def way(title, text, path, folder=""):
+            url = f"{base}/{folder or path}"
             return (f'<li><h2>{title}</h2><div><p>{text}</p><code><a href="{e(path)}">{e(url)}</a></code></div>'
                     f'<button type="button" data-copy="{e(url)}" hidden>Copy address</button></li>')
         ways = "".join((
-            way("MISP", "In MISP, open Sync Actions, Feeds, Add Feed. Choose the source format MISP Feed and give this address without "
-                "<b>manifest.json</b>. Each case is one event that keeps its ID and is updated when the case changes.", "feed/misp/manifest.json"),
+            way("MISP", "In MISP, open Sync Actions, Feeds, Add Feed. Choose the source format MISP Feed and give this address. "
+                "Each case is one event that keeps its ID and is updated when the case changes.", "feed/misp/manifest.json", "feed/misp"),
             way("STIX 2.1", "One bundle with a report for each case and the indicators behind it. IDs stay the same from one day to the "
                 "next. It is a file to fetch on a schedule. It is not a TAXII server.", "feed/stix/bundle.json"),
             way("CSV", "Every current indicator with its role, case, evidence and source.", "feed/indicators.csv"),
