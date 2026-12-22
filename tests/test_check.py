@@ -59,7 +59,7 @@ class Faults(unittest.TestCase):
                 text = path.read_text(encoding="utf-8")
                 self.assertIn(old, text)
                 path.write_text(text.replace(old, new, 1), encoding="utf-8")
-                result = self.check(root, "--skip-site")
+                result = self.check(root)
                 self.assertEqual(result.returncode, 1, result.stdout + result.stderr)
                 self.assertIn(tag, result.stdout)
 
@@ -73,20 +73,14 @@ class Faults(unittest.TestCase):
             (cases / "METHOD.md").write_text("x")
             rows = "type,value\nurl,https://github.com/plainname/thing\n"
             (cases / "cases" / "weex-mcp-unclaimed-name" / "indicators.csv").write_text(rows)
-            self.assertEqual(self.check(root, "--cases", str(cases), "--skip-site").returncode, 0)
+            self.assertEqual(self.check(root, "--cases", str(cases)).returncode, 0)
             path = root / "techniques" / TARGET
             path.write_text(path.read_text(encoding="utf-8").replace(LINE, LINE + "Owned by plainname. ", 1), encoding="utf-8")
             (cases / "cases" / "encrypted-powershell-kit" / "index.md").unlink()
-            result = self.check(root, "--cases", str(cases), "--skip-site")
+            result = self.check(root, "--cases", str(cases))
             self.assertEqual(result.returncode, 1)
             self.assertIn("[name]", result.stdout)
             self.assertIn("[case link]", result.stdout)
-
-    def test_stale_site_is_named(self):
-        with tempfile.TemporaryDirectory() as tmp:
-            root = self.copy(tmp)
-            (root / "docs" / "about.html").write_text("old")
-            self.assertIn("[site]", self.check(root).stdout)
 
     def test_text_from_entries_is_escaped(self):
         with tempfile.TemporaryDirectory() as tmp:

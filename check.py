@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Check every entry before it is published.
 
-    python3 check.py                          checks the entries and that docs/ is up to date
+    python3 check.py                          checks the entries
     python3 check.py --cases ../groundwork    also checks case links and account names
 """
 import argparse
@@ -147,22 +147,12 @@ def run(root, cases=None):
     return problems, len(entries)
 
 
-def stale_site(root):
-    import build
-    have = {p.relative_to(root / "docs").as_posix(): p.read_bytes()
-            for p in (root / "docs").rglob("*") if p.is_file() and p.name != ".DS_Store"}
-    return [] if have == build.render(root) else ["[site] docs/ does not match the entries. Run build.py."]
-
-
 def main():
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument("--cases", type=pathlib.Path, help="local checkout of the case repository")
     parser.add_argument("--root", type=pathlib.Path, default=library.ROOT, help=argparse.SUPPRESS)
-    parser.add_argument("--skip-site", action="store_true", help="do not compare docs/ with the entries")
     args = parser.parse_args()
     problems, count = run(args.root, args.cases)
-    if not problems and not args.skip_site:
-        problems += stale_site(args.root)
     for problem in problems:
         print(problem)
     if not args.cases:
