@@ -1,5 +1,7 @@
 # Living off the Hub
 
+**Website: https://scoope3.github.io/living-off-the-hub/**
+
 A library of GitHub lure techniques. The name follows "living off the land", where attackers use tools that are already on a machine. Here they use what GitHub already offers: repositories, stars, forks, releases and Pages.
 
 This is a reference for defenders. It describes the ways attackers use GitHub to reach people: what a visitor sees, how the trick works, how to spot it and where to report it.
@@ -25,7 +27,7 @@ One entry is different. In `unclaimed-package-name` the repository is honest and
 
 ## Open the website
 
-Open `docs/index.html` in a browser. It needs no server and loads nothing from other sites.
+The website is at **https://scoope3.github.io/living-off-the-hub/**. It is served by GitHub Pages from `docs/` and loads nothing from other sites.
 
 ## Add or change an entry
 
