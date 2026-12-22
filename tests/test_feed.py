@@ -97,7 +97,33 @@ class FeedTest(unittest.TestCase):
         self.assertGreater(int(now["timestamp"]), int(old["timestamp"]))
         self.write(ROWS)
         self.commit("2099-01-02T00:00:00Z")
-        self.assertNotIn("deleted", attributes()[old["uuid"]])
+        self.assertIs(attributes()[old["uuid"]]["deleted"], False)
+
+    def test_emptied_case_still_sends_its_deletions(self):
+        (self.repo / "cases/two").mkdir()
+        (self.repo / "cases/two/index.md").write_text("# Case two\n")
+        (self.repo / "cases/two/indicators.csv").write_text(HEAD + "domain,bad.example,e,operator,role,words,,2026-01-01,,readme,\n")
+        self.commit("2099-01-01T00:00:00Z")
+        for change in (lambda: (self.repo / "cases/two/indicators.csv").write_text(HEAD),
+                       lambda: [p.unlink() for p in (self.repo / "cases/two").iterdir()]):
+            change()
+            self.commit("2099-01-02T00:00:00Z")
+            events = [json.loads(v)["Event"] for k, v in self.files().items() if k.startswith("feed/misp/") and '"Event"' in v]
+            self.assertEqual(sorted(sum(a.get("deleted", False) for a in x["Attribute"]) for x in events), [0, 1])
+
+    def test_broken_old_row_does_not_stop_later_builds(self):
+        path = self.repo / "cases/one/indicators.csv"
+        good = path.read_text()
+        path.write_text(good + "url\n")
+        self.commit("2099-01-01T00:00:00Z")
+        path.write_text(good)
+        self.commit("2099-01-02T00:00:00Z")
+        self.files()
+
+    def test_ordinary_at_signs_pass(self):
+        path = self.repo / "cases/one/indicators.csv"
+        path.write_text(path.read_text().replace(",words,", ",fetched axios@1.14.1 and https://medium.com/@user/post.html,"))
+        self.files()
 
     def test_report_keeps_its_created_time(self):
         def report():
@@ -131,7 +157,7 @@ class FeedTest(unittest.TestCase):
 
     def test_bad_input_stops_the_build(self):
         for rows in ([], [("domain", "=1+1", "", True, [])], [("url", " =1+1", "", True, [])], [("url", "\uff1d1", "", True, [])],
-                     [("url", "a\u202eb", "", True, [])], [("domain", "github.com", "", True, [])], [("domain", "x y#z", "", True, [])],
+                     [("url", "a\u202eb", "", True, [])], [("domain", "github.com", "", True, [])], [("domain", "vercel.app", "", True, [])], [("ip", "224.0.0.1", "", True, [])], [("domain", "x y#z", "", True, [])],
                      [("ip", "0.0.0.0/0", "", True, [])], [("url", "https://x.example/a@b.example", "", True, [])], [("strange", "x", "", True, [])]):
             with self.subTest(rows):
                 self.write(rows)
