@@ -1,5 +1,6 @@
 """Build the feed from a small case repository and read it the way a subscriber does."""
 import csv
+import importlib.util
 import io
 import json
 import pathlib
@@ -15,12 +16,16 @@ ROOT = pathlib.Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT))
 import build  # noqa: E402
 import feed  # noqa: E402
+import master  # noqa: E402
 
 HEAD = "type,value,evidence_types,scopes,role,description,linked_to,recorded,details,source,source_detail\n"
 ROWS = [("domain", "bad.example", "domain", True, ["malicious-activity"]), ("ip", "8.8.4.4", "ip-dst", False, ["x"]),
         ("email", "someone@example.org", "email-src", False, ["x"]), ("url", "https://github.com/a/<b>", "url", True, ["malicious-activity"])]
 
-IDS = [f"indicator--{uuid.UUID(int=i)}" for i in range(3)] + ["indicator--000000000028472594217799074"]
+IDS = [f"indicator--{uuid.uuid5(feed.NS, str(i))}" for i in range(3)] + ["indicator--000000000028472594217799074"]
+
+STIX = {"spec_version": "2.1", "created": "2026-01-01T00:00:00.000Z", "modified": "2026-01-01T00:00:00.000Z",
+        "valid_from": "2026-01-01T00:00:00.000Z", "pattern_type": "stix", "pattern": "[domain-name:value = 'pattern.example']"}
 
 
 class FeedTest(unittest.TestCase):
@@ -32,7 +37,7 @@ class FeedTest(unittest.TestCase):
         (self.repo / "feed").mkdir()
         (self.repo / "cases/one/index.md").write_text("# Case one\n")
         self.write(ROWS)
-        stix = [{"type": "indicator", "id": IDS[i], "name": f"{t} {v}", "labels": labels, "created": "2026-01-01T00:00:00.000Z"}
+        stix = [{"type": "indicator", "id": IDS[i], "name": f"{t} {v}", "labels": labels, **STIX}
                 for i, (t, v, _, _, labels) in enumerate(ROWS)]
         misp = [{"type": m, "category": "Network activity", "value": v, "to_ids": ids} for _, v, m, ids, _ in ROWS]
         (self.repo / "feed/2026-01-01.stix2.json").write_text(json.dumps({"objects": stix}))
@@ -85,11 +90,12 @@ class FeedTest(unittest.TestCase):
         """A person who opens the printed MISP address gets a page, not GitHub's 404."""
         files, base = self.files(), "https://scoope3.github.io/living-off-the-hub/"
         shown = re.findall(re.escape(base) + r"([^<\"]+)</a>", files["indicators.html"])
-        self.assertEqual(len(shown), 4)
+        self.assertEqual(len(shown), 4 + len(master.GROUPS) + 3)
         for path in shown:
             self.assertTrue(path in files or path + "/index.html" in files, path)
-        for link in re.findall(r'href="([^"#:]+)"', files["feed/misp/index.html"]):
-            self.assertIn(posixpath.normpath("feed/misp/" + link), files)
+        for folder in ("feed/misp/", "feed/all/misp/"):
+            for link in re.findall(r'href="([^"#:]+)"', files[folder + "index.html"]):
+                self.assertIn(posixpath.normpath(folder + link), files)
 
     def test_withdrawn_row_leaves_and_event_gets_newer(self):
         before = self.files()
@@ -180,6 +186,146 @@ class FeedTest(unittest.TestCase):
             with self.subTest(rows):
                 self.write(rows)
                 self.assertRaises(ValueError, self.files)
+
+    # --- the feeds of all indicators
+
+    def table(self, name):
+        return list(csv.DictReader(io.StringIO(self.files()[name])))
+
+    def all_events(self, files=None):
+        return {k: json.loads(v)["Event"] for k, v in (files or self.files()).items() if k.startswith("feed/all/misp/") and '"Event"' in v}
+
+    def second_case(self, rows):
+        (self.repo / "cases/two").mkdir(exist_ok=True)
+        (self.repo / "cases/two/index.md").write_text("# Case two\n")
+        (self.repo / "cases/two/indicators.csv").write_text(HEAD + rows)
+
+    def test_full_list_holds_each_indicator_once_and_the_parts_add_up(self):
+        self.second_case("domain,bad.example,other,kit,second role,words,,2025-12-01,,readme,\n"
+                         "url,https://pages.example/x/y,e,operator,role,words,,2026-01-01,,readme,\n")
+        for name in ("stix2", "misp"):
+            path = self.repo / f"feed/2026-01-01.{name}.json"
+            data = json.loads(path.read_text())
+            (data["objects"] if name == "stix2" else data["Event"]["Attribute"]).append(
+                {"id": f"indicator--{uuid.UUID(int=9)}", "name": "url https://pages.example/x/y", "labels": ["x"]} if name == "stix2" else
+                {"type": "url", "category": "Network activity", "value": "https://pages.example/x/y", "to_ids": False})
+            path.write_text(json.dumps(data))
+        self.commit("2026-01-02T00:00:00Z")
+        files, rows = self.files(), self.table("feed/all.csv")
+        keys = [(r["type"], r["value"]) for r in rows]
+        self.assertEqual((keys, len(keys)), (sorted(set(keys)), 5))
+        bad = next(r for r in rows if r["value"] == "bad.example")
+        self.assertEqual((bad["cases"], bad["role"], bad["recorded"]), ("one; two", "role; second role", "2025-12-01"))
+        parts = {k: list(csv.DictReader(io.StringIO(v))) for k, v in files.items() if k.startswith("feed/by-type/")}
+        self.assertEqual(set(parts), {f"feed/by-type/{name}.csv" for name in master.GROUPS})
+        joined = [{k: v for k, v in r.items() if k not in master.OWNER} for part in parts.values() for r in part]
+        self.assertEqual(sorted(joined, key=lambda r: (r["type"], r["value"])), rows)
+        self.assertEqual([r["value"] for r in parts["feed/by-type/pages.csv"]], ["https://pages.example/x/y"])
+        self.assertEqual([r["value"] for r in parts["feed/by-type/repositories.csv"]], ["https://github.com/a/<b>"])
+        self.assertIn("Repositories (1)", files["indicators.html"])
+
+    def test_owner_email_comes_only_from_a_link(self):
+        name, path = "feed/by-type/repositories.csv", self.repo / "cases/one/indicators.csv"
+        row, = self.table(name)
+        self.assertEqual((row["owner_email"], row["owner_email_warning"]), ("", ""))
+        text = path.read_text()
+        for link, owner in (("https://github.com/a/other", ""), ("https://github.com/a/<b>", "someone@example.org")):
+            path.write_text(text.replace("someone@example.org,e,operator,role,words,", "someone@example.org,e,operator,role,words," + link))
+            row, = self.table(name)
+            self.assertEqual((row["owner_email"], row["owner_email_warning"]), (owner, owner and "may belong to a victim"))
+        self.assertIn("1 with the owner's e-mail address", self.files()["indicators.html"])
+        self.assertEqual({r["type"]: r["warning"] for r in self.table("feed/all.csv")},
+                         {"domain": "", "ip": "", "url": "", "email": "may belong to a victim"})
+
+    def test_full_stix_keeps_labels_and_warns_about_addresses(self):
+        objects = json.loads(self.files()["feed/stix/all.json"])["objects"]
+        labels = {o["name"]: o["labels"] for o in objects if o["type"] == "indicator"}
+        self.assertEqual(labels, {f"{t} {v}": label for t, v, _, _, label in ROWS if t != "email"})
+        mail, = (o for o in objects if o["type"] == "email-addr")
+        # The id that the stix2 library gives this address.
+        self.assertEqual(mail, {"type": "email-addr", "spec_version": "2.1", "id": "email-addr--6c8da77d-e9c8-545c-b65d-09358a426582",
+                                "value": "someone@example.org"})
+        note, = (o for o in objects if o["type"] == "note")
+        self.assertEqual(note["object_refs"], [mail["id"]])
+        self.assertIn("may belong to a victim", note["content"])
+
+    def test_context_host_is_not_malicious_in_the_full_stix(self):
+        rows = self.repo / "cases/one/indicators.csv"
+        rows.write_text(rows.read_text().replace("bad.example,e,", "bad.example,same_page_host,"))
+        objects = json.loads(self.files()["feed/stix/all.json"])["objects"]
+        self.assertNotIn("labels", next(o for o in objects if o.get("name") == "domain bad.example"))
+        self.second_case("domain,bad.example,e,operator,role,words,,2026-01-01,,readme,\n")
+        self.commit("2026-01-02T00:00:00Z")
+        files = self.files()
+        objects = json.loads(files["feed/stix/all.json"])["objects"]
+        self.assertEqual(next(o for o in objects if o.get("name") == "domain bad.example")["labels"], ["malicious-activity"])
+        marks = {a["value"]: a["to_ids"] for x in self.all_events(files).values() for a in x["Attribute"]}
+        self.assertEqual((marks["bad.example"], files["feed/hosts.txt"]), (True, "bad.example\n"))
+
+    def test_full_misp_has_an_event_per_type_and_ids_of_its_own(self):
+        files = self.files()
+        events = self.all_events(files)
+        manifest = json.loads(files["feed/all/misp/manifest.json"])
+        self.assertEqual({f"feed/all/misp/{k}.json" for k in manifest}, set(events))
+        self.assertEqual({x["info"].split(": ")[1] for x in events.values()}, {"Repositories", "Domains", "IP addresses", "E-mail addresses"})
+        marks = {a["value"]: a["to_ids"] for x in events.values() for a in x["Attribute"]}
+        self.assertEqual(marks, {v: ids for _, v, _, ids, _ in ROWS})
+        old = [json.loads(v)["Event"] for k, v in files.items() if k.startswith("feed/misp/") and '"Event"' in v]
+        ids = [{i for x in xs for i in [x["uuid"], *(a["uuid"] for a in x["Attribute"])]} for xs in (old, events.values())]
+        self.assertFalse(ids[0] & ids[1])
+        self.assertEqual(events, self.all_events())
+        for page in ("indicators.html", "feed/all/misp/index.html"):
+            self.assertIn("not both", files[page])
+
+    def test_full_misp_deletes_only_what_no_case_lists(self):
+        def domains():
+            event, = (x for x in self.all_events().values() if x["info"].endswith("Domains"))
+            attribute, = event["Attribute"]
+            return attribute, int(event["timestamp"])
+        self.second_case("domain,bad.example,e,operator,role,words,,2026-01-01,,readme,\n")
+        self.commit("2099-01-01T00:00:00Z")
+        before, first = domains()
+        self.write(ROWS[1:])
+        self.commit("2099-01-02T00:00:00Z")
+        still, second = domains()
+        self.assertEqual((still["uuid"], still["value"], still["deleted"]), (before["uuid"], "bad.example", False))
+        self.second_case("")
+        self.commit("2099-01-03T00:00:00Z")
+        gone, third = domains()
+        self.assertEqual((gone["uuid"], gone["value"], gone["deleted"], gone["to_ids"]), (before["uuid"], "deleted", True, False))
+        self.assertTrue(first < second < third)
+        self.assertNotIn("bad.example", "".join(v for k, v in self.files().items() if "all" in k or "by-type" in k))
+        self.write(ROWS)
+        self.commit("2099-01-04T00:00:00Z")
+        self.assertIs(domains()[0]["deleted"], False)
+
+    @unittest.skipUnless(importlib.util.find_spec("stix2"), "needs stix2")
+    def test_full_stix_loads_with_the_stix2_library(self):
+        import stix2
+        rows = self.repo / "cases/one/indicators.csv"
+        for change in ("bad.example,e,", "bad.example,same_page_host,"):
+            rows.write_text(rows.read_text().replace("bad.example,e,", change))
+            bundle = stix2.parse(self.files()["feed/stix/all.json"])
+            self.assertEqual(sorted(o.type for o in bundle.objects), ["email-addr", "indicator", "indicator", "indicator", "note"])
+
+    @unittest.skipUnless(importlib.util.find_spec("pymisp"), "needs pymisp")
+    def test_full_misp_loads_with_the_pymisp_library(self):
+        import pymisp
+        self.write(ROWS[1:])
+        self.commit("2099-01-01T00:00:00Z")
+        found = {}
+        for data in self.all_events().values():
+            event = pymisp.MISPEvent()
+            event.from_dict(**data)
+            found.update({a.value: bool(a.deleted) for a in event.attributes})
+        self.assertEqual(found, {"deleted": True, **{v: False for _, v, *_ in ROWS[1:]}})
+
+    def test_checks_cover_the_finished_cells(self):
+        for text in ("=1+1", " +1", "a\u202eb", "a\nb", "by someone@example.org"):
+            with self.subTest(text):
+                self.assertRaises(ValueError, master.safe, text)
+        for text, more in (("someone@example.org", {"address": True}), ("@scope/name", {"package": True}), ("axios@1.14.1", {})):
+            self.assertEqual(master.safe(text, **more), text)
 
 
 if __name__ == "__main__":

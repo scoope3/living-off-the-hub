@@ -13,6 +13,7 @@ import sys
 
 import feed
 import library
+import master
 
 SLOT_ORDER = ["repository", "account", "package_registry", "network", "endpoint"]
 
@@ -33,6 +34,7 @@ class Site:
     def __init__(self, root, cases=None):
         self.config, self.schema, pairs = library.load(root)
         self.feed = feed.Feed(cases, root, self.config["feed_start"]) if cases else None
+        self.all = master.Master(self.feed, cases, root, self.config["feed_start"]) if cases else None
         self.levels = library.closed_list(self.schema, "evidence_level")
         self.roles = library.closed_list(self.schema, "repository_role")
         self.where = library.closed_list(self.schema, "where")
@@ -173,16 +175,32 @@ class Site:
         base = self.config["site_url"]
 
         def way(title, text, path, folder=""):
-            return (f'<li><h2>{title}</h2><div><p>{text}</p><code><a href="{e(path)}">{e(f"{base}/{folder or path}")}</a></code></div></li>')
-        ways = "".join((
-            way("MISP", "A feed in MISP format, with one event for each case.", "feed/misp/manifest.json", "feed/misp"),
-            way("STIX 2.1", "One bundle with a report for each case.", "feed/stix/bundle.json"),
-            way("CSV", "Every current indicator with its role and evidence. Some repositories and e-mail addresses may belong to victims.", "feed/indicators.csv"),
-            way("Host list", "Domains and IP addresses marked for detection, one on each line.", "feed/hosts.txt")))
+            text = f"<p>{text}</p>" if text else ""
+            return (f'<li><h3>{title}</h3><div>{text}<code><a href="{e(path)}">{e(f"{base}/{folder or path}")}</a></code></div></li>')
+
+        def part(title, text, ways):
+            return f'<section><h2>{title}</h2><p>{text}</p>\n<ul class="feeds">{"".join(ways)}</ul></section>'
+        rows = self.all.groups
+        owners = sum(bool(r["owner_email"]) for r in rows["repositories"])
+        notes = {"repositories": "Some may belong to victims." + (f" {owners} with the owner's e-mail address." if owners else ""),
+                 "email-addresses": "Authors of commits in lure repositories. Each address may belong to a victim."}
+        parts = (
+            part("All indicators", f"Every current indicator once, {self.feed.count} in total.", (
+                way("CSV", "One list with the cases of each indicator. Some repositories and e-mail addresses may belong to victims.", "feed/all.csv"),
+                way("STIX 2.1", "One bundle. Only what we call malicious has the label malicious-activity.", "feed/stix/all.json"),
+                way("MISP", "A feed in MISP format, with one event for each type. Add this feed or the one by case to a MISP server, not both.",
+                    "feed/all/misp/manifest.json", "feed/all/misp"),
+                way("Host list", "Domains and IP addresses marked for detection, one on each line.", "feed/hosts.txt"))),
+            part("By type", "The same list in parts, as CSV.", (
+                way(f"{title} ({len(rows[name])})", notes.get(name), f"feed/by-type/{name}.csv") for name, title in master.GROUPS.items())),
+            part("By case", "The same indicators, sorted by the case they come from.", (
+                way("MISP", "A feed in MISP format, with one event for each case.", "feed/misp/manifest.json", "feed/misp"),
+                way("STIX 2.1", "One bundle with a report for each case. It holds only what we call malicious.", "feed/stix/bundle.json"),
+                way("CSV", "One row for each indicator in each case.", "feed/indicators.csv"))))
         body = f"""<div class="intro"><h1>Feeds</h1>
 <p>The indicators behind these techniques, for your own tools. Last changed {self.feed.updated:%Y-%m-%d}.</p></div>
-<ul class="feeds">{ways}</ul>"""
-        return self.page(f"Feeds | {self.name}", "The indicators behind the techniques as a MISP feed, a STIX 2.1 bundle, CSV and a host list.",
+{"".join(parts)}"""
+        return self.page(f"Feeds | {self.name}", "All indicators behind the techniques as CSV, STIX 2.1, a MISP feed and a host list, by type and by case.",
                          body, current="indicators")
 
     def misp_page(self):
@@ -194,6 +212,16 @@ class Site:
 <li><h2>Events</h2><div><p>The list of events that MISP reads first.</p><code><a href="manifest.json">manifest.json</a></code></div></li>
 <li><h2>Other formats</h2><div><p><a href="../../indicators.html">STIX 2.1, CSV and a host list</a></p></div></li></ul>"""
         return self.page(f"MISP feed | {self.name}", "The address of the MISP feed.", body, up="../../", current="indicators")
+
+    def all_misp_page(self):
+        address = f'{self.config["site_url"]}/feed/all/misp'
+        body = f"""<div class="intro"><h1>MISP feed of all indicators</h1>
+<p>This address is for MISP. Add it there as a feed with the source format MISP Feed. A MISP server should take either this feed or the <a href="../../misp/index.html">feed by case</a>, not both, because they hold the same indicators.</p></div>
+<ul class="feeds"><li><h2>Address</h2><div><code>{e(address)}</code></div></li>
+<li><h2>Events</h2><div><p>The list of events that MISP reads first, one for each type of indicator.</p><code><a href="manifest.json">manifest.json</a></code></div></li>
+<li><h2>Other formats</h2><div><p><a href="../../../indicators.html">STIX 2.1, CSV and a host list</a></p></div></li></ul>"""
+        return self.page(f"MISP feed of all indicators | {self.name}", "The address of the MISP feed of all indicators.", body, up="../../../",
+                         current="indicators")
 
     def export(self):
         out = []
@@ -218,6 +246,11 @@ def render(root=library.ROOT, cases=None):
         files["feed/stix/bundle.json"] = site.feed.stix(site.case_link)
         files.update({f"feed/misp/{k}": v for k, v in site.feed.misp(site.case_link).items()})
         files["feed/misp/index.html"] = site.misp_page()
+        files["feed/all.csv"] = site.all.csv()
+        files.update({f"feed/by-type/{k}.csv": v for k, v in site.all.by_type().items()})
+        files["feed/stix/all.json"] = site.all.stix()
+        files.update({f"feed/all/misp/{k}": v for k, v in site.all.misp().items()})
+        files["feed/all/misp/index.html"] = site.all_misp_page()
     for asset in ("style.css", "icon.svg"):
         files[f"assets/{asset}"] = (root / "site" / asset).read_text(encoding="utf-8")
     return {k: v.encode("utf-8") for k, v in files.items()}
