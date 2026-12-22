@@ -224,41 +224,83 @@ class FeedTest(unittest.TestCase):
         self.assertEqual([r["value"] for r in parts["feed/by-type/repositories.csv"]], ["https://github.com/a/<b>"])
         self.assertIn("Repositories (1)", files["indicators.html"])
 
-    def test_owner_email_comes_only_from_a_link(self):
-        name, path = "feed/by-type/repositories.csv", self.repo / "cases/one/indicators.csv"
-        row, = self.table(name)
-        self.assertEqual((row["owner_email"], row["owner_email_warning"]), ("", ""))
-        text = path.read_text()
-        for link, owner in (("https://github.com/a/other", ""), ("https://github.com/a/<b>", "someone@example.org")):
-            path.write_text(text.replace("someone@example.org,e,operator,role,words,", "someone@example.org,e,operator,role,words," + link))
-            row, = self.table(name)
-            self.assertEqual((row["owner_email"], row["owner_email_warning"]), (owner, owner and "may belong to a victim"))
-        self.assertIn("1 with the owner's e-mail address", self.files()["indicators.html"])
-        self.assertEqual({r["type"]: r["warning"] for r in self.table("feed/all.csv")},
-                         {"domain": "", "ip": "", "url": "", "email": "may belong to a victim"})
+    def link(self, evidence, link, address="someone@example.org"):
+        path = self.repo / "cases/one/indicators.csv"
+        self.write([r for r in ROWS if r[0] != "email"])
+        path.write_text(path.read_text() + f"email,{address},{evidence},operator,role,words,{link},2026-01-01,,readme,\n")
 
-    def test_full_stix_keeps_labels_and_warns_about_addresses(self):
+    def test_owner_email_comes_only_from_a_link_of_the_right_kind(self):
+        name, link = "feed/by-type/repositories.csv", "https://github.com/a/<b>"
+        for evidence, linked, basis in (("lure_commit_author", "", ""), ("e", link, ""), ("lure_commit_author_name", link, ""),
+                                        ("lure_commit_author", "https://github.com/a", ""),
+                                        ("lure_commit_author", link, "commit author, linked by GitHub to the account"),
+                                        ("lure_repo_owner", link, "address on the account's commits, linked by GitHub")):
+            with self.subTest((evidence, linked)):
+                self.link(evidence, linked)
+                row, = self.table(name)
+                self.assertEqual([row[k] for k in master.OWNER],
+                                 ["someone@example.org", basis, "may belong to a victim"] if basis else ["", "", ""])
+                self.assertEqual("1 with the owner's e-mail address" in self.files()["indicators.html"], bool(basis))
+
+    def test_two_owner_addresses_keep_their_own_basis(self):
+        link = "https://github.com/a/<b>"
+        self.link("lure_repo_owner", link)
+        path = self.repo / "cases/one/indicators.csv"
+        path.write_text(path.read_text() + f"email,another@example.org,lure_commit_author,operator,role,words,{link},2026-01-01,,readme,\n")
+        data = json.loads((self.repo / "feed/2026-01-01.misp.json").read_text())
+        data["Event"]["Attribute"].append({"type": "email-src", "category": "Network activity", "value": "another@example.org", "to_ids": False})
+        (self.repo / "feed/2026-01-01.misp.json").write_text(json.dumps(data))
+        path = self.repo / "feed/2026-01-01.stix2.json"
+        data = json.loads(path.read_text())
+        data["objects"].append({**data["objects"][2], "name": "email another@example.org"})
+        path.write_text(json.dumps(data))
+        row, = self.table("feed/by-type/repositories.csv")
+        self.assertEqual(row["owner_email"], "another@example.org; someone@example.org")
+        self.assertEqual(row["owner_email_basis"], "; ".join(master.BASIS.values()))
+
+    def test_link_to_an_unlisted_repository_stops_the_build(self):
+        good = "https://github.com/a/<b>"
+        for link in ("https://github.com/a/other", good + "/", "https://GitHub.com/a/<b>", "github.com/a/<b>", f"{good}; {good}"):
+            with self.subTest(link):
+                self.link("lure_commit_author", link)
+                with self.assertRaisesRegex(ValueError, "case one is linked to .* not exactly one listed repository") as caught:
+                    self.files()
+                self.assertNotIn("someone", str(caught.exception))
+
+    def test_warning_column(self):
+        files = self.files()
+        self.assertEqual({r["type"]: r["warning"] for r in self.table("feed/all.csv")},
+                         {"domain": "", "ip": "not for detection", "url": "", "email": "may belong to a victim"})
+        self.assertEqual([r["warning"] for r in self.table("feed/by-type/ip-addresses.csv")], ["not for detection"])
+        self.assertIn("1 of these 1 are not for detection", files["indicators.html"])
+
+    def test_full_stix_has_no_pattern_for_addresses_and_unmarked_hosts(self):
         objects = json.loads(self.files()["feed/stix/all.json"])["objects"]
         labels = {o["name"]: o["labels"] for o in objects if o["type"] == "indicator"}
-        self.assertEqual(labels, {f"{t} {v}": label for t, v, _, _, label in ROWS if t != "email"})
-        mail, = (o for o in objects if o["type"] == "email-addr")
-        # The id that the stix2 library gives this address.
+        self.assertEqual(labels, {f"{t} {v}": label for t, v, _, marked, label in ROWS if marked})
+        by_id = {o["id"]: o for o in objects}
+        notes = {o["abstract"]: [by_id[i] for i in o["object_refs"]] for o in objects if o["type"] == "note"}
+        mail, = notes["These e-mail addresses may belong to a victim"]
+        host, = notes["These hosts are not for detection"]
+        marking, = mail.pop("object_marking_refs")
+        self.assertIn("may belong to a victim", by_id[marking]["definition"]["statement"])
+        # The ids that the stix2 library gives these values.
         self.assertEqual(mail, {"type": "email-addr", "spec_version": "2.1", "id": "email-addr--6c8da77d-e9c8-545c-b65d-09358a426582",
                                 "value": "someone@example.org"})
-        note, = (o for o in objects if o["type"] == "note")
-        self.assertEqual(note["object_refs"], [mail["id"]])
-        self.assertIn("may belong to a victim", note["content"])
+        self.assertEqual(host, {"type": "ipv4-addr", "spec_version": "2.1", "id": "ipv4-addr--089ee94a-5879-5641-a5c8-96f23028d408", "value": "8.8.4.4"})
 
-    def test_context_host_is_not_malicious_in_the_full_stix(self):
+    def test_context_host_is_an_observable_until_a_case_marks_it(self):
         rows = self.repo / "cases/one/indicators.csv"
         rows.write_text(rows.read_text().replace("bad.example,e,", "bad.example,same_page_host,"))
-        objects = json.loads(self.files()["feed/stix/all.json"])["objects"]
-        self.assertNotIn("labels", next(o for o in objects if o.get("name") == "domain bad.example"))
+        text = self.files()["feed/stix/all.json"]
+        self.assertNotIn("domain bad.example", text)
+        self.assertEqual([o["value"] for o in json.loads(text)["objects"] if o["type"] == "domain-name"], ["bad.example"])
         self.second_case("domain,bad.example,e,operator,role,words,,2026-01-01,,readme,\n")
         self.commit("2026-01-02T00:00:00Z")
         files = self.files()
         objects = json.loads(files["feed/stix/all.json"])["objects"]
         self.assertEqual(next(o for o in objects if o.get("name") == "domain bad.example")["labels"], ["malicious-activity"])
+        self.assertFalse([o for o in objects if o["type"] == "domain-name"])
         marks = {a["value"]: a["to_ids"] for x in self.all_events(files).values() for a in x["Attribute"]}
         self.assertEqual((marks["bad.example"], files["feed/hosts.txt"]), (True, "bad.example\n"))
 
@@ -306,7 +348,12 @@ class FeedTest(unittest.TestCase):
         for change in ("bad.example,e,", "bad.example,same_page_host,"):
             rows.write_text(rows.read_text().replace("bad.example,e,", change))
             bundle = stix2.parse(self.files()["feed/stix/all.json"])
-            self.assertEqual(sorted(o.type for o in bundle.objects), ["email-addr", "indicator", "indicator", "indicator", "note"])
+            hosts = ["ipv4-addr"] if change.endswith(",e,") else ["domain-name", "ipv4-addr"]
+            self.assertEqual(sorted(o.type for o in bundle.objects),
+                             sorted(["email-addr", "marking-definition", "note", "note", *hosts, *["indicator"] * (3 - len(hosts))]))
+            for o in bundle.objects:
+                if "value" in o:
+                    self.assertEqual(type(o)(value=o.value).id, o.id)
 
     @unittest.skipUnless(importlib.util.find_spec("pymisp"), "needs pymisp")
     def test_full_misp_loads_with_the_pymisp_library(self):

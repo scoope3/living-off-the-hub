@@ -183,11 +183,14 @@ class Site:
         rows = self.all.groups
         owners = sum(bool(r["owner_email"]) for r in rows["repositories"])
         notes = {"repositories": "Some may belong to victims." + (f" {owners} with the owner's e-mail address." if owners else ""),
-                 "email-addresses": "Authors of commits in lure repositories. Each address may belong to a victim."}
+                 "email-addresses": "Addresses on commits that GitHub links to the owner of a lure repository. Each may belong to a victim."}
+        for name in ("domains", "ip-addresses"):
+            if quiet := sum(r["warning"] == master.NO_DETECTION for r in rows[name]):
+                notes[name] = f"{quiet} of these {len(rows[name])} are not for detection. The warning column marks them."
         parts = (
             part("All indicators", f"Every current indicator once, {self.feed.count} in total.", (
-                way("CSV", "One list with the cases of each indicator. Some repositories and e-mail addresses may belong to victims.", "feed/all.csv"),
-                way("STIX 2.1", "One bundle. Only what we call malicious has the label malicious-activity.", "feed/stix/all.json"),
+                way("CSV", "One list with the cases of each indicator. Some repositories and e-mail addresses may belong to victims, and some hosts are not for detection. See the warning column.", "feed/all.csv"),
+                way("STIX 2.1", "One bundle. E-mail addresses and hosts that are not for detection are in it as observables, without a detection pattern.", "feed/stix/all.json"),
                 way("MISP", "A feed in MISP format, with one event for each type. Add this feed or the one by case to a MISP server, not both.",
                     "feed/all/misp/manifest.json", "feed/all/misp"),
                 way("Host list", "Domains and IP addresses marked for detection, one on each line.", "feed/hosts.txt"))),

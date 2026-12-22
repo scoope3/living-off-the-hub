@@ -5,6 +5,7 @@ This is a file of its own because the events of the case feed carry the time of 
 import csv
 import hashlib
 import io
+import ipaddress
 import json
 import re
 import unicodedata
@@ -14,14 +15,19 @@ from datetime import datetime, timezone
 import feed
 
 COLUMNS = ["type", "value", "role", "cases", "scopes", "evidence_types", "recorded", "linked_to", "source", "details", "description", "warning"]
-OWNER = ["owner_email", "owner_email_warning"]  # only in the list of repositories
+OWNER = ["owner_email", "owner_email_basis", "owner_email_warning"]  # only in the list of repositories
 WARNING = "may belong to a victim"
+NO_DETECTION = "not for detection"
+# The kinds of e-mail rows that name the owner of a repository, and why. Any other kind does not fill owner_email.
+BASIS = {"lure_commit_author": "commit author, linked by GitHub to the account",
+         "lure_repo_owner": "address on the account's commits, linked by GitHub"}
 GROUPS = {"repositories": "Repositories", "pages": "Pages", "domains": "Domains", "ip-addresses": "IP addresses",
           "email-addresses": "E-mail addresses", "packages": "Packages", "file-hashes": "File hashes",
           "smart-contracts": "Smart contracts", "wallets": "Wallets"}
 GROUP_OF = {"domain": "domains", "ip": "ip-addresses", "email": "email-addresses", "package": "packages", "sha256": "file-hashes",
             "contract_address": "smart-contracts", "crypto_address": "wallets"}
 REPOSITORY = re.compile(r"https://github\.com/[^/?#]+/[^/?#]+/?")
+LIKE_REPOSITORY = re.compile(r"github\.com/[^/\s]+/[^/\s]", re.I)
 OBSERVABLES = uuid.UUID("00abedb4-aa42-466c-9c01-fed23315a9b7")  # the namespace STIX 2.1 sets for the ids of observables
 
 
@@ -69,19 +75,23 @@ class Master:
         for row in source.rows:
             self.found.setdefault((row["type"], row["value"]), []).append(row)
         self.found = dict(sorted(self.found.items()))
-        owners = {}
-        for row in source.rows:
-            if row["type"] == "email":
-                owners.setdefault(row["linked_to"], set()).add(row["value"])
+        owners = {}  # repository -> address -> why it is the owner's
+        for row in (r for r in source.rows if r["type"] == "email"):
+            link = row["linked_to"]
+            if LIKE_REPOSITORY.search(link) and (("url", link) not in self.found or group("url", link) != "repositories"):
+                raise ValueError(f"an e-mail row of case {row['case']} is linked to {link!r}, which is not exactly one listed repository")
+            if basis := next((text for kind, text in BASIS.items() if kind in row["evidence_types"].split(";")), None):
+                owners.setdefault(link, {})[row["value"]] = basis
         self.groups = {name: [] for name in GROUPS}
         for (kind, value), rows in self.found.items():
             row = {k: "; ".join(sorted({r[k] for r in rows} - {""})) for k in COLUMNS if k not in ("cases", "warning")}
             row["cases"] = "; ".join(sorted({r["case"] for r in rows}))
             row["recorded"] = min((r["recorded"] for r in rows if r["recorded"]), default="")
-            row["warning"] = WARNING if kind == "email" else ""
+            row["warning"] = WARNING if kind == "email" else NO_DETECTION if self.unmarked_host(kind, rows) else ""
             name = group(kind, value)
             if name == "repositories":
-                row["owner_email"] = "; ".join(sorted(owners.get(value, ())))
+                found = sorted(owners.get(value, {}).items())  # both cells in the same order
+                row["owner_email"], row["owner_email_basis"] = ("; ".join(x) for x in (zip(*found) if found else ((), ())))
                 row["owner_email_warning"] = WARNING if row["owner_email"] else ""
             for key, cell in row.items():
                 safe(cell, key == "owner_email" or (key, kind) == ("value", "email"), (key, kind) == ("value", "package"))
@@ -96,6 +106,9 @@ class Master:
             self.changed[name] = max(self.changed.get(name, own), source.changed[case])
             if (kind, value) not in self.found:
                 self.withdrawn[name].add((kind, value))
+
+    def unmarked_host(self, kind, rows):
+        return kind in ("domain", "ip") and not any(self.feed.marked(r) for r in rows)
 
     @staticmethod
     def table(rows, columns):
@@ -113,31 +126,41 @@ class Master:
         return {name: self.table(rows, COLUMNS + OWNER if name == "repositories" else COLUMNS) for name, rows in self.groups.items()}
 
     def stix(self):
-        """The objects Groundwork published, with their labels. E-mail addresses are observables and not indicators."""
+        """The objects Groundwork published. E-mail addresses and hosts not for detection are observables, without a pattern."""
         def moment(stamp):
             return datetime.fromtimestamp(stamp, timezone.utc).strftime("%Y-%m-%dT%H:%M:%S.000Z")
-        objects, addresses = [], []
+
+        def observable(kind, value):
+            key = uuid.uuid5(OBSERVABLES, json.dumps({"value": value}, ensure_ascii=False, separators=(",", ":")))
+            return {"type": kind, "spec_version": "2.1", "id": f"{kind}--{key}", "value": value}
+
+        def note(name, groups, abstract, content, about):
+            return {"type": "note", "spec_version": "2.1", "id": f"note--{uuid.uuid5(feed.NS, 'all-note|' + name)}",
+                    "created": moment(self.start), "modified": moment(max(self.start, *(self.changed.get(g, 0) for g in groups))),
+                    "abstract": abstract, "content": content, "object_refs": [x["id"] for x in about]}
+        # An observable has no field for a remark, so each address carries the warning as a marking.
+        marking = {"type": "marking-definition", "spec_version": "2.1", "id": f"marking-definition--{uuid.uuid5(feed.NS, 'all-marking|email')}",
+                   "created": moment(self.start), "definition_type": "statement",
+                   "definition": {"statement": f"This e-mail address {WARNING}. It is {NO_DETECTION}."}}
+        objects, addresses, hosts = [], [], []
         for (kind, value), rows in self.found.items():
             if kind == "email":
-                key = uuid.uuid5(OBSERVABLES, json.dumps({"value": value}, ensure_ascii=False, separators=(",", ":")))
-                addresses.append({"type": "email-addr", "spec_version": "2.1", "id": f"email-addr--{key}", "value": value})
-                continue
-            item = dict(self.feed.stix_objects[f"{kind} {value}"])
-            if "malicious-activity" in item["labels"] and all(self.feed.context_only(r) for r in rows):
-                item["labels"] = [x for x in item["labels"] if x != "malicious-activity"]
-                item["modified"] = max(item["modified"], moment(self.changed[group(kind, value)]))
-                if not item["labels"]:  # STIX has no empty lists
-                    del item["labels"]
-            for text in item.values():
-                safe(str(text))
-            objects.append(item)
+                addresses.append({**observable("email-addr", value), "object_marking_refs": [marking["id"]]})
+            elif self.unmarked_host(kind, rows):
+                hosts.append(observable("domain-name" if kind == "domain" else f"ipv{ipaddress.ip_address(value).version}-addr", value))
+            else:
+                item = self.feed.stix_objects[f"{kind} {value}"]
+                for text in item.values():
+                    safe(str(text))
+                objects.append(item)
+        if hosts:
+            objects += hosts + [note("host", ("domains", "ip-addresses"), f"These hosts are {NO_DETECTION}",
+                                     f"Hosts named in the cases as context. They are {NO_DETECTION}.", hosts)]
         if addresses:
-            objects += addresses + [{
-                "type": "note", "spec_version": "2.1", "id": f"note--{uuid.uuid5(feed.NS, 'all-note|email')}",
-                "created": moment(self.start), "modified": moment(max(self.start, self.changed["email-addresses"])),
-                "abstract": f"These e-mail addresses {WARNING}",
-                "content": f"Author addresses on commits in lure repositories. Each one {WARNING}. They are context and not for detection.",
-                "object_refs": [a["id"] for a in addresses]}]
+            objects += [marking, *addresses, note(
+                "email", ("email-addresses",), f"These e-mail addresses {WARNING}",
+                "Addresses on commits that GitHub links to the owner of a lure repository. "
+                f"Each one {WARNING}. They are context and {NO_DETECTION}.", addresses)]
         digest = hashlib.sha256(json.dumps(objects, sort_keys=True).encode()).hexdigest()
         return feed.dump({"type": "bundle", "id": f"bundle--{uuid.uuid5(feed.NS, 'all|' + digest)}", "objects": objects})
 
