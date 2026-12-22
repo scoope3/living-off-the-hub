@@ -25,39 +25,68 @@ MAIL = re.compile(r"[^\s@]+@[^\s@]+\.[^\s@]+")
 SHARED = {"github.com", "github.io", "githubusercontent.com", "raw.githubusercontent.com", "gitlab.com", "google.com", "share.google",
           "telegra.ph", "t.me", "telegram.org", "mediafire.com", "dropbox.com", "discord.com", "cloudflare.com", "workers.dev",
           "pages.dev", "sslip.io", "pypi.org", "npmjs.com", "microsoft.com", "amazonaws.com"}
+MISP_TYPES = {"email": "email-src", "ip": "ip-dst", "package": "other", "contract_address": "other", "crypto_address": "other"}
 
 
 def dump(data):
     return json.dumps(data, indent=1, ensure_ascii=False) + "\n"
 
 
-def last_change(repo, path):
-    """Unix time of the last commit that touched a path."""
-    out = subprocess.run(["git", "-C", str(repo), "log", "-1", "--format=%ct", "--", path],
-                         capture_output=True, text=True, check=True).stdout.strip()
-    if not out:
+def git(repo, *args):
+    return subprocess.run(["git", "-C", str(repo), *args], capture_output=True, text=True, encoding="utf-8", check=True).stdout
+
+
+def commit_times(repo, path):
+    """Unix times of the commits that touched a path, newest first."""
+    times = [int(t) for t in git(repo, "log", "--format=%ct", "--", path).split()]
+    if not times:
         raise ValueError(f"no commit found for {path} in {repo}")
-    return int(out)
+    return times
+
+
+def last_change(repo, path):
+    return commit_times(repo, path)[0]
+
+
+def attribute_id(case, kind, value):
+    return str(uuid.uuid5(NS, "|".join(("attribute", case, kind, value))))
+
+
+def once_listed(cases, start):
+    """case -> attribute ids of everything the case has listed since the feed started. Values are not kept."""
+    old = git(cases, "log", "-1", f"--before=@{start}", "--format=%H", "--", "cases").split()
+    new = git(cases, "log", f"--since=@{start}", "--format=%H", "--", "cases").split()
+    found = {}
+    for commit in dict.fromkeys(old + new):
+        for path in git(cases, "ls-tree", "-r", "--name-only", commit, "--", "cases").splitlines():
+            if m := re.fullmatch(r"cases/([a-z0-9-]+)/(indicators|files)\.csv", path):
+                for row in csv.DictReader(io.StringIO(git(cases, "show", f"{commit}:{path}"), newline="")):
+                    kind, value = ("sha256", row["sha256"]) if m[2] == "files" else (row["type"], row["value"])
+                    found.setdefault(m[1], set()).add(attribute_id(m[1], kind, value))
+    return found
 
 
 class Feed:
-    def __init__(self, cases, root):
-        self.rows, self.titles, self.changed = [], {}, {}
-        own = last_change(root, "feed.py")  # a change of the format is a change of every event
+    def __init__(self, cases, root, start):
+        self.rows, self.titles, self.changed, self.created = [], {}, {}, {}
+        # A change of the format, or of the feed files that hold the marks, is a change of every event.
+        shared = max(last_change(root, "feed.py"), last_change(cases, "feed"))
         for path in sorted((cases / "cases").glob("*/indicators.csv")):
             case = path.parent.name
             title = (path.parent / "index.md").read_text(encoding="utf-8").split("\n", 1)[0]
             if not re.fullmatch(r"[a-z0-9-]+", case) or not title.startswith("# "):
                 raise ValueError(f"unexpected case folder: {case!r}")
             self.titles[case] = title[2:].strip()
-            self.changed[case] = max(own, last_change(cases, f"cases/{case}"))
+            times = commit_times(cases, f"cases/{case}")
+            self.changed[case], self.created[case] = max(shared, times[0]), times[-1]
             with path.open(encoding="utf-8", newline="") as f:
                 for row in csv.DictReader(f):
                     self.rows.append({k: case if k == "case" else row[k] for k in COLUMNS})
             files = path.parent / "files.csv"
             if files.is_file():
                 with files.open(encoding="utf-8", newline="") as f:
-                    for row in csv.DictReader(f):
+                    known = {r["value"] for r in self.rows if r["case"] == case and r["type"] == "sha256"}
+                    for row in (r for r in csv.DictReader(f) if r["sha256"] not in known):
                         self.rows.append({**dict.fromkeys(COLUMNS, ""), "type": "sha256", "value": row["sha256"], "case": case,
                                           "role": row["kind"] or "file", "linked_to": row["delivered_by"], "source": row["source"],
                                           "evidence_types": "file_hash", "description": "File named in the case"})
@@ -86,16 +115,28 @@ class Feed:
                 self.stix_objects[item["name"]] = item
         for path in sorted((cases / "feed").glob("*.misp.json")):
             for item in json.loads(path.read_text(encoding="utf-8"))["Event"]["Attribute"]:
-                self.misp_attributes[item["value"]] = item
+                self.misp_attributes[item["type"], item["value"]] = item
         self.updated = datetime.fromtimestamp(max(last_change(cases, "cases"), last_change(cases, "feed")), timezone.utc)
         self.count = len({(r["type"], r["value"]) for r in self.rows})
+
+        self.withdrawn = {}
+        current = {attribute_id(r["case"], r["type"], r["value"]) for r in self.rows}
+        for case, ids in once_listed(cases, start).items():
+            if gone := sorted(ids - current):
+                self.withdrawn[case] = gone
+        for case in self.withdrawn.keys() - self.titles.keys():
+            self.changed[case] = max(shared, last_change(cases, f"cases/{case}"))
+
+    def published(self, row):
+        """The attribute Groundwork published for a row."""
+        return self.misp_attributes[MISP_TYPES.get(row["type"], row["type"]), row["value"]]
 
     def context_only(self, row):
         """Never meant for detection, whatever an older day file says: commit authors, and hosts that only showed the same page."""
         return row["type"] == "email" or row["evidence_types"] == "same_page_host"
 
     def marked(self, row):
-        return self.misp_attributes[row["value"]]["to_ids"] and not self.context_only(row)
+        return self.published(row)["to_ids"] and not self.context_only(row)
 
     def csv(self):
         out = io.StringIO()
@@ -121,10 +162,10 @@ class Feed:
                     refs.append(item["id"])
             if not refs:
                 continue
-            first = min(objects[i]["created"] for i in refs)
-            changed = datetime.fromtimestamp(self.changed[case], timezone.utc).strftime("%Y-%m-%dT%H:%M:%S.000Z")
+            first, changed = (datetime.fromtimestamp(t, timezone.utc).strftime("%Y-%m-%dT%H:%M:%S.000Z")
+                              for t in (self.created[case], self.changed[case]))
             reports.append({"type": "report", "spec_version": "2.1", "id": f"report--{uuid.uuid5(NS, 'report|' + case)}",
-                            "created": first, "modified": max(first, changed), "name": title, "report_types": ["indicator"],
+                            "created": first, "modified": changed, "name": title, "report_types": ["indicator"],
                             "published": first, "object_refs": sorted(set(refs)),
                             "external_references": [{"source_name": "Groundwork", "url": case_url(case, "case-page")}]})
         body = reports + list(objects.values())
@@ -134,6 +175,20 @@ class Feed:
     def misp(self, case_url):
         """path -> text of a MISP feed: manifest.json, hashes.csv and one event per case."""
         files, manifest, hashes = {}, {}, []
+
+        def deleted(case):
+            """MISP keeps what a feed stops sending, so a withdrawn indicator is sent as deleted, without its value."""
+            return [{"uuid": i, "type": "other", "category": "Other", "value": "deleted", "to_ids": False, "deleted": True,
+                     "comment": "Withdrawn", "timestamp": str(self.changed[case]), "distribution": "5"}
+                    for i in self.withdrawn.get(case, [])]
+
+        def event(case, info, day, attributes):
+            key, stamp = str(uuid.uuid5(NS, "event|" + case)), str(self.changed[case])
+            meta = {"info": info, "date": day, "analysis": "2", "threat_level_id": "2", "timestamp": stamp,
+                    "Orgc": org, "Tag": [{"name": "tlp:clear", "colour": "#ffffff"}]}
+            manifest[key] = meta
+            files[f"{key}.json"] = dump({"Event": {**meta, "uuid": key, "published": True, "publish_timestamp": stamp,
+                                                   "Attribute": attributes + deleted(case)}})
         org = {"name": "Groundwork", "uuid": str(uuid.uuid5(NS, "org"))}
         for case, title in self.titles.items():
             key, stamp = str(uuid.uuid5(NS, "event|" + case)), str(self.changed[case])
@@ -142,18 +197,16 @@ class Feed:
                            "distribution": "5"}]
             dates = []
             for row in {(r["type"], r["value"]): r for r in self.rows if r["case"] == case}.values():
-                old = self.misp_attributes[row["value"]]
-                attributes.append({"uuid": str(uuid.uuid5(NS, "|".join(("attribute", case, row["type"], row["value"])))),
+                old = self.published(row)
+                attributes.append({"uuid": attribute_id(case, row["type"], row["value"]),
                                    "type": old["type"], "category": old["category"], "value": row["value"], "to_ids": self.marked(row),
                                    "comment": "; ".join(filter(None, (row["role"], row["description"]))), "timestamp": stamp,
                                    "distribution": "5"})
                 hashes.append(f'{hashlib.md5(row["value"].encode(), usedforsecurity=False).hexdigest()},{key}')
                 dates += [row["recorded"]] if row["recorded"] else []
-            meta = {"info": f"Groundwork: {title}", "date": min(dates), "analysis": "2", "threat_level_id": "2", "timestamp": stamp,
-                    "Orgc": org, "Tag": [{"name": "tlp:clear", "colour": "#ffffff"}]}
-            manifest[key] = meta
-            files[f"{key}.json"] = dump({"Event": {**meta, "uuid": key, "published": True, "publish_timestamp": stamp,
-                                                   "Attribute": attributes}})
+            event(case, f"Groundwork: {title}", min(dates), attributes)
+        for case in sorted(self.withdrawn.keys() - self.titles.keys()):
+            event(case, "Groundwork: withdrawn case", f"{datetime.fromtimestamp(self.changed[case], timezone.utc):%Y-%m-%d}", [])
         files["manifest.json"] = dump(manifest)
         files["hashes.csv"] = "".join(f"{h}\n" for h in hashes)
         return files

@@ -31,8 +31,8 @@ def ul(items, cls=""):
 
 class Site:
     def __init__(self, root, cases=None):
-        self.feed = feed.Feed(cases, root) if cases else None
         self.config, self.schema, pairs = library.load(root)
+        self.feed = feed.Feed(cases, root, self.config["feed_start"]) if cases else None
         self.stages = library.closed_list(self.schema, "stage")
         self.features = library.closed_list(self.schema, "github_feature")
         self.levels = library.closed_list(self.schema, "evidence_level")
@@ -300,7 +300,7 @@ class Site:
                 "Each case is one event that keeps its ID and is updated when the case changes.", "feed/misp/manifest.json", "feed/misp"),
             way("STIX 2.1", "One bundle with a report for each case and the indicators behind it. IDs stay the same from one day to the "
                 "next. It is a file to fetch on a schedule. It is not a TAXII server.", "feed/stix/bundle.json"),
-            way("CSV", "Every current indicator with its role, case, evidence and source.", "feed/indicators.csv"),
+            way("CSV", "Every current indicator with its role, case and evidence.", "feed/indicators.csv"),
             way("Host list", "Only the domains and IP addresses marked for detection, one on each line.", "feed/hosts.txt")))
         shown = [r for r in f.rows if r["type"] != "email"]
         mails = len({r["value"] for r in f.rows if r["type"] == "email"})
@@ -316,14 +316,14 @@ class Site:
         types = "".join(f'<option value="{k}">{v}</option>' for k, v in feed.TYPES.items() if k in used)
         cases = "".join(f'<option value="{e(k)}">{e(v)}</option>' for k, v in f.titles.items())
         body = f"""<div class="intro"><h1>Indicators</h1>
-<p>{f.count} addresses, repositories, packages and file hashes from the published {e(self.config["cases_name"])} cases. Last changed {f.updated:%Y-%m-%d}.</p></div>
+<p>{f.count} hosts, repositories, e-mail addresses, packages and file hashes from the published {e(self.config["cases_name"])} cases. Last changed {f.updated:%Y-%m-%d}.</p></div>
 <ul class="feeds">{ways}</ul>
 <div class="prose"><section><h2>Before you block on it</h2>
 <ul><li>A repository can belong to a stolen account. Its row says that the repository led to a lure. It does not say who owns it.</li>
 <li>The MISP feed marks which rows are meant for detection (<b>to_ids</b>). Hosts that only showed the same page as a known one are in it without that mark. The STIX bundle and the host list leave them out.</li>
 <li>The STIX bundle also holds file hashes, packages, smart contracts and a wallet. The MISP feed has them without the detection mark.</li>
 <li>{mails} e-mail addresses from commits are in the MISP feed and the CSV and are never marked for detection. They may belong to victims. They are not shown on this page and are not in the STIX bundle.</li>
-<li>A withdrawn indicator leaves these files. A tool that already imported it may keep it, so compare with the current list from time to time.</li></ul></section></div>
+<li>A withdrawn indicator leaves the CSV, the host list and the STIX bundle. The MISP feed then sends it as deleted, without its value, so that MISP removes it at the next fetch. Other tools may keep what they imported, so compare with the current list from time to time.</li></ul></section></div>
 <form class="finder" role="search" hidden>
 <div class="search"><label for="q">Search the indicators</label><input id="q" type="search" autocomplete="off" spellcheck="false" placeholder="A domain, repository or hash"></div>
 <div><label for="type">Type</label><select id="type"><option value="">All types</option>{types}</select></div>

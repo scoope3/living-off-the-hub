@@ -9,6 +9,9 @@ repository_url: "https://github.com/scoope3/living-off-the-hub"
 # Public address of the website, for the feed addresses.
 site_url: "https://scoope3.github.io/living-off-the-hub"
 
+# When the MISP feed started (Unix time). What a case listed from then on is sent as deleted once it is withdrawn.
+feed_start: 1797951567
+
 # Where the cases live. Every "seen in" link is built from this address.
 cases_name: Groundwork
 cases_url: https://github.com/scoope3/groundwork/blob/main

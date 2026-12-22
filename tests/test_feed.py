@@ -84,6 +84,39 @@ class FeedTest(unittest.TestCase):
         self.assertEqual(list(old), list(new))
         self.assertGreater(int(next(iter(new.values()))["timestamp"]), int(next(iter(old.values()))["timestamp"]))
 
+    def test_withdrawn_is_sent_as_deleted_without_its_value(self):
+        def attributes():
+            event = next(v for k, v in self.files().items() if k.startswith("feed/misp/") and '"Event"' in v)
+            return {a["uuid"]: a for a in json.loads(event)["Event"]["Attribute"]}
+        self.assertFalse([a for a in attributes().values() if a.get("deleted")])
+        old = next(a for a in attributes().values() if a["value"] == "bad.example")
+        self.write(ROWS[1:])
+        self.commit("2099-01-01T00:00:00Z")
+        now = attributes()[old["uuid"]]
+        self.assertEqual((now["deleted"], now["to_ids"], now["value"]), (True, False, "deleted"))
+        self.assertGreater(int(now["timestamp"]), int(old["timestamp"]))
+        self.write(ROWS)
+        self.commit("2099-01-02T00:00:00Z")
+        self.assertNotIn("deleted", attributes()[old["uuid"]])
+
+    def test_report_keeps_its_created_time(self):
+        def report():
+            return json.loads(self.files()["feed/stix/bundle.json"])["objects"][0]
+        before = report()
+        self.write(ROWS[1:])
+        self.commit("2099-01-01T00:00:00Z")
+        after = report()
+        self.assertEqual((before["id"], before["created"]), (after["id"], after["created"]))
+        self.assertGreater(after["modified"], before["modified"])
+
+    def test_changed_mark_makes_the_event_newer(self):
+        def stamp():
+            return int(next(iter(json.loads(self.files()["feed/misp/manifest.json"]).values()))["timestamp"])
+        before, path = stamp(), self.repo / "feed/2026-01-01.misp.json"
+        path.write_text(path.read_text().replace('"to_ids": true', '"to_ids": false'))
+        self.commit("2099-01-01T00:00:00Z")
+        self.assertGreater(stamp(), before)
+
     def test_old_marks_do_not_count_for_context_rows(self):
         path = self.repo / "feed/2026-01-01.misp.json"
         path.write_text(path.read_text().replace('"to_ids": false', '"to_ids": true'))
