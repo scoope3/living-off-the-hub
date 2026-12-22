@@ -186,7 +186,8 @@ class Site:
                  "email-addresses": "Addresses on commits that GitHub links to the owner of a lure repository. Each may belong to a victim."}
         for name in ("domains", "ip-addresses"):
             if quiet := sum(r["warning"] == master.NO_DETECTION for r in rows[name]):
-                notes[name] = f"{quiet} of these {len(rows[name])} are not for detection. The warning column marks them."
+                notes[name] = ("None of these are for detection. The warning column says so." if quiet == len(rows[name]) else
+                               f"{quiet} of these {len(rows[name])} are not for detection. The warning column marks them.")
         parts = (
             part("All indicators", f"Every current indicator once, {self.feed.count} in total.", (
                 way("CSV", "One list with the cases of each indicator. Some repositories and e-mail addresses may belong to victims, and some hosts are not for detection. See the warning column.", "feed/all.csv"),

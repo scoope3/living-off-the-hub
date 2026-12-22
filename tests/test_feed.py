@@ -1,4 +1,5 @@
 """Build the feed from a small case repository and read it the way a subscriber does."""
+import contextlib
 import csv
 import importlib.util
 import io
@@ -255,24 +256,58 @@ class FeedTest(unittest.TestCase):
         data["objects"].append({**data["objects"][2], "name": "email another@example.org"})
         path.write_text(json.dumps(data))
         row, = self.table("feed/by-type/repositories.csv")
-        self.assertEqual(row["owner_email"], "another@example.org; someone@example.org")
-        self.assertEqual(row["owner_email_basis"], "; ".join(master.BASIS.values()))
+        self.assertEqual(row["owner_email"], "another@example.org | someone@example.org")
+        self.assertEqual(row["owner_email_basis"], " | ".join(master.BASIS.values()))
 
-    def test_link_to_an_unlisted_repository_stops_the_build(self):
+    def test_address_of_several_repositories(self):
+        one, two = "https://github.com/a/<b>", "https://github.com/a/two"
+        for name, items in (("stix2", "objects"), ("misp", "Attribute")):
+            path = self.repo / f"feed/2026-01-01.{name}.json"
+            data = json.loads(path.read_text())
+            part = data.get("Event", data)[items]
+            part.append({**part[3], **({"name": f"url {two}", "id": f"indicator--{uuid.uuid5(feed.NS, 'two')}"} if name == "stix2" else {"value": two})})
+            path.write_text(json.dumps(data))
+        self.link("lure_repo_owner", f"{one} | {two}")
+        path = self.repo / "cases/one/indicators.csv"
+        path.write_text(path.read_text() + f"url,{two},e,operator,role,words,,2026-01-01,,readme,\n")
+        # A second case knows the same address as the commit author of one of the two.
+        self.second_case(f"email,someone@example.org,lure_commit_author,operator,role,words,{two},2026-01-01,,readme,\n")
+        self.commit("2026-01-02T00:00:00Z")
+        rows = {r["value"]: (r["owner_email"], r["owner_email_basis"]) for r in self.table("feed/by-type/repositories.csv")}
+        self.assertEqual(rows, {one: ("someone@example.org", master.BASIS["lure_repo_owner"]),
+                                two: ("someone@example.org", master.BASIS["lure_commit_author"])})
+        row, = self.table("feed/by-type/email-addresses.csv")
+        self.assertEqual(row["linked_to"], f"{one} | {two}")
+
+    def test_withdrawn_repository_leaves_every_file_while_its_address_stays(self):
+        link = "https://github.com/a/<b>"
+        self.link("lure_commit_author", link)
+        self.commit("2099-01-01T00:00:00Z")
+        self.assertIn(link, self.files()["feed/indicators.csv"])
+        path = self.repo / "cases/one/indicators.csv"
+        path.write_text("".join(x for x in path.read_text().splitlines(True) if not x.startswith("url,")))
+        self.commit("2099-01-02T00:00:00Z")
+        with contextlib.redirect_stdout(io.StringIO()) as said:
+            files = self.files()
+        self.assertEqual(said.getvalue(), "1 links from e-mail rows to repositories that are not listed were left out\n")
+        for name, text in files.items():
+            self.assertNotIn("github.com/a/", text, name)
+        self.assertIn("someone@example.org", files["feed/all.csv"])
+
+    def test_link_that_is_not_exactly_a_listed_repository_is_left_out(self):
         good = "https://github.com/a/<b>"
-        for link in ("https://github.com/a/other", good + "/", "https://GitHub.com/a/<b>", "github.com/a/<b>", f"{good}; {good}"):
-            with self.subTest(link):
+        for link in (good + "/", "https://GitHub.com/a/<b>", "github.com/a/<b>", f"{good}; {good}"):
+            with self.subTest(link), contextlib.redirect_stdout(io.StringIO()):
                 self.link("lure_commit_author", link)
-                with self.assertRaisesRegex(ValueError, "case one is linked to .* not exactly one listed repository") as caught:
-                    self.files()
-                self.assertNotIn("someone", str(caught.exception))
+                row, = self.table("feed/by-type/repositories.csv")
+                self.assertEqual([row[k] for k in master.OWNER], ["", "", ""])
 
     def test_warning_column(self):
         files = self.files()
         self.assertEqual({r["type"]: r["warning"] for r in self.table("feed/all.csv")},
                          {"domain": "", "ip": "not for detection", "url": "", "email": "may belong to a victim"})
         self.assertEqual([r["warning"] for r in self.table("feed/by-type/ip-addresses.csv")], ["not for detection"])
-        self.assertIn("1 of these 1 are not for detection", files["indicators.html"])
+        self.assertIn("None of these are for detection. The warning column says so.", files["indicators.html"])
 
     def test_full_stix_has_no_pattern_for_addresses_and_unmarked_hosts(self):
         objects = json.loads(self.files()["feed/stix/all.json"])["objects"]

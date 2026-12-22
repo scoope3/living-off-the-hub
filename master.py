@@ -18,7 +18,9 @@ COLUMNS = ["type", "value", "role", "cases", "scopes", "evidence_types", "record
 OWNER = ["owner_email", "owner_email_basis", "owner_email_warning"]  # only in the list of repositories
 WARNING = "may belong to a victim"
 NO_DETECTION = "not for detection"
+BAR = " | "  # between several links or addresses in one cell
 # The kinds of e-mail rows that name the owner of a repository, and why. Any other kind does not fill owner_email.
+# The first one that fits counts.
 BASIS = {"lure_commit_author": "commit author, linked by GitHub to the account",
          "lure_repo_owner": "address on the account's commits, linked by GitHub"}
 GROUPS = {"repositories": "Repositories", "pages": "Pages", "domains": "Domains", "ip-addresses": "IP addresses",
@@ -75,23 +77,31 @@ class Master:
         for row in source.rows:
             self.found.setdefault((row["type"], row["value"]), []).append(row)
         self.found = dict(sorted(self.found.items()))
-        owners = {}  # repository -> address -> why it is the owner's
+        owners, gone = {}, 0  # repository -> address -> evidence types of the rows that link them
         for row in (r for r in source.rows if r["type"] == "email"):
-            link = row["linked_to"]
-            if LIKE_REPOSITORY.search(link) and (("url", link) not in self.found or group("url", link) != "repositories"):
-                raise ValueError(f"an e-mail row of case {row['case']} is linked to {link!r}, which is not exactly one listed repository")
-            if basis := next((text for kind, text in BASIS.items() if kind in row["evidence_types"].split(";")), None):
-                owners.setdefault(link, {})[row["value"]] = basis
+            links = row["linked_to"].split(BAR)
+            listed = {x for x in links if ("url", x) in self.found and group("url", x) == "repositories"}
+            for link in listed:
+                owners.setdefault(link, {}).setdefault(row["value"], set()).update(row["evidence_types"].split(";"))
+            # A withdrawn repository also leaves the rows of its addresses, in every file that is made from these rows.
+            kept = [x for x in links if x in listed or not LIKE_REPOSITORY.search(x)]
+            gone += len(links) - len(kept)
+            row["linked_to"] = BAR.join(kept)
+        if gone:
+            print(f"{gone} links from e-mail rows to repositories that are not listed were left out")
         self.groups = {name: [] for name in GROUPS}
         for (kind, value), rows in self.found.items():
             row = {k: "; ".join(sorted({r[k] for r in rows} - {""})) for k in COLUMNS if k not in ("cases", "warning")}
             row["cases"] = "; ".join(sorted({r["case"] for r in rows}))
+            row["linked_to"] = BAR.join(sorted({x for r in rows for x in r["linked_to"].split(BAR)} - {""}))
             row["recorded"] = min((r["recorded"] for r in rows if r["recorded"]), default="")
             row["warning"] = WARNING if kind == "email" else NO_DETECTION if self.unmarked_host(kind, rows) else ""
             name = group(kind, value)
             if name == "repositories":
-                found = sorted(owners.get(value, {}).items())  # both cells in the same order
-                row["owner_email"], row["owner_email_basis"] = ("; ".join(x) for x in (zip(*found) if found else ((), ())))
+                found = {address: next((text for kind, text in BASIS.items() if kind in kinds), "")
+                         for address, kinds in sorted(owners.get(value, {}).items())}
+                found = {address: basis for address, basis in found.items() if basis}
+                row["owner_email"], row["owner_email_basis"] = BAR.join(found), BAR.join(found.values())  # in the same order
                 row["owner_email_warning"] = WARNING if row["owner_email"] else ""
             for key, cell in row.items():
                 safe(cell, key == "owner_email" or (key, kind) == ("value", "email"), (key, kind) == ("value", "package"))
