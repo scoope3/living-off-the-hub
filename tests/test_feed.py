@@ -7,14 +7,18 @@ import subprocess
 import sys
 import tempfile
 import unittest
+import uuid
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT))
 import build  # noqa: E402
+import feed  # noqa: E402
 
 HEAD = "type,value,evidence_types,scopes,role,description,linked_to,recorded,details,source,source_detail\n"
 ROWS = [("domain", "bad.example", "domain", True, ["malicious-activity"]), ("ip", "192.0.2.7", "ip-dst", False, ["x"]),
         ("email", "someone@example.org", "email-src", False, ["x"]), ("url", "https://github.com/a/<b>", "url", True, ["malicious-activity"])]
+
+IDS = [f"indicator--{uuid.UUID(int=i)}" for i in range(3)] + ["indicator--000000000028472594217799074"]
 
 
 class FeedTest(unittest.TestCase):
@@ -26,7 +30,7 @@ class FeedTest(unittest.TestCase):
         (self.repo / "feed").mkdir()
         (self.repo / "cases/one/index.md").write_text("# Case one\n")
         self.write(ROWS)
-        stix = [{"type": "indicator", "id": f"indicator--{i}", "name": f"{t} {v}", "labels": labels, "created": "2026-01-01T00:00:00.000Z"}
+        stix = [{"type": "indicator", "id": IDS[i], "name": f"{t} {v}", "labels": labels, "created": "2026-01-01T00:00:00.000Z"}
                 for i, (t, v, _, _, labels) in enumerate(ROWS)]
         misp = [{"type": m, "category": "Network activity", "value": v, "to_ids": ids} for _, v, m, ids, _ in ROWS]
         (self.repo / "feed/2026-01-01.stix2.json").write_text(json.dumps({"objects": stix}))
@@ -58,7 +62,7 @@ class FeedTest(unittest.TestCase):
         self.assertEqual(marks, {v: ids for _, v, _, ids, _ in ROWS})
         bundle = json.loads(files["feed/stix/bundle.json"])["objects"]
         self.assertEqual({o["name"] for o in bundle}, {"Case one", "domain bad.example", "url https://github.com/a/<b>"})
-        self.assertEqual(bundle[0]["object_refs"], ["indicator--0", "indicator--3"])
+        self.assertEqual(bundle[0]["object_refs"], sorted([IDS[0], f"indicator--{uuid.uuid5(feed.NS, IDS[3])}"]))
         self.assertEqual(files["feed/hosts.txt"], "bad.example\n")
         self.assertEqual(len(list(csv.DictReader(io.StringIO(files["feed/indicators.csv"])))), 4)
 

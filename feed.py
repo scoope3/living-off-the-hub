@@ -13,6 +13,7 @@ import uuid
 from datetime import datetime, timezone
 
 NS = uuid.uuid5(uuid.NAMESPACE_URL, "https://scoope3.github.io/living-off-the-hub/")
+STIX_ID = re.compile(r"indicator--[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}")
 COLUMNS = ["type", "value", "role", "case", "scopes", "evidence_types", "recorded", "linked_to", "source", "details", "description"]
 TYPES = {"url": "Repository or page", "domain": "Domain", "ip": "IP address", "package": "Package",
          "contract_address": "Smart contract", "crypto_address": "Wallet", "sha256": "File hash", "email": "E-mail"}
@@ -62,6 +63,8 @@ class Feed:
         self.stix_objects, self.misp_attributes = {}, {}
         for path in sorted((cases / "feed").glob("*.stix2.json")):
             for item in json.loads(path.read_text(encoding="utf-8"))["objects"]:
+                if not STIX_ID.fullmatch(item["id"]):  # the first day file has ids that no STIX tool accepts
+                    item["id"] = f"indicator--{uuid.uuid5(NS, item['id'])}"
                 self.stix_objects[item["name"]] = item
         for path in sorted((cases / "feed").glob("*.misp.json")):
             for item in json.loads(path.read_text(encoding="utf-8"))["Event"]["Attribute"]:
@@ -82,7 +85,7 @@ class Feed:
         return "".join(f"{h}\n" for h in sorted(good))
 
     def stix(self, case_url):
-        """The objects Groundwork published, unchanged, for what is current and labelled malicious, and a report per case."""
+        """The objects Groundwork published for what is current and labelled malicious, and a report per case."""
         objects, reports = {}, []
         for case, title in self.titles.items():
             refs = []
