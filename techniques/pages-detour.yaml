@@ -1,5 +1,5 @@
-id: pages-site-hop
-name: README that leads to a GitHub Pages site, and from there off GitHub
+id: pages-detour
+name: Pages Detour
 aliases:
 - GitHub Pages redirector
 summary: The repository holds no command and no download, only a link to a GitHub Pages site on the same
@@ -112,8 +112,8 @@ references:
   url: https://safedep.io/blog/github-clickfix-cheat-campaign
   about: A link in the About panel of a repository. It led to hacked sites and not to github[.]io.
 related:
-- share-link-chain
-- swap-behind-live-lure
+- link-laundering
+- hot-swap
 limits:
 - The case page does not say what the outside hosts of the twelve repositories deliver. Of the two hosts
   seen earlier, one showed the sandbox only a verification page and one did not resolve.

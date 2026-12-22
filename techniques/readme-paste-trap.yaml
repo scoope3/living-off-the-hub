@@ -1,5 +1,5 @@
-id: readme-paste-command
-name: README that asks you to paste a command
+id: readme-paste-trap
+name: README Paste Trap
 aliases:
 - Paste-and-run README
 - ClickFix style README
@@ -117,9 +117,9 @@ references:
   url: https://blog.lastpass.com/posts/attack-targeting-macs-via-github-pages
   about: The same idea, with the command on a page outside GitHub and not in the README.
 related:
-- batch-made-accounts
-- star-bursts
-- swap-behind-live-lure
+- sleeper-accounts
+- star-stuffing
+- hot-swap
 limits:
 - For six delivery hosts of the cracked-software case the script was never retrieved, so what those lures
   deliver was not verified there.

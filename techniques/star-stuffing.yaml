@@ -1,5 +1,5 @@
-id: star-bursts
-name: Stars given in bursts by groups of accounts
+id: star-stuffing
+name: Star Stuffing
 aliases:
 - Fake stars
 summary: Groups of related accounts star a lure repository within a short time, so that its star count
@@ -98,9 +98,9 @@ references:
   about: A list of eight kinds of GitHub abuse, built from 392 labelled cases. Its name for this one is
     Fake Stars.
 related:
-- batch-made-accounts
-- readme-paste-command
-- share-link-chain
+- sleeper-accounts
+- readme-paste-trap
+- link-laundering
 limits:
 - Who controls the starring accounts is not known.
 - The cases do not show whether stars brought more visitors to a lure.

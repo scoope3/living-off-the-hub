@@ -11,7 +11,7 @@ sys.path.insert(0, str(ROOT))
 import build  # noqa: E402
 import library  # noqa: E402
 
-TARGET = "readme-paste-command.yaml"
+TARGET = "readme-paste-trap.yaml"
 LINE = "report_to:\n- "
 FAULTS = {
     "live address": ("[live address]", LINE, LINE + "See https://bad.example.com/x now. "),
@@ -29,7 +29,7 @@ FAULTS = {
     "value outside a closed list": ("[schema]", "evidence_level: followed", "evidence_level: certain"),
     "unknown field": ("[schema]", "status: draft", "status: draft\nextra: x"),
     "key twice": ("[yaml]", "status: draft", "status: draft\nstatus: draft"),
-    "id used twice": ("[id]", "id: readme-paste-command", "id: star-bursts"),
+    "id used twice": ("[id]", "id: readme-paste-trap", "id: star-stuffing"),
     "unknown case": ("[case link]", "case: encrypted-powershell-kit", "case: no-such-case"),
     "word not used here": ("[wording]", LINE, LINE + "A novel trick. "),
     "long dash": ("[wording]", LINE, LINE + "One \u2014 two "),

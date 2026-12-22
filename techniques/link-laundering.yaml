@@ -1,5 +1,5 @@
-id: share-link-chain
-name: Download link that passes through ordinary services
+id: link-laundering
+name: Link Laundering
 aliases: []
 summary: A link in a README or in release notes passes through one or more well-known services before
   it ends in a large ZIP file with an installer.
@@ -118,9 +118,9 @@ references:
   url: https://socket.dev/blog/widespread-github-campaign-uses-fake-vs-code-security-alerts-to-deliver-malware
   about: share[.]google links used from GitHub Discussions, not from a README.
 related:
-- pages-site-hop
-- star-bursts
-- swap-behind-live-lure
+- pages-detour
+- star-stuffing
+- hot-swap
 limits:
 - None of the four installers came from the last two of the five routes.
 - What the stealer looks for is known mainly from its text and code. It was not watched taking anything.

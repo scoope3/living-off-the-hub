@@ -66,12 +66,18 @@ class FeedTest(unittest.TestCase):
         self.assertEqual(files["feed/hosts.txt"], "bad.example\n")
         self.assertEqual(len(list(csv.DictReader(io.StringIO(files["feed/indicators.csv"])))), 4)
 
-    def test_page_is_safe(self):
-        page = self.files()["indicators.html"]
-        self.assertNotIn("a/<b>", page)
-        self.assertNotIn("someone@", page)
-        self.assertNotIn('href="https://github.com/a/', page)
-        self.assertIn("bad[.]example", page)
+    def test_page_shows_no_indicator_and_has_no_search(self):
+        files = self.files()
+        page = files["indicators.html"]
+        for text in ("a/<b>", "a/&lt;b&gt;", "someone@", "bad.example", "bad[.]example"):
+            self.assertNotIn(text, page)
+        for path in ("feed/misp/manifest.json", "feed/stix/bundle.json", "feed/indicators.csv", "feed/hosts.txt"):
+            self.assertIn(f'href="{path}"', page)
+            self.assertIn(path, files)
+        for name, text in files.items():
+            if name.endswith(".html"):
+                for tag in ("<script", "<form", "<select", "<input", "<button"):
+                    self.assertNotIn(tag, text, name)
 
     def test_withdrawn_row_leaves_and_event_gets_newer(self):
         before = self.files()

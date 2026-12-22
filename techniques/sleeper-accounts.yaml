@@ -1,5 +1,5 @@
-id: batch-made-accounts
-name: Accounts made in batches and left alone until needed
+id: sleeper-accounts
+name: Sleeper Accounts
 aliases:
 - Aged accounts
 - Placeholder accounts
@@ -94,8 +94,8 @@ references:
   about: Nearly all accounts whose creation date could be seen were made in batches between June and September
     2026 and then left unused for about two months.
 related:
-- star-bursts
-- readme-paste-command
+- star-stuffing
+- readme-paste-trap
 limits:
 - It is not known whether the accounts were made for this campaign or acquired later.
 - This rests on one case. Other lures sit on accounts that do not fit it. The account in the game case

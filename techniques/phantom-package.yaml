@@ -1,5 +1,5 @@
-id: unclaimed-package-name
-name: Setup instructions that name a package nobody has registered
+id: phantom-package
+name: Phantom Package
 aliases:
 - Package name squatting
 summary: Public setup instructions tell readers to install or start a package by name, the name is still

@@ -1,5 +1,5 @@
-id: swap-behind-live-lure
-name: Changing the destination behind a lure that stays online
+id: hot-swap
+name: Hot Swap
 aliases: []
 summary: The repository stays where it is while the host or file behind it is replaced. A list that holds
   only the old address then no longer covers it.
@@ -96,9 +96,9 @@ references:
   about: Existing repositories were aimed at a new ZIP file. In 97 percent of the sampled commits only the
     README was changed.
 related:
-- readme-paste-command
-- pages-site-hop
-- share-link-chain
+- readme-paste-trap
+- pages-detour
+- link-laundering
 limits:
 - Why the hosts were changed is not known. The cases do not show that it was done to avoid a block.
 - Only five repositories were read.
