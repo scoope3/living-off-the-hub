@@ -82,6 +82,11 @@ class Faults(unittest.TestCase):
             self.assertIn("[name]", result.stdout)
             self.assertIn("[case link]", result.stdout)
 
+    def test_workflow_file_is_valid(self):
+        jobs = library.read_yaml(ROOT / ".github/workflows/website.yml")["jobs"]
+        self.assertEqual(set(jobs), {"build", "publish"})
+        self.assertTrue(all("run" in s or "uses" in s for job in jobs.values() for s in job["steps"]))
+
     def test_text_from_entries_is_escaped(self):
         with tempfile.TemporaryDirectory() as tmp:
             root = self.copy(tmp)
