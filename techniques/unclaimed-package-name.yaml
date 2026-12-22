@@ -1,0 +1,131 @@
+id: unclaimed-package-name
+name: Setup instructions that name a package nobody has registered
+aliases:
+- Package name squatting
+summary: Public setup instructions tell readers to install or start a package by name, the name is still
+  free in the package store, and someone else publishes malware under it.
+stage:
+- hand-over
+- run
+github_feature:
+- readme
+feature_abused: The trust readers place in a project's README. The gap is in the package store (PyPI in
+  both cases), where a free name can be taken by anyone.
+target:
+- tool-setup
+- ai-tools
+repository_role: honest
+evidence_level: followed
+route:
+- step: Honest README names a package
+  where: github
+- step: The name is free in the package store
+  where: elsewhere
+- step: Someone else publishes under it
+  where: elsewhere
+- step: Reader or AI tool runs it
+  where: device
+what_the_visitor_sees: The normal instructions of a project, with an install line or a short block of
+  settings for an AI tool. Nothing looks unusual, because the line itself is written by the project and
+  not by the attacker.
+how_it_works:
+- A project publishes instructions that name a package before that package exists in the store.
+- Until then, following the instructions should only give an error.
+- Someone else publishes a package under the free name.
+- Readers who follow the same instructions now get the stranger's package. Settings copied earlier can
+  also fetch it the next time the AI tool starts.
+- The package collects keys and other secrets and sends them out. In both cases this was read in the code.
+variants:
+- An install line in the README of the project.
+- A settings block for an AI tool that downloads and starts a helper by name. No new action by the reader
+  is needed once the name is taken.
+- The malicious package gives the honest project's GitHub address as its home page.
+seen_in:
+- case: weex-mcp-unclaimed-name
+  source: case-page
+  dates: Install line dated 2026-08-13. Package published 2026-12-08.
+  shows: The README of a public GitHub project told readers to install a package that the project had
+    not published, according to the public record. Someone else published malware under that name. PyPI
+    had it in quarantine the same day.
+- case: mcp-aevo-server-unclaimed-name
+  source: case-page
+  dates: Instructions dated 2026-03-20. Package seen 2026-11-16. In quarantine 2026-12-07.
+  shows: A README in a public collection of skills for AI tools named a helper for about eight months
+    before a package of that name was seen. The package takes trading keys and sends them to a Telegram
+    bot.
+detection:
+  repository: []
+  account: []
+  package_registry:
+  - look_for: A publisher in the package store who has no visible link to the project named as home page.
+    status: suggested
+  network:
+  - look_for: A helper for one service that connects to an unrelated service or to a bare address.
+    status: suggested
+  endpoint:
+  - look_for: The package name in the settings files of AI tools and in the store of downloaded programs.
+    status: suggested
+honest_lookalikes:
+- A project may publish its own package late. A young package under an old name is not malicious for that
+  reason alone.
+- The project whose instructions are used is not the attacker. In these cases nothing showed that it did
+  anything wrong.
+for_visitors:
+  how_to_tell:
+  - Open the page of the package in the store before you install it. Check who published it and since
+    when.
+  - A home page link in a package proves nothing. Anyone can type it.
+  what_to_do:
+  - If the package ran, treat every key it could reach as stolen. Replace the keys from a different, clean
+    device.
+  - If a wallet key was among them, move the funds to a new wallet before anything else.
+  - Remove the name from the settings of your AI tool.
+  - If you maintain a project, register the package name before your instructions use it.
+report_to:
+- The package store, through its own way of reporting malware.
+- The maintainer of the project whose instructions name the package, so that the line can be fixed.
+attack:
+- id: T1195
+  name: Supply Chain Compromise
+  check: checked
+- id: T1036
+  name: Masquerading
+  check: checked
+earliest_public_report:
+  status: found
+  title: Diving Deeper into AI Package Hallucinations
+  publisher: Lasso Security
+  date: '2024-03-28'
+  url: https://www.lasso.security/blog/ai-package-hallucinations
+  match: part
+  note: A researcher registered a package name that AI tools had made up, with a harmless package. The README
+    of a company project told readers to install it. The parts we read do not
+    say whether the README or the package came earlier. No malware was involved.
+references:
+- publisher: Aikido
+  date: '2026-01-21'
+  url: https://www.aikido.dev/blog/agent-skills-spreading-hallucinated-npx-commands
+  about: Skill files for AI tools in more than 200 repositories named a package that nobody had published.
+    The author then registered the name, with a harmless package.
+- title: MAL-2026-21600
+  publisher: OSV database
+  date: '2026-12-08'
+  url: https://osv.dev/vulnerability/MAL-2026-21600
+  about: The public record for the package of the 2026-12-08 case.
+- title: MAL-2026-20068
+  publisher: OSV database
+  date: '2026-11-17'
+  url: https://osv.dev/vulnerability/MAL-2026-20068
+  about: The public record for the package of the 2026-11-16 case.
+related: []
+limits:
+- Only one version of each package was read.
+- How many people installed either package is not stated.
+- For the package of 2026-11-16, an older project of the same name that was deleted before is not ruled
+  out.
+- Both cases concern helpers for crypto trading. Other fields were not shown.
+- This differs from the other entries, because the repository is honest and is not a lure.
+- The case does not say on which site the instructions of the 2026-03-20 file are hosted.
+status: draft
+created: '2026-12-22'
+updated: '2026-12-22'

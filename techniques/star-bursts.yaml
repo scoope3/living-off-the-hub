@@ -1,0 +1,112 @@
+id: star-bursts
+name: Stars given in bursts by groups of accounts
+aliases:
+- Fake stars
+summary: Groups of related accounts star a lure repository within a short time, so that its star count
+  no longer shows real interest.
+stage:
+- look-trusted
+github_feature:
+- stars
+feature_abused: Stars, the public counter on every repository that many people read as a sign of approval.
+target:
+- software-seekers
+repository_role: lure
+evidence_level: partly-inferred
+route:
+- step: A group of accounts
+  where: github
+- step: Stars one lure within minutes
+  where: github
+- step: Moves on to the next lure
+  where: github
+- step: Star count looks like interest
+  where: github
+what_the_visitor_sees: A repository with some stars. Nothing on the front page shows that the stars came
+  from related accounts within minutes.
+how_it_works:
+- A group of accounts is available, often created close together.
+- The accounts star the same lure within a short time.
+- They move on to the next lure and do the same.
+- The counter rises although the stars say nothing about real users.
+variants:
+- Accounts star one lure after another.
+- A group works through new lures one at a time.
+- Many accounts star one repository.
+seen_in:
+- case: windows-defender-cc-lure-repos
+  source: corrections-log
+  dates: Added 2026-12-02
+  shows: 26 accounts starred one repository.
+- case: fake-desktop-app-share-links
+  source: case-page
+  dates: Repository recorded 2026-12-16.
+  shows: Groups of accounts starred one repository in short bursts.
+detection:
+  repository: []
+  account: []
+  package_registry: []
+  network: []
+  endpoint: []
+honest_lookalikes:
+- An honest project can gain many stars within minutes after a talk, a video or a news post. Those accounts
+  differ in age and have other activity.
+- Accounts that star a lure may belong to people who were fooled, or to researchers. Do not publish their
+  names on this sign alone.
+for_visitors:
+  how_to_tell:
+  - Do not read stars as proof that a project is safe.
+  - Open the list of people who starred it. Many accounts created on the same day are a warning sign.
+  what_to_do:
+  - Judge the project by its maker, its code and its history.
+  - If the page also offers paid software for free, leave it and report it.
+report_to:
+- GitHub. Report the repository and describe the timing of the stars.
+attack:
+- id: T1585
+  name: Establish Accounts
+  check: checked
+earliest_public_report:
+  status: found
+  title: Understanding Promotion-as-a-Service on GitHub
+  publisher: ACSAC conference
+  date: 2020-12
+  url: https://acsac.org/2020/program/final/s152.html
+  match: part
+  note: About paid stars and forks. We read the abstract only.
+references:
+- title: Tracking the Fake GitHub Star Black Market with Dagster, dbt and BigQuery
+  publisher: Dagster
+  date: '2023-03-16'
+  url: https://dagster.io/blog/fake-stars
+  about: Where GitHub stars are sold, and two ways to detect fake ones.
+- title: Stargazers Ghost Network
+  publisher: Check Point Research
+  date: '2024-07-24'
+  url: https://research.checkpoint.com/2024/stargazers-ghost-network/
+  about: Fake stars used to spread malware.
+- title: 'Six Million (Suspected) Fake Stars in GitHub: A Growing Spiral of Popularity Contests, Spams,
+    and Malware'
+  publisher: arXiv
+  date: '2024-12-18'
+  url: https://arxiv.org/abs/2412.13459
+  about: A study of fake stars on GitHub. We read the abstract only.
+- title: 'Weaponizing the Commons: A Taxonomy and Detection Framework of Abuse on GitHub'
+  publisher: arXiv
+  date: '2026-04-20'
+  url: https://arxiv.org/abs/2604.17909
+  about: A list of eight kinds of GitHub abuse, built from 392 labelled cases. Its name for this one is
+    Fake Stars.
+related:
+- batch-made-accounts
+- readme-paste-command
+- share-link-chain
+limits:
+- Who controls the starring accounts is not known.
+- The cases do not show whether stars brought more visitors to a lure.
+- Some lures have none. The repository in the game case had no stars on 2026-12-17.
+- An outside researcher described fake software repositories with bought stars on 2026-09-04, before these
+  cases. The cases themselves do not show that the stars were bought.
+status: draft
+created: '2026-12-22'
+updated: '2026-12-22'

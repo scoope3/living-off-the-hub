@@ -1,0 +1,46 @@
+# The name of the project lives here and nowhere else. Change it, then run build.py.
+name: Living off the Hub
+
+tagline: Techniques seen in real attacks, documented from Groundwork cases.
+
+# Public address of this repository, for the "suggest a change" links.
+repository_url: "https://github.com/scoope3/living-off-the-hub"
+
+# Where the cases live. Every "seen in" link is built from this address.
+cases_name: Groundwork
+cases_url: https://github.com/scoope3/groundwork/blob/main
+
+# The only cases an entry may point to, with a short plain title for each.
+cases:
+  windows-defender-cc-lure-repos: Fake free software that asks you to paste a command
+  github-lure-page-hops: Fake free software that sends you to a download page
+  fake-desktop-app-share-links: Fake desktop apps behind a share link
+  github-game-lure-hidden-screenconnect: Fake game page that installs a hidden remote-control program
+  encrypted-powershell-kit: One PowerShell kit behind two lure campaigns
+  mcp-aevo-server-unclaimed-name: Unclaimed package name, helper for a trading platform
+  weex-mcp-unclaimed-name: Unclaimed package name, helper for a second trading platform
+
+# Links to outside reports may only go to these hosts. Add a publisher here in the same change
+# that adds the link, so that a reviewer sees it.
+allowed_link_hosts:
+  - acsac.org
+  - arcticwolf.com
+  - arxiv.org
+  - bleepingcomputer.com
+  - dagster.io
+  - guard.io
+  - news.ycombinator.com
+  - osv.dev
+  - research.checkpoint.com
+  - safedep.io
+  - socket.dev
+  - blog.lastpass.com
+  - www.aikido.dev
+  - www.bleepingcomputer.com
+  - www.jamf.com
+  - www.lasso.security
+  - www.proofpoint.com
+
+# Words with a dot in them that are not addresses.
+not_an_address:
+  - Node.js

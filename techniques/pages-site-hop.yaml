@@ -1,0 +1,124 @@
+id: pages-site-hop
+name: README that leads to a GitHub Pages site, and from there off GitHub
+aliases:
+- GitHub Pages redirector
+summary: The repository holds no command and no download, only a link to a GitHub Pages site on the same
+  account, and that site sends the visitor on to an outside download host.
+stage:
+- hand-over
+github_feature:
+- readme
+- pages
+feature_abused: GitHub Pages, which lets an account publish a website under a github[.]io address.
+target:
+- software-seekers
+repository_role: lure
+evidence_level: seen
+route:
+- step: README with a link, no command
+  where: github
+- step: github[.]io page of the same account
+  where: github
+- step: Outside download host
+  where: elsewhere
+- step: What it delivers was not seen
+  where: unknown
+what_the_visitor_sees: A repository that appears to offer paid software or a game trainer. Its link opens
+  a normal looking web page on a github[.]io address. The next step sits on a different host.
+how_it_works:
+- The attacker publishes a repository that seems to offer a program. The README has a link and no command.
+- The link opens a GitHub Pages site that belongs to the same account.
+- The site has an outside host set as its download address.
+- The visitor leaves GitHub one or two steps after the repository. A check that reads only the README
+  sees no command and no outside host.
+variants:
+- The site holds the outside address behind a download link, or redirects to it.
+- A GitHub Pages site reached through a share link, where one template draws download pages for several
+  well-known programs.
+seen_in:
+- case: github-lure-page-hops
+  source: case-page
+  dates: Download hosts found 2026-11-26. On 2026-12-17, 13 of the 14 repositories of the case still answered.
+  shows: Twelve repositories link to a Pages site on the same account. The site sets one of two hosts
+    as its download address. Two further hosts were seen in that place earlier.
+- case: windows-defender-cc-lure-repos
+  source: case-page
+  dates: No separate date is given. Case published 2026-11-20.
+  shows: A few repositories of this case carry no command and point to the owner's GitHub Pages site.
+    Some of these pages were followed and are described in github-lure-page-hops. Where the others lead
+    is not known.
+- case: fake-desktop-app-share-links
+  source: case-page
+  dates: '2026-12-07'
+  shows: Five share links led to one GitHub Pages site with fake download pages. The download button
+    was not pressed.
+detection:
+  repository: []
+  account: []
+  package_registry: []
+  network:
+  - look_for: A visit to a github[.]io page followed at once by a recently registered host.
+    status: suggested
+  endpoint:
+  - look_for: A downloaded archive or installer whose recorded source is a host reached from a github[.]io
+      page.
+    status: suggested
+honest_lookalikes:
+- Very many honest projects use GitHub Pages for their website and link to it from the README.
+- An honest site may also link to an outside download host. Compare that host with the one the maker of
+  the program uses.
+for_visitors:
+  how_to_tell:
+  - The repository has no program in it and sends you to another page for the download.
+  - The download host is neither GitHub nor the maker of the program.
+  - A github[.]io address only shows that a GitHub account published the page. It does not mean GitHub
+    checked it.
+  what_to_do:
+  - Leave the page and get the program from its maker.
+  - If you downloaded a file, delete it without opening it.
+  - If you ran something, treat the computer as compromised and change your passwords from a different
+    device.
+report_to:
+- GitHub, for both the repository and the Pages site.
+- The registrar or hosting provider of the outside download host.
+attack:
+- id: T1204.001
+  name: 'User Execution: Malicious Link'
+  check: checked
+- id: T1608.005
+  name: 'Stage Capabilities: Link Target'
+  check: checked
+earliest_public_report:
+  status: found
+  title: Large-Scale Attack Targeting Macs via GitHub Pages Impersonating Companies to Attempt to Deliver
+    Stealer Malware
+  publisher: LastPass
+  date: '2025-09-18'
+  url: https://blog.lastpass.com/posts/attack-targeting-macs-via-github-pages
+  match: part
+  note: A GitHub page led to a github[.]io page and then to an outside site with a command for the Mac
+    terminal. The github[.]io page was on a different account than the GitHub page.
+references:
+- title: 'Malicious GitHub Campaign: Fake “Arctic Wolf” and 290+ Brand-Impersonation Repositories Deliver
+    BoryptGrab-Lineage Infostealer'
+  publisher: Arctic Wolf
+  date: '2026-07-13'
+  url: https://arcticwolf.com/resources/blog/fake-github-repositories-deliver-boryptgrab-lineage-infostealer/
+  about: README links led through about 78 active github[.]io redirectors to fake download pages on outside
+    hosts.
+- title: Fake GitHub Game Cheats Use ClickFix to Drop an Infostealer
+  publisher: SafeDep
+  date: '2026-12-09'
+  url: https://safedep.io/blog/github-clickfix-cheat-campaign
+  about: A link in the About panel of a repository. It led to hacked sites and not to github[.]io.
+related:
+- share-link-chain
+- swap-behind-live-lure
+limits:
+- The case page does not say what the outside hosts of the twelve repositories deliver. Of the two hosts
+  seen earlier, one showed the sandbox only a verification page and one did not resolve.
+- Stars and page addresses do not show how many people followed the links.
+- Nothing ties all these repositories to one operator.
+status: draft
+created: '2026-12-22'
+updated: '2026-12-22'

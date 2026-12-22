@@ -1,0 +1,669 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "One technique",
+  "description": "The closed lists under $defs hold the label and the plain meaning of every value. The website reads them from here.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "id",
+    "name",
+    "aliases",
+    "summary",
+    "stage",
+    "github_feature",
+    "feature_abused",
+    "target",
+    "repository_role",
+    "evidence_level",
+    "route",
+    "what_the_visitor_sees",
+    "how_it_works",
+    "variants",
+    "seen_in",
+    "detection",
+    "honest_lookalikes",
+    "for_visitors",
+    "report_to",
+    "attack",
+    "earliest_public_report",
+    "references",
+    "related",
+    "limits",
+    "status",
+    "created",
+    "updated"
+  ],
+  "properties": {
+    "id": {
+      "type": "string",
+      "pattern": "^[a-z0-9]+(-[a-z0-9]+)*$"
+    },
+    "name": {
+      "type": "string",
+      "minLength": 1
+    },
+    "aliases": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "minLength": 1
+      },
+      "minItems": 0,
+      "uniqueItems": true
+    },
+    "summary": {
+      "type": "string",
+      "minLength": 1
+    },
+    "stage": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/stage"
+      },
+      "minItems": 1,
+      "uniqueItems": true
+    },
+    "github_feature": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/github_feature"
+      },
+      "minItems": 1,
+      "uniqueItems": true
+    },
+    "feature_abused": {
+      "type": "string",
+      "minLength": 1
+    },
+    "target": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/target"
+      },
+      "minItems": 1,
+      "uniqueItems": true
+    },
+    "repository_role": {
+      "$ref": "#/$defs/repository_role"
+    },
+    "evidence_level": {
+      "$ref": "#/$defs/evidence_level"
+    },
+    "route": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "step",
+          "where"
+        ],
+        "properties": {
+          "step": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 44
+          },
+          "where": {
+            "$ref": "#/$defs/where"
+          }
+        }
+      },
+      "minItems": 3,
+      "maxItems": 5
+    },
+    "what_the_visitor_sees": {
+      "type": "string",
+      "minLength": 1
+    },
+    "how_it_works": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "minLength": 1
+      },
+      "minItems": 2
+    },
+    "variants": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "minLength": 1
+      },
+      "minItems": 0
+    },
+    "seen_in": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "case",
+          "source",
+          "dates",
+          "shows"
+        ],
+        "properties": {
+          "case": {
+            "type": "string",
+            "pattern": "^[a-z0-9]+(-[a-z0-9]+)*$"
+          },
+          "source": {
+            "$ref": "#/$defs/source"
+          },
+          "dates": {
+            "type": "string",
+            "minLength": 1
+          },
+          "shows": {
+            "type": "string",
+            "minLength": 1
+          }
+        }
+      },
+      "minItems": 1
+    },
+    "detection": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "repository",
+        "account",
+        "package_registry",
+        "network",
+        "endpoint"
+      ],
+      "properties": {
+        "repository": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/check"
+          },
+          "title": "Repository"
+        },
+        "account": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/check"
+          },
+          "title": "GitHub account"
+        },
+        "package_registry": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/check"
+          },
+          "title": "Package registry"
+        },
+        "network": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/check"
+          },
+          "title": "Network"
+        },
+        "endpoint": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/check"
+          },
+          "title": "Device"
+        }
+      }
+    },
+    "honest_lookalikes": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "minLength": 1
+      },
+      "minItems": 1
+    },
+    "for_visitors": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "how_to_tell",
+        "what_to_do"
+      ],
+      "properties": {
+        "how_to_tell": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "minLength": 1
+          },
+          "minItems": 1
+        },
+        "what_to_do": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "minLength": 1
+          },
+          "minItems": 1
+        }
+      }
+    },
+    "report_to": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "minLength": 1
+      },
+      "minItems": 1
+    },
+    "attack": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "id",
+          "name",
+          "check"
+        ],
+        "properties": {
+          "id": {
+            "type": "string",
+            "pattern": "^T[0-9]{4}(\\.[0-9]{3})?$"
+          },
+          "name": {
+            "type": "string",
+            "minLength": 1
+          },
+          "check": {
+            "enum": [
+              "to be checked",
+              "checked"
+            ]
+          }
+        }
+      },
+      "minItems": 0
+    },
+    "earliest_public_report": {
+      "oneOf": [
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "status"
+          ],
+          "properties": {
+            "status": {
+              "const": "not checked yet"
+            }
+          }
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "status",
+            "title",
+            "publisher",
+            "date",
+            "url",
+            "match",
+            "note"
+          ],
+          "properties": {
+            "status": {
+              "const": "found"
+            },
+            "title": {
+              "type": "string",
+              "minLength": 1
+            },
+            "publisher": {
+              "type": "string",
+              "minLength": 1
+            },
+            "date": {
+              "type": "string",
+              "pattern": "^[0-9]{4}-(0[1-9]|1[0-2])(-(0[1-9]|[12][0-9]|3[01]))?$"
+            },
+            "url": {
+              "type": "string",
+              "pattern": "^https://[A-Za-z0-9.-]+/[^\\s\"'<>\\\\@]*$"
+            },
+            "match": {
+              "enum": [
+                "full",
+                "part"
+              ]
+            },
+            "note": {
+              "type": "string",
+              "minLength": 1
+            }
+          }
+        }
+      ]
+    },
+    "references": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/outside_report"
+      },
+      "minItems": 0
+    },
+    "related": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "pattern": "^[a-z0-9]+(-[a-z0-9]+)*$"
+      },
+      "minItems": 0,
+      "uniqueItems": true
+    },
+    "limits": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "minLength": 1
+      },
+      "minItems": 1
+    },
+    "status": {
+      "enum": [
+        "draft",
+        "published"
+      ]
+    },
+    "created": {
+      "type": "string",
+      "pattern": "^[0-9]{4}-(0[1-9]|1[0-2])-(0[1-9]|[12][0-9]|3[01])$"
+    },
+    "updated": {
+      "type": "string",
+      "pattern": "^[0-9]{4}-(0[1-9]|1[0-2])-(0[1-9]|[12][0-9]|3[01])$"
+    }
+  },
+  "$defs": {
+    "stage": {
+      "oneOf": [
+        {
+          "const": "get-found",
+          "title": "Get found",
+          "description": "The lure is made to turn up when people search or browse."
+        },
+        {
+          "const": "look-trusted",
+          "title": "Look trusted",
+          "description": "The repository or its account is made to look older, busier or better liked than it is."
+        },
+        {
+          "const": "hand-over",
+          "title": "Hand over",
+          "description": "The visitor is moved from the GitHub page to the place that holds the download or the package."
+        },
+        {
+          "const": "run",
+          "title": "Run",
+          "description": "The visitor, or a tool acting for the visitor, is brought to start the attacker's code."
+        },
+        {
+          "const": "hide",
+          "title": "Hide",
+          "description": "The lure becomes harder to list or follow. This describes the effect. The reason is often not known."
+        }
+      ]
+    },
+    "github_feature": {
+      "oneOf": [
+        {
+          "const": "readme",
+          "title": "README",
+          "description": "The text GitHub shows on the front page of a repository."
+        },
+        {
+          "const": "releases",
+          "title": "Releases",
+          "description": "Release pages, their notes and their files."
+        },
+        {
+          "const": "pages",
+          "title": "GitHub Pages",
+          "description": "Websites that an account publishes under a github[.]io address."
+        },
+        {
+          "const": "stars",
+          "title": "Stars",
+          "description": "The public counter that many people read as approval."
+        },
+        {
+          "const": "accounts",
+          "title": "Accounts",
+          "description": "User accounts, their age and the repositories they hold."
+        },
+        {
+          "const": "commits",
+          "title": "Commits",
+          "description": "Changes to a repository that stay under the same address."
+        },
+        {
+          "const": "not-stated",
+          "title": "Not stated",
+          "description": "The case text does not say which feature was used."
+        }
+      ]
+    },
+    "target": {
+      "oneOf": [
+        {
+          "const": "software-seekers",
+          "title": "People looking for software",
+          "description": "Someone who wants a program or a game and finds a repository that seems to offer it."
+        },
+        {
+          "const": "tool-setup",
+          "title": "People setting up a tool",
+          "description": "Someone who follows the setup instructions of a real project."
+        },
+        {
+          "const": "ai-tools",
+          "title": "AI tools acting for a person",
+          "description": "A tool that installs or starts things by name from its settings."
+        },
+        {
+          "const": "not-stated",
+          "title": "Not stated",
+          "description": "The case text does not say who the page is aimed at."
+        }
+      ]
+    },
+    "repository_role": {
+      "oneOf": [
+        {
+          "const": "lure",
+          "title": "The repository is the lure",
+          "description": "Whoever put the lure there controls what the page says."
+        },
+        {
+          "const": "honest",
+          "title": "The repository is honest",
+          "description": "An honest project is abused. The project is not the attacker."
+        }
+      ]
+    },
+    "evidence_level": {
+      "oneOf": [
+        {
+          "const": "followed",
+          "title": "Followed to the end",
+          "description": "At least one chain was followed to a file, program or package, and that was read or run in a sandbox."
+        },
+        {
+          "const": "seen",
+          "title": "Seen, not followed to the end",
+          "description": "The technique was recorded directly. What it leads to was not retrieved, is not known, or differs from page to page."
+        },
+        {
+          "const": "partly-inferred",
+          "title": "Partly inferred",
+          "description": "The signs were recorded. Part of the explanation, such as who controls the accounts, is a conclusion."
+        }
+      ]
+    },
+    "where": {
+      "oneOf": [
+        {
+          "const": "github",
+          "title": "On GitHub",
+          "description": "This step happens on GitHub."
+        },
+        {
+          "const": "elsewhere",
+          "title": "Outside GitHub",
+          "description": "This step happens on another service or host."
+        },
+        {
+          "const": "device",
+          "title": "On the visitor's device",
+          "description": "The attacker's code runs here."
+        },
+        {
+          "const": "unknown",
+          "title": "Not seen",
+          "description": "Nobody followed the case this far."
+        }
+      ]
+    },
+    "detection_status": {
+      "oneOf": [
+        {
+          "const": "used in cases",
+          "title": "Used in the cases",
+          "description": "This check found or confirmed lures in a published case."
+        },
+        {
+          "const": "suggested",
+          "title": "Suggested",
+          "description": "A reasonable check that the cases did not test."
+        }
+      ]
+    },
+    "source": {
+      "oneOf": [
+        {
+          "const": "case-page",
+          "title": "Case page",
+          "description": "The page of the case."
+        },
+        {
+          "const": "corrections-log",
+          "title": "Corrections log",
+          "description": "The dated log of additions and corrections in the case repository."
+        }
+      ]
+    },
+    "basis": {
+      "oneOf": [
+        {
+          "const": "windows-defender-cc-lure-repos",
+          "title": "windows-defender-cc-lure-repos",
+          "description": "A published case."
+        },
+        {
+          "const": "github-lure-page-hops",
+          "title": "github-lure-page-hops",
+          "description": "A published case."
+        },
+        {
+          "const": "fake-desktop-app-share-links",
+          "title": "fake-desktop-app-share-links",
+          "description": "A published case."
+        },
+        {
+          "const": "github-game-lure-hidden-screenconnect",
+          "title": "github-game-lure-hidden-screenconnect",
+          "description": "A published case."
+        },
+        {
+          "const": "encrypted-powershell-kit",
+          "title": "encrypted-powershell-kit",
+          "description": "A published case."
+        },
+        {
+          "const": "mcp-aevo-server-unclaimed-name",
+          "title": "mcp-aevo-server-unclaimed-name",
+          "description": "A published case."
+        },
+        {
+          "const": "weex-mcp-unclaimed-name",
+          "title": "weex-mcp-unclaimed-name",
+          "description": "A published case."
+        },
+        {
+          "const": "corrections-log",
+          "title": "Corrections log",
+          "description": "The dated log in the case repository."
+        },
+        {
+          "const": "method",
+          "title": "Method page",
+          "description": "The method page in the case repository."
+        }
+      ]
+    },
+    "check": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "look_for",
+        "status"
+      ],
+      "properties": {
+        "look_for": {
+          "type": "string",
+          "minLength": 1
+        },
+        "status": {
+          "$ref": "#/$defs/detection_status"
+        },
+        "basis": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/basis"
+          },
+          "minItems": 1,
+          "uniqueItems": true
+        }
+      }
+    },
+    "outside_report": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "publisher",
+        "date",
+        "url",
+        "about"
+      ],
+      "properties": {
+        "title": {
+          "type": "string",
+          "minLength": 1
+        },
+        "publisher": {
+          "type": "string",
+          "minLength": 1
+        },
+        "date": {
+          "type": "string",
+          "pattern": "^[0-9]{4}-(0[1-9]|1[0-2])(-(0[1-9]|[12][0-9]|3[01]))?$"
+        },
+        "url": {
+          "type": "string",
+          "pattern": "^https://[A-Za-z0-9.-]+/[^\\s\"'<>\\\\@]*$"
+        },
+        "about": {
+          "type": "string",
+          "minLength": 1
+        }
+      }
+    }
+  }
+}

@@ -1,0 +1,4 @@
+# Working notes of the maintainer, kept out of the repository.
+internal/
+__pycache__/
+.DS_Store
