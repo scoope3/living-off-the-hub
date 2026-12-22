@@ -235,7 +235,8 @@ class FeedTest(unittest.TestCase):
         for evidence, linked, basis in (("lure_commit_author", "", ""), ("e", link, ""), ("lure_commit_author_name", link, ""),
                                         ("lure_commit_author", "https://github.com/a", ""),
                                         ("lure_commit_author", link, "commit author, linked by GitHub to the account"),
-                                        ("lure_repo_owner", link, "address on the account's commits, linked by GitHub")):
+                                        ("lure_repo_owner", link, "address on the account's commits, linked by GitHub"),
+                                        ("lure_commit_author;lure_repo_owner", link, "address on the account's commits, linked by GitHub")):
             with self.subTest((evidence, linked)):
                 self.link(evidence, linked)
                 row, = self.table(name)
