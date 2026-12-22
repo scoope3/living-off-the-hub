@@ -321,6 +321,7 @@ class Site:
 <div class="prose"><section><h2>Before you block on it</h2>
 <ul><li>A repository can belong to a stolen account. Its row says that the repository led to a lure. It does not say who owns it.</li>
 <li>The MISP feed marks which rows are meant for detection (<b>to_ids</b>). Hosts that only showed the same page as a known one are in it without that mark. The STIX bundle and the host list leave them out.</li>
+<li>The STIX bundle also holds file hashes, packages, smart contracts and a wallet. The MISP feed has them without the detection mark.</li>
 <li>{mails} e-mail addresses from commits are in the MISP feed and the CSV and are never marked for detection. They may belong to victims. They are not shown on this page and are not in the STIX bundle.</li>
 <li>A withdrawn indicator leaves these files. A tool that already imported it may keep it, so compare with the current list from time to time.</li></ul></section></div>
 <form class="finder" role="search" hidden>

@@ -15,7 +15,7 @@ import build  # noqa: E402
 import feed  # noqa: E402
 
 HEAD = "type,value,evidence_types,scopes,role,description,linked_to,recorded,details,source,source_detail\n"
-ROWS = [("domain", "bad.example", "domain", True, ["malicious-activity"]), ("ip", "192.0.2.7", "ip-dst", False, ["x"]),
+ROWS = [("domain", "bad.example", "domain", True, ["malicious-activity"]), ("ip", "8.8.4.4", "ip-dst", False, ["x"]),
         ("email", "someone@example.org", "email-src", False, ["x"]), ("url", "https://github.com/a/<b>", "url", True, ["malicious-activity"])]
 
 IDS = [f"indicator--{uuid.UUID(int=i)}" for i in range(3)] + ["indicator--000000000028472594217799074"]
@@ -84,8 +84,22 @@ class FeedTest(unittest.TestCase):
         self.assertEqual(list(old), list(new))
         self.assertGreater(int(next(iter(new.values()))["timestamp"]), int(next(iter(old.values()))["timestamp"]))
 
+    def test_old_marks_do_not_count_for_context_rows(self):
+        path = self.repo / "feed/2026-01-01.misp.json"
+        path.write_text(path.read_text().replace('"to_ids": false', '"to_ids": true'))
+        rows = (self.repo / "cases/one/indicators.csv")
+        rows.write_text(rows.read_text().replace("bad.example,e,", "bad.example,same_page_host,"))
+        self.commit("2026-01-02T00:00:00Z")
+        files = self.files()
+        event = next(v for k, v in files.items() if k.startswith("feed/misp/") and "Event" in v)
+        marks = {a["value"]: a["to_ids"] for a in json.loads(event)["Event"]["Attribute"]}
+        self.assertEqual((marks["bad.example"], marks["someone@example.org"]), (False, False))
+        self.assertNotIn("bad.example", files["feed/hosts.txt"] + files["feed/stix/bundle.json"])
+
     def test_bad_input_stops_the_build(self):
-        for rows in ([], [("domain", "=1+1", "", True, [])], [("strange", "x", "", True, [])]):
+        for rows in ([], [("domain", "=1+1", "", True, [])], [("url", " =1+1", "", True, [])], [("url", "\uff1d1", "", True, [])],
+                     [("url", "a\u202eb", "", True, [])], [("domain", "github.com", "", True, [])], [("domain", "x y#z", "", True, [])],
+                     [("ip", "0.0.0.0/0", "", True, [])], [("url", "https://x.example/a@b.example", "", True, [])], [("strange", "x", "", True, [])]):
             with self.subTest(rows):
                 self.write(rows)
                 self.assertRaises(ValueError, self.files)

@@ -6,9 +6,11 @@ Anything that does not have the expected form stops the build, so the last good 
 import csv
 import hashlib
 import io
+import ipaddress
 import json
 import re
 import subprocess
+import unicodedata
 import uuid
 from datetime import datetime, timezone
 
@@ -17,6 +19,12 @@ STIX_ID = re.compile(r"indicator--[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}")
 COLUMNS = ["type", "value", "role", "case", "scopes", "evidence_types", "recorded", "linked_to", "source", "details", "description"]
 TYPES = {"url": "Repository or page", "domain": "Domain", "ip": "IP address", "package": "Package",
          "contract_address": "Smart contract", "crypto_address": "Wallet", "sha256": "File hash", "email": "E-mail"}
+HOST = re.compile(r"(?=.{4,253}$)([a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?\.)+[a-z][a-z0-9-]{1,62}")
+MAIL = re.compile(r"[^\s@]+@[^\s@]+\.[^\s@]+")
+# Services everybody uses. One of these as a bare host is a mistake in the source, and blocking it would hurt people.
+SHARED = {"github.com", "github.io", "githubusercontent.com", "raw.githubusercontent.com", "gitlab.com", "google.com", "share.google",
+          "telegra.ph", "t.me", "telegram.org", "mediafire.com", "dropbox.com", "discord.com", "cloudflare.com", "workers.dev",
+          "pages.dev", "sslip.io", "pypi.org", "npmjs.com", "microsoft.com", "amazonaws.com"}
 
 
 def dump(data):
@@ -58,8 +66,18 @@ class Feed:
         for row in self.rows:
             if row["type"] not in TYPES:
                 raise ValueError(f"unknown indicator type {row['type']!r}")
-            if any(v[:1] in "=+-@\t\r" and v for v in row.values()) or any(ord(c) < 32 for v in row.values() for c in v):
-                raise ValueError(f"a cell of case {row['case']} could run in a spreadsheet or holds a control character")
+            for key, cell in row.items():
+                if any(unicodedata.category(c) in ("Cc", "Cf", "Zl", "Zp") for c in cell):
+                    raise ValueError(f"a cell of case {row['case']} holds a control character")
+                scoped_package = key == "value" and row["type"] == "package"
+                if not scoped_package and unicodedata.normalize("NFKC", cell).lstrip()[:1] in tuple("=+-@"):
+                    raise ValueError(f"a cell of case {row['case']} could run in a spreadsheet")
+                if MAIL.search(cell) and (key != "value" or row["type"] != "email"):
+                    raise ValueError(f"a cell of case {row['case']} holds an e-mail address in the wrong place")
+            if row["type"] == "domain" and (not HOST.fullmatch(row["value"]) or row["value"].removeprefix("www.") in SHARED):
+                raise ValueError(f"case {row['case']} lists something that must not be blocked as a host")
+            if row["type"] == "ip" and not ipaddress.ip_address(row["value"]).is_global:
+                raise ValueError(f"case {row['case']} lists an address that is not a public one")
         self.stix_objects, self.misp_attributes = {}, {}
         for path in sorted((cases / "feed").glob("*.stix2.json")):
             for item in json.loads(path.read_text(encoding="utf-8"))["objects"]:
@@ -72,6 +90,13 @@ class Feed:
         self.updated = datetime.fromtimestamp(max(last_change(cases, "cases"), last_change(cases, "feed")), timezone.utc)
         self.count = len({(r["type"], r["value"]) for r in self.rows})
 
+    def context_only(self, row):
+        """Never meant for detection, whatever an older day file says: commit authors, and hosts that only showed the same page."""
+        return row["type"] == "email" or row["evidence_types"] == "same_page_host"
+
+    def marked(self, row):
+        return self.misp_attributes[row["value"]]["to_ids"] and not self.context_only(row)
+
     def csv(self):
         out = io.StringIO()
         writer = csv.DictWriter(out, COLUMNS, lineterminator="\n")
@@ -81,7 +106,7 @@ class Feed:
 
     def hosts(self):
         """Domains and addresses Groundwork marks for detection."""
-        good = {r["value"] for r in self.rows if r["type"] in ("domain", "ip") and self.misp_attributes[r["value"]]["to_ids"]}
+        good = {r["value"] for r in self.rows if r["type"] in ("domain", "ip") and self.marked(r)}
         return "".join(f"{h}\n" for h in sorted(good))
 
     def stix(self, case_url):
@@ -91,7 +116,7 @@ class Feed:
             refs = []
             for row in (r for r in self.rows if r["case"] == case):
                 item = self.stix_objects[f'{row["type"]} {row["value"]}']
-                if "malicious-activity" in item["labels"]:
+                if "malicious-activity" in item["labels"] and not self.context_only(row):
                     objects[item["id"]] = item
                     refs.append(item["id"])
             if not refs:
@@ -119,7 +144,7 @@ class Feed:
             for row in {(r["type"], r["value"]): r for r in self.rows if r["case"] == case}.values():
                 old = self.misp_attributes[row["value"]]
                 attributes.append({"uuid": str(uuid.uuid5(NS, "|".join(("attribute", case, row["type"], row["value"])))),
-                                   "type": old["type"], "category": old["category"], "value": row["value"], "to_ids": old["to_ids"],
+                                   "type": old["type"], "category": old["category"], "value": row["value"], "to_ids": self.marked(row),
                                    "comment": "; ".join(filter(None, (row["role"], row["description"]))), "timestamp": stamp,
                                    "distribution": "5"})
                 hashes.append(f'{hashlib.md5(row["value"].encode(), usedforsecurity=False).hexdigest()},{key}')
