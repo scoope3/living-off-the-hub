@@ -165,7 +165,7 @@ class Site:
         cases = e(self.config["cases_name"])
         home = e(self.config["cases_url"].split("/blob/")[0])
         body = f"""<div class="intro"><h1>About</h1>
-<p>One page for each way attackers use GitHub to reach people, with the behaviour we saw and a link to where we saw it. The evidence, screenshots and corrections are in the <a href="{home}" rel="noopener noreferrer">{cases} cases</a>.</p></div>
+<p>Ways attackers use GitHub to reach people, with the behaviour we saw and a link to where we saw it. The evidence, screenshots and corrections are in the <a href="{home}" rel="noopener noreferrer">{cases} cases</a>.</p></div>
 <div class="prose">
 <section id="report"><h2>How to report a lure</h2>
 <ol><li>Do not run anything from the page or open its downloads.</li>

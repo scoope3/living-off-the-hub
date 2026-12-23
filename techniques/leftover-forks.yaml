@@ -1,0 +1,132 @@
+id: leftover-forks
+name: Leftover Forks
+aliases: []
+summary: A lure repository is taken down, and copies of it under other account names stay online with the
+  same hidden loader.
+stage:
+- hide
+github_feature:
+- forks
+feature_abused: Forks, the copies that any account can make of a public repository. Taking down the original
+  leaves its forks in place.
+target:
+- software-seekers
+- ai-tools
+repository_role: lure
+evidence_level: partly-inferred
+route:
+- step: Lure repository with a hidden loader
+  where: github
+- step: Other accounts fork it
+  where: github
+- step: The original is taken down
+  where: github
+- step: Forks stay online with the loader
+  where: github
+what_the_visitor_sees: The same tool under another account name. StepSecurity reports that somebody who
+  searches GitHub for the name of a removed tool can land on such a fork.
+how_it_works:
+- The attacker publishes a tool on GitHub with a loader hidden among its source files.
+- Other accounts fork the repository. Each fork is a copy under its own address, and the loader is copied
+  with it.
+- The original is taken down and its forks stay online. StepSecurity reports that GitHub had removed many
+  originals of the MIOU campaign, and that most of the live repositories it counted were forks of those.
+- Whoever starts the tool from a fork starts the loader too.
+variants:
+- Forks on accounts that were registered in batches and have no followers. That looks like one operator
+  with automation, or a paid service that does the same.
+- A fork made by somebody who copied the code without knowing what it was.
+- New forks made after the campaign was described in public.
+- Forks that were given a new name, as OpenSourceMalware reports.
+seen_in:
+- case: fake-mcp-servers-clipboard-wallet-swap
+  source: case-page
+  dates: Estimate for 2026-12-22.
+  shows: Most of what is left of the MIOU campaign on GitHub is forks. Hundreds of repositories with a
+    MIOU loader were still online more than two weeks after two security companies had described the campaign.
+    Some of the forks were made after those reports.
+detection:
+  repository:
+  - look_for: The start-up file (__init__.py) of every folder in a copy, before you run it. In the MIOU
+      tools we read, the loader sits in such a file, in a folder with a harmless name.
+    status: seen in cases
+    basis:
+    - fake-mcp-servers-clipboard-wallet-swap
+  account: []
+  package_registry: []
+  network:
+  - look_for: The server that the loader contacts, in DNS and proxy logs. A block on the address of the
+      original repository does not cover its forks.
+    status: seen in cases
+    basis:
+    - fake-mcp-servers-clipboard-wallet-swap
+  endpoint:
+  - look_for: The loader's file in folders cloned from GitHub, compared by content. A search for the address
+      of the original can miss a copy that was cloned from a fork.
+    status: suggested
+honest_lookalikes:
+- Forking is a normal way to work on GitHub, and a fork is not malicious for that reason alone.
+- Honest projects get deleted too, and their forks can live on.
+- The owner of a fork may have been fooled. Do not name the owner as the attacker on this sign alone.
+for_visitors:
+  how_to_tell:
+  - Search the web for the name of the tool before you run it. A warning may name the original and not the
+    fork in front of you.
+  - The account is not the one that the maker of the tool uses.
+  - Stars, forks and a long commit history prove nothing.
+  what_to_do:
+  - Do not run a copy of a tool that was removed as malware.
+  - If you ran one, take the computer off the network. Treat every password, browser session and wallet
+    on it as stolen, and replace them from a different device.
+  - If you forked such a tool yourself, delete your fork.
+report_to:
+- GitHub, for each fork by its own address. A report about the original alone can leave the forks online.
+attack:
+- id: T1608.001
+  name: 'Stage Capabilities: Upload Malware'
+  check: checked
+earliest_public_report:
+  status: found
+  title: 'TrojanPony: What 500 Surviving Fake Skill Forks Show'
+  publisher: StepSecurity
+  date: '2026-12-02'
+  url: https://www.stepsecurity.io/blog/trojanpony-fake-ai-agent-skill-forks-analysis
+  match: part
+  note: All 500 known forks of fake skills for AI coding tools were online after the account that published
+    the originals was deleted, and 499 held the malicious files. It does not say who deleted the account.
+    An older report probably exists, because StepSecurity's report of 2026-12-04 points to one by Apiiro
+    from October 2026.
+references:
+- title: 'MIOU After Disclosure: 910 Live Malicious Repos, Fake MCP Servers Back at #1, and a 27,170 USDT
+    Clipper Payment'
+  publisher: StepSecurity
+  date: '2026-12-04'
+  url: https://www.stepsecurity.io/blog/miou-malicious-mcp-servers-after-disclosure
+  about: Of 910 live repositories, 621 were forks of originals that GitHub had already removed. It says
+    that Apiiro saw the same in another campaign in October 2026.
+- title: Over 3,500 GitHub Repositories Distribute Mops Stealer Through Fake Software Downloads
+  publisher: Socket
+  date: '2026-12-07'
+  url: https://socket.dev/blog/github-mops-stealer
+  about: Accounts of one campaign forked each other's lures more than 3,400 times. Thousands of copies were
+    still live while GitHub was removing others.
+- title: MIOU Malware Hides in Fake Crypto Tools and MCP Servers
+  publisher: OpenSourceMalware
+  date: '2026-12-15'
+  url: https://opensourcemalware.com/blog/miou-malware-fake-tools
+  about: Of 1,381 live repositories, 1,353 were forks. Five days after they were reported, 1,354 of the
+    1,381 were still up.
+related:
+- working-decoy
+limits:
+- Which of the originals were gone on 2026-12-22. The case does not say.
+- Whether the forks were made in order to outlive a takedown.
+- Who controls the accounts that hold the forks.
+- How many forks are online. The case gives an estimate from a sample.
+- How often a search leads people to a fork. GitHub leaves forks out of its search results unless the
+  search asks for them.
+- How many people ran a tool from a fork.
+- This rests on one case.
+status: published
+created: '2026-12-23'
+updated: '2026-12-23'

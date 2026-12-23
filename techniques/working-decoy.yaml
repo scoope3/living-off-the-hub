@@ -39,7 +39,7 @@ variants:
 - The helper installs a Windows program that replaces a copied wallet address with one of the attacker's.
 - The loader hands the decrypted program to a second hidden process and does not write that stage to disk.
 - The loader hides the name of its server. Four loaders did this in four different ways.
-- Forks keep the loader online after the original repository is taken down.
+- The loader is also found in forks of the original repository.
 seen_in:
 - case: fake-mcp-servers-clipboard-wallet-swap
   source: case-page
@@ -116,7 +116,8 @@ references:
   url: https://opensourcemalware.com/blog/miou-malware-fake-tools
   about: The loader starts when the tool's helper code is loaded, and the campaign held 1,381 live repositories
     on 8 and 9 December.
-related: []
+related:
+- leftover-forks
 limits:
 - We did not get MIOU's current program. Its two download hosts returned only errors on 2026-12-22.
 - The swapping was read in the airdrop helper's program and not seen happening.

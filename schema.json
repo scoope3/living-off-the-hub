@@ -439,6 +439,11 @@
           "description": "User accounts, their age and the repositories they hold."
         },
         {
+          "const": "forks",
+          "title": "Forks",
+          "description": "Copies of a public repository, each under its own account and address."
+        },
+        {
           "const": "commits",
           "title": "Commits",
           "description": "Changes to a repository that stay under the same address."
