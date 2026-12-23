@@ -186,10 +186,11 @@ class Site:
         owners = sum(bool(r["owner_email"]) for r in rows["repositories"])
         notes = {"repositories": "Some may belong to victims." + (f" {owners} with the owner's e-mail address." if owners else ""),
                  "email-addresses": "Addresses on commits that GitHub links to the owner of a lure repository. Each may belong to a victim."}
-        for name in ("domains", "ip-addresses"):
+        for name in rows:
             if quiet := sum(r["warning"] == master.NO_DETECTION for r in rows[name]):
-                notes[name] = ("None of these are for detection. The warning column says so." if quiet == len(rows[name]) else
-                               f"{quiet} of these {len(rows[name])} are not for detection. The warning column marks them.")
+                text = ("None of these are for detection. The warning column says so." if quiet == len(rows[name]) else
+                        f"{quiet} of these {len(rows[name])} are not for detection. The warning column marks them.")
+                notes[name] = " ".join(filter(None, (notes.get(name), text)))
         parts = (
             part("All indicators", f"Every current indicator once, {self.feed.count} in total.", (
                 way("CSV", "One list with the cases of each indicator. Some repositories and e-mail addresses may belong to victims, and some hosts are not for detection. See the warning column.", "feed/all.csv"),

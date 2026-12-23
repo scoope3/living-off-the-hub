@@ -12,6 +12,7 @@ import re
 import subprocess
 import unicodedata
 import uuid
+from collections import Counter
 from datetime import datetime, timezone
 
 NS = uuid.uuid5(uuid.NAMESPACE_URL, "https://scoope3.github.io/living-off-the-hub/")
@@ -29,6 +30,11 @@ SHARED = {"github.com", "github.io", "githubusercontent.com", "raw.githubusercon
           "medium.com", "youtube.com", "youtu.be", "bit.ly", "discord.gg", "discordapp.com", "cdn.discordapp.com", "codeload.github.com",
           "objects.githubusercontent.com", "gist.githubusercontent.com", "bitbucket.org", "huggingface.co", "registry.npmjs.org",
           "files.pythonhosted.org", "pythonhosted.org", "windows.net", "azurewebsites.net", "cloudfront.net", "apple.com", "pypi.org", "npmjs.com", "microsoft.com", "amazonaws.com"}
+# The evidence that marks a host or a link for detection, by the rule of Groundwork's own feed files.
+DETECT = {"lure_repo", "lure_delivery_domain", "lure_page_host", "lure_page_site", "next_stage_host", "archive_path_host", "clickfix_page_host",
+          "loader_script_host", "installer_host", "remote_access_relay", "backdoor_c2", "stealer_c2", "stealer_config_c2", "third_party_c2", "dead_drop"}
+# Known evidence that marks nothing by itself. Groundwork marks a host that has only a sandbox_result; we do not, because METHOD.md does not explain it.
+CONTEXT = {"same_page_host", "decoded_server", "sandbox_result"}
 MISP_TYPES = {"email": "email-src", "ip": "ip-dst", "package": "other", "contract_address": "other", "crypto_address": "other"}
 
 
@@ -50,6 +56,20 @@ def commit_times(repo, path):
 
 def last_change(repo, path):
     return commit_times(repo, path)[0]
+
+
+def evidence(row):
+    return set(row["evidence_types"].split(";"))
+
+
+def marked(row):
+    """For detection. The case row decides: it is written anew at each publish, and the day files are not."""
+    return row["type"] in ("domain", "ip", "url") and bool(evidence(row) & DETECT)
+
+
+def in_stix(row):
+    """Malicious, so an indicator in the STIX files."""
+    return marked(row) or row["type"] in ("sha256", "package", "contract_address", "crypto_address")
 
 
 def attribute_id(case, kind, value):
@@ -87,7 +107,7 @@ def once_listed(cases, start):
 class Feed:
     def __init__(self, cases, root, start):
         self.rows, self.titles, self.changed, self.created = [], {}, {}, {}
-        # A change of the format, or of the feed files that hold the marks, is a change of every event.
+        # A change of the format, or of the feed files, is a change of every event.
         shared = max(last_change(root, "feed.py"), last_change(cases, "feed"))
         for path in sorted((cases / "cases").glob("*/indicators.csv")):
             case = path.parent.name
@@ -125,12 +145,20 @@ class Feed:
                 raise ValueError(f"case {row['case']} lists something that must not be blocked as a host")
             if row["type"] == "ip" and (not (ip := ipaddress.ip_address(row["value"])).is_global or ip.is_multicast):
                 raise ValueError(f"case {row['case']} lists an address that is not a public one")
+        unknown = Counter(t for r in self.rows if r["type"] in ("domain", "ip", "url") for t in evidence(r) - DETECT - CONTEXT)
+        for name, count in sorted(unknown.items()):
+            print(f"unknown evidence type {name!a} on {count} rows: it marks nothing for detection")
         self.stix_objects, self.misp_attributes = {}, {}
         for path in sorted((cases / "feed").glob("*.stix2.json")):
             for item in json.loads(path.read_text(encoding="utf-8"))["objects"]:
                 if not STIX_ID.fullmatch(item["id"]):  # the first day file has ids that no STIX tool accepts
                     item["id"] = f"indicator--{uuid.uuid5(NS, item['id'])}"
                 self.stix_objects[item["name"]] = item
+        for name in {f'{r["type"]} {r["value"]}' for r in self.rows if in_stix(r)}:
+            item = self.stix_objects[name]
+            if "malicious-activity" not in item["labels"]:  # first published as context: without the label, and with a sentence that says so
+                item["labels"] = ["malicious-activity", *item["labels"]]
+                item.pop("description", None)
         for path in sorted((cases / "feed").glob("*.misp.json")):
             for item in json.loads(path.read_text(encoding="utf-8"))["Event"]["Attribute"]:
                 self.misp_attributes[item["type"], item["value"]] = item
@@ -149,13 +177,6 @@ class Feed:
         """The attribute Groundwork published for a row."""
         return self.misp_attributes[MISP_TYPES.get(row["type"], row["type"]), row["value"]]
 
-    def context_only(self, row):
-        """Never meant for detection, whatever an older day file says: commit authors, and hosts that only showed the same page."""
-        return row["type"] == "email" or row["evidence_types"] == "same_page_host"
-
-    def marked(self, row):
-        return self.published(row)["to_ids"] and not self.context_only(row)
-
     def csv(self):
         out = io.StringIO()
         writer = csv.DictWriter(out, COLUMNS, lineterminator="\n")
@@ -165,19 +186,18 @@ class Feed:
 
     def hosts(self):
         """Domains and addresses Groundwork marks for detection."""
-        good = {r["value"] for r in self.rows if r["type"] in ("domain", "ip") and self.marked(r)}
+        good = {r["value"] for r in self.rows if r["type"] in ("domain", "ip") and marked(r)}
         return "".join(f"{h}\n" for h in sorted(good))
 
     def stix(self, case_url):
-        """The objects Groundwork published for what is current and labelled malicious, and a report per case."""
+        """The objects Groundwork published for what is current and malicious, and a report per case."""
         objects, reports = {}, []
         for case, title in self.titles.items():
             refs = []
-            for row in (r for r in self.rows if r["case"] == case):
+            for row in (r for r in self.rows if r["case"] == case and in_stix(r)):
                 item = self.stix_objects[f'{row["type"]} {row["value"]}']
-                if "malicious-activity" in item["labels"] and not self.context_only(row):
-                    objects[item["id"]] = item
-                    refs.append(item["id"])
+                objects[item["id"]] = item
+                refs.append(item["id"])
             if not refs:
                 continue
             first, changed = (datetime.fromtimestamp(t, timezone.utc).strftime("%Y-%m-%dT%H:%M:%S.000Z")
@@ -217,7 +237,7 @@ class Feed:
             for row in {(r["type"], r["value"]): r for r in self.rows if r["case"] == case}.values():
                 old = self.published(row)
                 attributes.append({"uuid": attribute_id(case, row["type"], row["value"]),
-                                   "type": old["type"], "category": old["category"], "value": row["value"], "to_ids": self.marked(row),
+                                   "type": old["type"], "category": old["category"], "value": row["value"], "to_ids": marked(row),
                                    "deleted": False,  # said aloud, so that one that came back is live again in MISP
                                    "comment": "; ".join(filter(None, (row["role"], row["description"]))), "timestamp": stamp,
                                    "distribution": "5"})

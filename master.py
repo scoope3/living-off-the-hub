@@ -98,7 +98,7 @@ class Master:
             row["cases"] = "; ".join(sorted({r["case"] for r in rows}))
             row["linked_to"] = BAR.join(sorted({x for r in rows for x in r["linked_to"].split(BAR)} - {""}))
             row["recorded"] = min((r["recorded"] for r in rows if r["recorded"]), default="")
-            row["warning"] = WARNING if kind == "email" else NO_DETECTION if self.unmarked_host(kind, rows) else ""
+            row["warning"] = WARNING if kind == "email" else NO_DETECTION if self.unmarked(kind, rows) else ""
             name = group(kind, value)
             if name == "repositories":
                 found = {address: next((text for kind, text in BASIS.items() if kind in kinds), "")
@@ -120,8 +120,9 @@ class Master:
             if (kind, value) not in self.found:
                 self.withdrawn[name].add((kind, value))
 
-    def unmarked_host(self, kind, rows):
-        return kind in ("domain", "ip") and not any(self.feed.marked(r) for r in rows)
+    @staticmethod
+    def unmarked(kind, rows):
+        return kind in ("domain", "ip", "url") and not any(feed.marked(r) for r in rows)
 
     @staticmethod
     def table(rows, columns):
@@ -139,7 +140,7 @@ class Master:
         return {name: self.table(rows, COLUMNS + OWNER if name == "repositories" else COLUMNS) for name, rows in self.groups.items()}
 
     def stix(self):
-        """The objects Groundwork published. E-mail addresses and hosts not for detection are observables, without a pattern."""
+        """The objects Groundwork published. E-mail addresses, and hosts and links not for detection, are observables, without a pattern."""
         def moment(stamp):
             return datetime.fromtimestamp(stamp, timezone.utc).strftime("%Y-%m-%dT%H:%M:%S.000Z")
 
@@ -155,11 +156,13 @@ class Master:
         marking = {"type": "marking-definition", "spec_version": "2.1", "id": f"marking-definition--{uuid.uuid5(feed.NS, 'all-marking|email')}",
                    "created": moment(self.start), "definition_type": "statement",
                    "definition": {"statement": f"This e-mail address {WARNING}. It is {NO_DETECTION}."}}
-        objects, addresses, hosts = [], [], []
+        objects, addresses, hosts, links = [], [], [], []
         for (kind, value), rows in self.found.items():
             if kind == "email":
                 addresses.append({**observable("email-addr", value), "object_marking_refs": [marking["id"]]})
-            elif self.unmarked_host(kind, rows):
+            elif self.unmarked(kind, rows) and kind == "url":
+                links.append(observable("url", value))
+            elif self.unmarked(kind, rows):
                 hosts.append(observable("domain-name" if kind == "domain" else f"ipv{ipaddress.ip_address(value).version}-addr", value))
             else:
                 item = self.feed.stix_objects[f"{kind} {value}"]
@@ -169,6 +172,9 @@ class Master:
         if hosts:
             objects += hosts + [note("host", ("domains", "ip-addresses"), f"These hosts are {NO_DETECTION}",
                                      f"Hosts named in the cases as context. They are {NO_DETECTION}.", hosts)]
+        if links:
+            objects += links + [note("link", ("repositories", "pages"), f"These links are {NO_DETECTION}",
+                                     f"Repositories and pages named in the cases as context. They are {NO_DETECTION}.", links)]
         if addresses:
             objects += [marking, *addresses, note(
                 "email", ("email-addresses",), f"These e-mail addresses {WARNING}",
@@ -192,7 +198,7 @@ class Master:
                 old = self.feed.published(rows[0])
                 comment = "; ".join(filter(None, (row["role"], row["description"], row["warning"], f'Cases: {row["cases"]}')))
                 attributes.append({"uuid": attribute_id(kind, value), "type": old["type"], "category": old["category"], "value": value,
-                                   "to_ids": any(self.feed.marked(r) for r in rows), "deleted": False, "comment": safe(comment),
+                                   "to_ids": any(feed.marked(r) for r in rows), "deleted": False, "comment": safe(comment),
                                    "timestamp": stamp, "distribution": "5"})
                 hashes.append(f"{hashlib.md5(value.encode(), usedforsecurity=False).hexdigest()},{key}")
             attributes += [{"uuid": i, "type": "other", "category": "Other", "value": "deleted", "to_ids": False, "deleted": True,

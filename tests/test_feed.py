@@ -21,9 +21,11 @@ import master  # noqa: E402
 
 HEAD = "type,value,evidence_types,scopes,role,description,linked_to,recorded,details,source,source_detail\n"
 ROWS = [("domain", "bad.example", "domain", True, ["malicious-activity"]), ("ip", "8.8.4.4", "ip-dst", False, ["x"]),
-        ("email", "someone@example.org", "email-src", False, ["x"]), ("url", "https://github.com/a/<b>", "url", True, ["malicious-activity"])]
+        ("email", "someone@example.org", "email-src", False, ["x"]), ("url", "https://github.com/a/<b>", "url", True, ["malicious-activity"]),
+        ("package", "pypi:some-tool", "other", False, ["malicious-activity"])]
+EVIDENCE = {"domain": "stealer_c2", "ip": "same_page_host", "email": "lure_commit_author", "url": "lure_repo", "package": "malicious_package"}
 
-IDS = [f"indicator--{uuid.uuid5(feed.NS, str(i))}" for i in range(3)] + ["indicator--000000000028472594217799074"]
+IDS = [f"indicator--{uuid.uuid5(feed.NS, str(i))}" for i in range(3)] + ["indicator--000000000028472594217799074", f"indicator--{uuid.uuid5(feed.NS, '4')}"]
 
 STIX = {"spec_version": "2.1", "created": "2026-01-01T00:00:00.000Z", "modified": "2026-01-01T00:00:00.000Z",
         "valid_from": "2026-01-01T00:00:00.000Z", "pattern_type": "stix", "pattern": "[domain-name:value = 'pattern.example']"}
@@ -54,7 +56,7 @@ class FeedTest(unittest.TestCase):
         self.git("commit", "-qm", "x", env={"GIT_COMMITTER_DATE": day, "GIT_AUTHOR_DATE": day, "PATH": "/usr/bin:/bin:/usr/local/bin"})
 
     def write(self, rows):
-        body = "".join(f"{t},{v},e,operator,role,words,,2026-01-01,,readme,\n" for t, v, *_ in rows)
+        body = "".join(f"{t},{v},{EVIDENCE.get(t, 'e')},operator,role,words,,2026-01-01,,readme,\n" for t, v, *_ in rows)
         (self.repo / "cases/one/indicators.csv").write_text(HEAD + body)
 
     def files(self):
@@ -69,10 +71,10 @@ class FeedTest(unittest.TestCase):
         marks = {a["value"]: a["to_ids"] for a in event["Attribute"] if a["type"] != "link"}
         self.assertEqual(marks, {v: ids for _, v, _, ids, _ in ROWS})
         bundle = json.loads(files["feed/stix/bundle.json"])["objects"]
-        self.assertEqual({o["name"] for o in bundle}, {"Case one", "domain bad.example", "url https://github.com/a/<b>"})
-        self.assertEqual(bundle[0]["object_refs"], sorted([IDS[0], f"indicator--{uuid.uuid5(feed.NS, IDS[3])}"]))
+        self.assertEqual({o["name"] for o in bundle}, {"Case one", "domain bad.example", "url https://github.com/a/<b>", "package pypi:some-tool"})
+        self.assertEqual(bundle[0]["object_refs"], sorted([IDS[0], f"indicator--{uuid.uuid5(feed.NS, IDS[3])}", IDS[4]]))
         self.assertEqual(files["feed/hosts.txt"], "bad.example\n")
-        self.assertEqual(len(list(csv.DictReader(io.StringIO(files["feed/indicators.csv"])))), 4)
+        self.assertEqual(len(list(csv.DictReader(io.StringIO(files["feed/indicators.csv"])))), 5)
 
     def test_page_shows_no_indicator_and_has_no_search(self):
         files = self.files()
@@ -127,7 +129,7 @@ class FeedTest(unittest.TestCase):
     def test_emptied_case_still_sends_its_deletions(self):
         (self.repo / "cases/two").mkdir()
         (self.repo / "cases/two/index.md").write_text("# Case two\n")
-        (self.repo / "cases/two/indicators.csv").write_text(HEAD + "domain,bad.example,e,operator,role,words,,2026-01-01,,readme,\n")
+        (self.repo / "cases/two/indicators.csv").write_text(HEAD + "domain,bad.example,stealer_c2,operator,role,words,,2026-01-01,,readme,\n")
         self.commit("2099-01-01T00:00:00Z")
         for change in (lambda: (self.repo / "cases/two/indicators.csv").write_text(HEAD),
                        lambda: [p.unlink() for p in (self.repo / "cases/two").iterdir()]):
@@ -163,8 +165,8 @@ class FeedTest(unittest.TestCase):
     def test_changed_mark_makes_the_event_newer(self):
         def stamp():
             return int(next(iter(json.loads(self.files()["feed/misp/manifest.json"]).values()))["timestamp"])
-        before, path = stamp(), self.repo / "feed/2026-01-01.misp.json"
-        path.write_text(path.read_text().replace('"to_ids": true', '"to_ids": false'))
+        before, path = stamp(), self.repo / "cases/one/indicators.csv"
+        path.write_text(path.read_text().replace("bad.example,stealer_c2,", "bad.example,decoded_server,"))
         self.commit("2099-01-01T00:00:00Z")
         self.assertGreater(stamp(), before)
 
@@ -172,13 +174,56 @@ class FeedTest(unittest.TestCase):
         path = self.repo / "feed/2026-01-01.misp.json"
         path.write_text(path.read_text().replace('"to_ids": false', '"to_ids": true'))
         rows = (self.repo / "cases/one/indicators.csv")
-        rows.write_text(rows.read_text().replace("bad.example,e,", "bad.example,same_page_host,"))
+        rows.write_text(rows.read_text().replace("bad.example,stealer_c2,", "bad.example,same_page_host,"))
         self.commit("2026-01-02T00:00:00Z")
         files = self.files()
         event = next(v for k, v in files.items() if k.startswith("feed/misp/") and "Event" in v)
         marks = {a["value"]: a["to_ids"] for a in json.loads(event)["Event"]["Attribute"]}
         self.assertEqual((marks["bad.example"], marks["someone@example.org"]), (False, False))
         self.assertNotIn("bad.example", files["feed/hosts.txt"] + files["feed/stix/bundle.json"])
+
+    def day_files(self, value, marked):
+        """What the first day said of a value: for detection, or context with a sentence and without the label."""
+        for name in ("stix2", "misp"):
+            path = self.repo / f"feed/2026-01-01.{name}.json"
+            data = json.loads(path.read_text())
+            for item in data["objects"] if name == "stix2" else data["Event"]["Attribute"]:
+                if name == "misp" and item["value"] == value:
+                    item["to_ids"] = marked
+                if name == "stix2" and item["name"].endswith(f" {value}"):
+                    item.pop("description", None)
+                    item.update({"labels": ["malicious-activity", "x"]} if marked else {"labels": ["x"], "description": "the match alone"})
+            path.write_text(json.dumps(data))
+
+    def test_the_evidence_of_today_decides_in_every_file(self):
+        rows = self.repo / "cases/one/indicators.csv"
+        clean = rows.read_text()
+        for first, now, wanted, said in (
+                (True, "same_page_host", False, ""), (True, "decoded_server", False, ""), (True, "decoded_server;same_page_host", False, ""),
+                (True, "same_page_host;sandbox_result", False, ""), (True, "sandbox_result", False, ""), (False, "stealer_c2", True, ""),
+                (False, "backdoor_c2;decoded_server", True, ""), (False, "third_party_c2", True, ""),
+                (True, "new_type", False, "unknown evidence type 'new_type' on 1 rows: it marks nothing for detection\n"),
+                (True, "new_type;stealer_c2", True, "unknown evidence type 'new_type' on 1 rows: it marks nothing for detection\n")):
+            for kind, value, seen_as in (("domain", "bad.example", "domain-name"), ("ip", "8.8.4.4", "ipv4-addr"), ("url", "https://github.com/a/<b>", "url")):
+                with self.subTest((first, now, kind)):
+                    self.day_files(value, first)
+                    rows.write_text(clean.replace(f"{value},{EVIDENCE[kind]},", f"{value},{now},"))
+                    with contextlib.redirect_stdout(io.StringIO()) as out:
+                        files = self.files()
+                    self.assertEqual(out.getvalue(), said)
+                    if kind != "url":
+                        self.assertEqual(value in files["feed/hosts.txt"].split(), wanted)
+                    for name in ("bundle", "all"):
+                        objects = json.loads(files[f"feed/stix/{name}.json"])["objects"]
+                        found = [o for o in objects if o.get("name") == f"{kind} {value}"]
+                        self.assertEqual([(o["labels"], o.get("description")) for o in found], [(["malicious-activity", "x"], None)] if wanted else [])
+                        self.assertEqual(value in [o.get("value") for o in objects if o["type"] == seen_as], name == "all" and not wanted)
+                        self.assertIn("package pypi:some-tool", [o.get("name") for o in objects])
+                    for folder in ("feed/misp/", "feed/all/misp/"):
+                        events = [json.loads(v)["Event"] for k, v in files.items() if k.startswith(folder) and '"Event"' in v]
+                        self.assertEqual([a["to_ids"] for x in events for a in x["Attribute"] if a["value"] == value], [wanted])
+                    self.assertEqual([r["warning"] for r in csv.DictReader(io.StringIO(files["feed/all.csv"])) if r["value"] == value],
+                                     ["" if wanted else "not for detection"])
 
     def test_bad_input_stops_the_build(self):
         for rows in ([], [("domain", "=1+1", "", True, [])], [("url", " =1+1", "", True, [])], [("url", "\uff1d1", "", True, [])],
@@ -202,8 +247,8 @@ class FeedTest(unittest.TestCase):
         (self.repo / "cases/two/indicators.csv").write_text(HEAD + rows)
 
     def test_full_list_holds_each_indicator_once_and_the_parts_add_up(self):
-        self.second_case("domain,bad.example,other,kit,second role,words,,2025-12-01,,readme,\n"
-                         "url,https://pages.example/x/y,e,operator,role,words,,2026-01-01,,readme,\n")
+        self.second_case("domain,bad.example,loader_script_host,kit,second role,words,,2025-12-01,,readme,\n"
+                         "url,https://pages.example/x/y,dead_drop,operator,role,words,,2026-01-01,,readme,\n")
         for name in ("stix2", "misp"):
             path = self.repo / f"feed/2026-01-01.{name}.json"
             data = json.loads(path.read_text())
@@ -214,7 +259,7 @@ class FeedTest(unittest.TestCase):
         self.commit("2026-01-02T00:00:00Z")
         files, rows = self.files(), self.table("feed/all.csv")
         keys = [(r["type"], r["value"]) for r in rows]
-        self.assertEqual((keys, len(keys)), (sorted(set(keys)), 5))
+        self.assertEqual((keys, len(keys)), (sorted(set(keys)), 6))
         bad = next(r for r in rows if r["value"] == "bad.example")
         self.assertEqual((bad["cases"], bad["role"], bad["recorded"]), ("one; two", "role; second role", "2025-12-01"))
         parts = {k: list(csv.DictReader(io.StringIO(v))) for k, v in files.items() if k.startswith("feed/by-type/")}
@@ -270,7 +315,7 @@ class FeedTest(unittest.TestCase):
             path.write_text(json.dumps(data))
         self.link("lure_repo_owner", f"{one} | {two}")
         path = self.repo / "cases/one/indicators.csv"
-        path.write_text(path.read_text() + f"url,{two},e,operator,role,words,,2026-01-01,,readme,\n")
+        path.write_text(path.read_text() + f"url,{two},lure_repo,operator,role,words,,2026-01-01,,readme,\n")
         # A second case knows the same address as the commit author of one of the two.
         self.second_case(f"email,someone@example.org,lure_commit_author,operator,role,words,{two},2026-01-01,,readme,\n")
         self.commit("2026-01-02T00:00:00Z")
@@ -306,14 +351,14 @@ class FeedTest(unittest.TestCase):
     def test_warning_column(self):
         files = self.files()
         self.assertEqual({r["type"]: r["warning"] for r in self.table("feed/all.csv")},
-                         {"domain": "", "ip": "not for detection", "url": "", "email": "may belong to a victim"})
+                         {"domain": "", "ip": "not for detection", "url": "", "email": "may belong to a victim", "package": ""})
         self.assertEqual([r["warning"] for r in self.table("feed/by-type/ip-addresses.csv")], ["not for detection"])
         self.assertIn("None of these are for detection. The warning column says so.", files["indicators.html"])
 
     def test_full_stix_has_no_pattern_for_addresses_and_unmarked_hosts(self):
         objects = json.loads(self.files()["feed/stix/all.json"])["objects"]
         labels = {o["name"]: o["labels"] for o in objects if o["type"] == "indicator"}
-        self.assertEqual(labels, {f"{t} {v}": label for t, v, _, marked, label in ROWS if marked})
+        self.assertEqual(labels, {f"{t} {v}": label for t, v, _, _, label in ROWS if "malicious-activity" in label})
         by_id = {o["id"]: o for o in objects}
         notes = {o["abstract"]: [by_id[i] for i in o["object_refs"]] for o in objects if o["type"] == "note"}
         mail, = notes["These e-mail addresses may belong to a victim"]
@@ -327,11 +372,11 @@ class FeedTest(unittest.TestCase):
 
     def test_context_host_is_an_observable_until_a_case_marks_it(self):
         rows = self.repo / "cases/one/indicators.csv"
-        rows.write_text(rows.read_text().replace("bad.example,e,", "bad.example,same_page_host,"))
+        rows.write_text(rows.read_text().replace("bad.example,stealer_c2,", "bad.example,same_page_host,"))
         text = self.files()["feed/stix/all.json"]
         self.assertNotIn("domain bad.example", text)
         self.assertEqual([o["value"] for o in json.loads(text)["objects"] if o["type"] == "domain-name"], ["bad.example"])
-        self.second_case("domain,bad.example,e,operator,role,words,,2026-01-01,,readme,\n")
+        self.second_case("domain,bad.example,stealer_c2,operator,role,words,,2026-01-01,,readme,\n")
         self.commit("2026-01-02T00:00:00Z")
         files = self.files()
         objects = json.loads(files["feed/stix/all.json"])["objects"]
@@ -345,7 +390,7 @@ class FeedTest(unittest.TestCase):
         events = self.all_events(files)
         manifest = json.loads(files["feed/all/misp/manifest.json"])
         self.assertEqual({f"feed/all/misp/{k}.json" for k in manifest}, set(events))
-        self.assertEqual({x["info"].split(": ")[1] for x in events.values()}, {"Repositories", "Domains", "IP addresses", "E-mail addresses"})
+        self.assertEqual({x["info"].split(": ")[1] for x in events.values()}, {"Repositories", "Domains", "IP addresses", "E-mail addresses", "Packages"})
         marks = {a["value"]: a["to_ids"] for x in events.values() for a in x["Attribute"]}
         self.assertEqual(marks, {v: ids for _, v, _, ids, _ in ROWS})
         old = [json.loads(v)["Event"] for k, v in files.items() if k.startswith("feed/misp/") and '"Event"' in v]
@@ -360,7 +405,7 @@ class FeedTest(unittest.TestCase):
             event, = (x for x in self.all_events().values() if x["info"].endswith("Domains"))
             attribute, = event["Attribute"]
             return attribute, int(event["timestamp"])
-        self.second_case("domain,bad.example,e,operator,role,words,,2026-01-01,,readme,\n")
+        self.second_case("domain,bad.example,stealer_c2,operator,role,words,,2026-01-01,,readme,\n")
         self.commit("2099-01-01T00:00:00Z")
         before, first = domains()
         self.write(ROWS[1:])
@@ -381,12 +426,12 @@ class FeedTest(unittest.TestCase):
     def test_full_stix_loads_with_the_stix2_library(self):
         import stix2
         rows = self.repo / "cases/one/indicators.csv"
-        for change in ("bad.example,e,", "bad.example,same_page_host,"):
-            rows.write_text(rows.read_text().replace("bad.example,e,", change))
+        for change in ("bad.example,stealer_c2,", "bad.example,same_page_host,"):
+            rows.write_text(rows.read_text().replace("bad.example,stealer_c2,", change))
             bundle = stix2.parse(self.files()["feed/stix/all.json"])
-            hosts = ["ipv4-addr"] if change.endswith(",e,") else ["domain-name", "ipv4-addr"]
+            hosts = ["ipv4-addr"] if change.endswith(",stealer_c2,") else ["domain-name", "ipv4-addr"]
             self.assertEqual(sorted(o.type for o in bundle.objects),
-                             sorted(["email-addr", "marking-definition", "note", "note", *hosts, *["indicator"] * (3 - len(hosts))]))
+                             sorted(["email-addr", "marking-definition", "note", "note", *hosts, *["indicator"] * (4 - len(hosts))]))
             for o in bundle.objects:
                 if "value" in o:
                     self.assertEqual(type(o)(value=o.value).id, o.id)
