@@ -403,6 +403,15 @@ class FeedTest(unittest.TestCase):
         for item in self.packages():
             self.assertEqual(stix2.parse(item).pattern, "[software:name = 'some-tool' AND software:x_registry = 'pypi']")
 
+    def test_the_page_names_only_warnings_that_the_column_holds(self):
+        files = self.files()
+        text, = re.findall(r"One list with the cases of each indicator\. ([^<]*)", files["indicators.html"])
+        self.assertEqual(text, "E-mail addresses may belong to victims, and some hosts are not for detection. The warning column marks them.")
+        warnings = {r["type"]: r["warning"] for r in csv.DictReader(io.StringIO(files["feed/all.csv"]))}
+        self.assertEqual((warnings["email"], warnings["ip"]), ("may belong to a victim", "not for detection"))
+        self.assertEqual((warnings["url"], "repositor" in text.lower()), ("", False))
+        self.assertIn("Some may belong to victims.", files["indicators.html"])
+
     def test_warning_column_by_case(self):
         """It comes last, and each row has its own: a host can be for detection in one case and context in another."""
         self.second_case("domain,bad.example,same_page_host,operator,role,words,,2026-01-01,,readme,\n")

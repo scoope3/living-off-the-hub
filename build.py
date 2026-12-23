@@ -193,7 +193,7 @@ class Site:
                 notes[name] = " ".join(filter(None, (notes.get(name), text)))
         parts = (
             part("All indicators", f"Every current indicator once, {self.feed.count} in total.", (
-                way("CSV", "One list with the cases of each indicator. Some repositories and e-mail addresses may belong to victims, and some hosts are not for detection. See the warning column.", "feed/all.csv"),
+                way("CSV", "One list with the cases of each indicator. E-mail addresses may belong to victims, and some hosts are not for detection. The warning column marks them.", "feed/all.csv"),
                 way("STIX 2.1", "One bundle. E-mail addresses and hosts that are not for detection are in it as observables, without a detection pattern.", "feed/stix/all.json"),
                 way("MISP", "A feed in MISP format, with one event for each type. Add this feed or the one by case to a MISP server, not both.",
                     "feed/all/misp/manifest.json", "feed/all/misp"),
