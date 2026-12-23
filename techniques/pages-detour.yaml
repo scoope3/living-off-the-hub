@@ -117,15 +117,14 @@ attack:
   name: 'Stage Capabilities: Link Target'
   check: checked
 earliest_public_report:
-  status: found
-  title: Large-Scale Attack Targeting Macs via GitHub Pages Impersonating Companies to Attempt to Deliver
+  status: not checked yet
+references:
+- title: Large-Scale Attack Targeting Macs via GitHub Pages Impersonating Companies to Attempt to Deliver
     Stealer Malware
   publisher: LastPass
   date: '2025-09-18'
   url: https://blog.lastpass.com/posts/attack-targeting-macs-via-github-pages
-  match: part
-  note: Known here only by its title, publisher and date.
-references:
+  about: About fake company pages on GitHub Pages that try to give Mac users stealer malware.
 - title: 'Malicious GitHub Campaign: Fake “Arctic Wolf” and 290+ Brand-Impersonation Repositories Deliver
     BoryptGrab-Lineage Infostealer'
   publisher: Arctic Wolf

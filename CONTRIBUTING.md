@@ -34,7 +34,7 @@ The check catches known shapes. It cannot catch everything, so read your entry a
 A rule is one Sigma file in `rules/`. The entry names it under `rules`, with one sentence on what it catches and which logs must be switched on.
 
 - A rule is for the reader's own systems. It does not search GitHub or other public places.
-- Every rule rests on what a case page shows, or on recorded runs of the malware in a public sandbox.
+- Every rule rests on what a case page shows, or on recorded runs of the malware.
 - A person reads each new rule before it goes in. Only the values inside `detection` may hold command words and program names, and `check.py` cannot tell a pattern from a lure line in every case.
 - Hosts, e-mail addresses, wallets, names and comments are refused in the whole file.
 - A rule that fails the check is left off the website. Everything else is still published, and the job on GitHub then fails.

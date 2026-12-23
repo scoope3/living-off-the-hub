@@ -10,6 +10,7 @@ import subprocess
 import sys
 import tempfile
 import unittest
+import unittest.mock
 from unittest import mock
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
@@ -161,6 +162,13 @@ class Rules(unittest.TestCase):
                 self.assertEqual(len(found), 1, found)
                 self.assertTrue(found[0].startswith(tag), found)
                 self.assertIn(words, found[0])
+
+    def test_a_long_text_is_refused_before_the_slow_patterns(self):
+        long = "a" + "-" * 1500
+        with unittest.mock.patch.object(check, "text_problems", return_value=[]) as slow:
+            found = self.problems(re.sub(r"(?m)^title: .*$", f"title: {long}", RULE))
+        self.assertTrue(any(p.startswith("[rule] title: longer than 500") for p in found), found)
+        self.assertNotIn(long, [call.args[1] for call in slow.call_args_list])
 
     def test_a_tag_that_is_a_host_is_a_live_address_too(self):
         found = self.problems(RULE.replace("attack.execution", "attack.zip"))

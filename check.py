@@ -147,6 +147,9 @@ def detection_problems(detection, config):
         yield "[rule] detection.condition: does not fit together"
 
 
+RULE_TEXT = 500          # characters in one text of a rule file
+
+
 def rule_problems(path, config, schema, name_rx=None):
     """Everything wrong with one file in rules/, and its id."""
     if path.is_symlink() or not path.is_file() or not RULE_FILE.fullmatch(path.name):
@@ -180,6 +183,9 @@ def rule_problems(path, config, schema, name_rx=None):
             problems.append(f"[rule] {where}: holds a hidden or foreign sign")
         if name_rx and (m := name_rx.search(text)):
             problems.append(f"[name] {where}: {m.group()!r} is an account, repository or person name")
+        if len(text) > RULE_TEXT:          # before the patterns below: a long text can cost them minutes, and with them the hourly build
+            problems.append(f"[rule] {where}: longer than {RULE_TEXT} characters")
+            continue
         inside = where.startswith("detection.") and where != "detection.condition"
         if not inside and not (where.startswith("tags[") and tag.fullmatch(text)):    # a tag from the closed list has the shape of a host
             problems += text_problems(where, text, config)
