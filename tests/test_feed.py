@@ -93,7 +93,7 @@ class FeedTest(unittest.TestCase):
         """A person who opens the printed MISP address gets a page, not GitHub's 404."""
         files, base = self.files(), "https://scoope3.github.io/living-off-the-hub/"
         shown = re.findall(re.escape(base) + r"([^<\"]+)</a>", files["indicators.html"])
-        self.assertEqual(len(shown), 4 + len(master.GROUPS) + 3)
+        self.assertEqual(len(shown), 4 + len(ROWS) + 3)  # each row is of a type of its own, and a type without rows has no line
         for path in shown:
             self.assertTrue(path in files or path + "/index.html" in files, path)
         for folder in ("feed/misp/", "feed/all/misp/"):
@@ -250,7 +250,7 @@ class FeedTest(unittest.TestCase):
     def test_bad_input_stops_the_build(self):
         for rows in ([], [("domain", "=1+1", "", True, [])], [("url", " =1+1", "", True, [])], [("url", "\uff1d1", "", True, [])],
                      [("url", "a\u202eb", "", True, [])], [("domain", "github.com", "", True, [])], [("domain", "vercel.app", "", True, [])], [("ip", "224.0.0.1", "", True, [])], [("domain", "x y#z", "", True, [])],
-                     [("ip", "0.0.0.0/0", "", True, [])], [("url", "https://x.example/a@b.example", "", True, [])], [("strange", "x", "", True, [])]):
+                     [("ip", "0.0.0.0/0", "", True, [])], [("url", "https://x.example/a@b.example", "", True, [])]):
             with self.subTest(rows):
                 self.write(rows)
                 self.assertRaises(ValueError, self.files)
@@ -411,6 +411,40 @@ class FeedTest(unittest.TestCase):
         self.assertEqual((warnings["email"], warnings["ip"]), ("may belong to a victim", "not for detection"))
         self.assertEqual((warnings["url"], "repositor" in text.lower()), ("", False))
         self.assertIn("Some may belong to victims.", files["indicators.html"])
+
+    def test_network_and_account_rows_are_context(self):
+        rows = self.repo / "cases/one/indicators.csv"
+        rows.write_text(rows.read_text() + "asn,AS64500,e,operator,role,words,,2026-01-01,,readme,\npublisher_account,somebody,e,operator,role,words,,2026-01-01,,readme,\n")
+        path = self.repo / "feed/2026-01-01.misp.json"
+        data = json.loads(path.read_text())
+        data["Event"]["Attribute"] += [{"type": t, "category": "Network activity", "value": v, "to_ids": False}
+                                       for t, v in (("AS", "AS64500"), ("github-username", "somebody"))]
+        path.write_text(json.dumps(data))
+        self.commit("2026-01-02T00:00:00Z")
+        files = self.files()
+        for folder in ("feed/misp/", "feed/all/misp/"):
+            found = {a["value"]: (a["type"], a["category"], a["to_ids"]) for k, v in files.items() if k.startswith(folder) and '"Event"' in v
+                     for a in json.loads(v)["Event"]["Attribute"]}
+            self.assertEqual((found["AS64500"], found["somebody"]), (("AS", "Network activity", False), ("github-username", "Social network", False)))
+        for value, name, title in (("AS64500", "autonomous-systems", "Autonomous systems"), ("somebody", "publisher-accounts", "Publisher accounts")):
+            for path in ("feed/indicators.csv", "feed/all.csv", f"feed/by-type/{name}.csv"):
+                self.assertEqual([r["warning"] for r in csv.DictReader(io.StringIO(files[path])) if r["value"] == value], ["not for detection"])
+            self.assertNotIn(value, files["feed/stix/bundle.json"] + files["feed/stix/all.json"] + files["feed/hosts.txt"])
+            self.assertIn(f"{title} (1)", files["indicators.html"])
+        self.assertNotIn("Wallets", files["indicators.html"])
+
+    def test_unknown_type_is_left_out_and_withdrawals_still_go_out(self):
+        self.write([*ROWS[1:], ("strange", "odd-value", "", True, [])])
+        self.commit("2099-01-01T00:00:00Z")
+        with contextlib.redirect_stdout(io.StringIO()) as said:
+            files = self.files()
+        self.assertEqual(said.getvalue(), "unknown indicator type 'strange' on 1 rows: left out of every file\n")
+        for name, text in files.items():
+            self.assertNotIn("odd-value", text, name)
+            self.assertNotIn("bad.example", text, name)
+        for folder in ("feed/misp/", "feed/all/misp/"):  # one deletion, for the host, and none for a row that was never sent
+            events = [json.loads(v)["Event"] for k, v in files.items() if k.startswith(folder) and '"Event"' in v]
+            self.assertEqual(sum(a.get("deleted", False) for x in events for a in x["Attribute"]), 1)
 
     def test_warning_column_by_case(self):
         """It comes last, and each row has its own: a host can be for detection in one case and context in another."""

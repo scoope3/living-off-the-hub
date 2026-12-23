@@ -199,7 +199,7 @@ class Site:
                     "feed/all/misp/manifest.json", "feed/all/misp"),
                 way("Host list", "Domains and IP addresses marked for detection, one on each line.", "feed/hosts.txt"))),
             part("By type", "The same list in parts, as CSV.", (
-                way(f"{title} ({len(rows[name])})", notes.get(name), f"feed/by-type/{name}.csv") for name, title in master.GROUPS.items())),
+                way(f"{title} ({len(rows[name])})", notes.get(name), f"feed/by-type/{name}.csv") for name, title in master.GROUPS.items() if rows[name])),
             part("By case", "The same indicators, sorted by the case they come from.", (
                 way("MISP", "A feed in MISP format, with one event for each case.", "feed/misp/manifest.json", "feed/misp"),
                 way("STIX 2.1", "One bundle with a report for each case. It holds only what we call malicious.", "feed/stix/bundle.json"),

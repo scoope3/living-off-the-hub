@@ -21,7 +21,8 @@ NS = uuid.uuid5(uuid.NAMESPACE_URL, "https://scoope3.github.io/living-off-the-hu
 STIX_ID = re.compile(r"indicator--[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}")
 COLUMNS = ["type", "value", "role", "case", "scopes", "evidence_types", "recorded", "linked_to", "source", "details", "description"]
 TYPES = {"url": "Repository or page", "domain": "Domain", "ip": "IP address", "package": "Package",
-         "contract_address": "Smart contract", "crypto_address": "Wallet", "sha256": "File hash", "email": "E-mail"}
+         "contract_address": "Smart contract", "crypto_address": "Wallet", "sha256": "File hash", "email": "E-mail",
+         "asn": "Autonomous system", "publisher_account": "Publisher account"}
 WARNING = "may belong to a victim"
 NO_DETECTION = "not for detection"
 HOST = re.compile(r"(?=.{4,253}$)([a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?\.)+[a-z][a-z0-9-]{1,62}")
@@ -39,7 +40,8 @@ DETECT = {"lure_repo", "lure_delivery_domain", "lure_page_host", "lure_page_site
           "loader_script_host", "installer_host", "remote_access_relay", "backdoor_c2", "stealer_c2", "stealer_config_c2", "third_party_c2", "dead_drop"}
 # Known evidence that marks nothing by itself. Groundwork marks a host that has only a sandbox_result; we do not, because METHOD.md does not explain it.
 CONTEXT = {"same_page_host", "decoded_server", "sandbox_result"}
-MISP_TYPES = {"email": "email-src", "ip": "ip-dst", "package": "other", "contract_address": "other", "crypto_address": "other"}
+MISP_TYPES = {"email": "email-src", "ip": "ip-dst", "package": "other", "contract_address": "other", "crypto_address": "other",
+              "asn": "AS", "publisher_account": "github-username"}
 
 
 def dump(data):
@@ -121,7 +123,7 @@ def once_listed(cases, start):
         text, at = out[end + 1:end + 1 + size].decode("utf-8", "replace"), end + 2 + size
         for row in csv.DictReader(io.StringIO(text, newline="")):
             kind, value = ("sha256", row.get("sha256")) if name == "files" else (row.get("type"), row.get("value"))
-            if kind and value:  # an old version may hold a broken row
+            if kind in TYPES and value:  # an old version may hold a broken row
                 listed.setdefault(case, set()).add((kind, value))
     return {case: {attribute_id(case, *pair) for pair in pairs} for case, pairs in listed.items()}
 
@@ -129,6 +131,7 @@ def once_listed(cases, start):
 class Feed:
     def __init__(self, cases, root, start):
         self.rows, self.titles, self.changed, self.created = [], {}, {}, {}
+        strange = Counter()
         # A change of the format, or of the feed files, is a change of every event.
         shared = max(last_change(root, "feed.py"), last_change(cases, "feed"))
         for path in sorted((cases / "cases").glob("*/indicators.csv")):
@@ -141,7 +144,10 @@ class Feed:
             self.changed[case], self.created[case] = max(shared, times[0]), times[-1]
             with path.open(encoding="utf-8", newline="") as f:
                 for row in csv.DictReader(f):
-                    self.rows.append({k: case if k == "case" else row[k] for k in COLUMNS})
+                    if row["type"] in TYPES:
+                        self.rows.append({k: case if k == "case" else row[k] for k in COLUMNS})
+                    else:  # left out and not a stop, so that what was withdrawn still leaves the feeds
+                        strange[ascii(row["type"])] += 1
             files = path.parent / "files.csv"
             if files.is_file():
                 with files.open(encoding="utf-8", newline="") as f:
@@ -150,11 +156,11 @@ class Feed:
                         self.rows.append({**dict.fromkeys(COLUMNS, ""), "type": "sha256", "value": row["sha256"], "case": case,
                                           "role": row["kind"] or "file", "linked_to": row["delivered_by"], "source": row["source"],
                                           "evidence_types": "file_hash", "description": "File named in the case"})
+        for name, count in sorted(strange.items()):
+            print(f"unknown indicator type {name} on {count} rows: left out of every file")
         if not self.rows:
             raise ValueError("the case repository holds no indicators")
         for row in self.rows:
-            if row["type"] not in TYPES:
-                raise ValueError(f"unknown indicator type {row['type']!r}")
             for key, cell in row.items():
                 if any(unicodedata.category(c) in ("Cc", "Cf", "Zl", "Zp") for c in cell):
                     raise ValueError(f"a cell of case {row['case']} holds a control character")
@@ -200,7 +206,9 @@ class Feed:
 
     def published(self, row):
         """The attribute Groundwork published for a row."""
-        return self.misp_attributes[MISP_TYPES.get(row["type"], row["type"]), row["value"]]
+        old = self.misp_attributes[MISP_TYPES.get(row["type"], row["type"]), row["value"]]
+        # MISP has the type github-username only in this category, and the day files name another one.
+        return {**old, "category": "Social network"} if old["type"] == "github-username" else old
 
     def csv(self):
         out = io.StringIO()

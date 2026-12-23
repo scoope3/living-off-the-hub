@@ -24,9 +24,10 @@ BASIS = {"lure_commit_author": "commit author, linked by GitHub to the account",
          "lure_repo_owner": "address on the account's commits, linked by GitHub"}
 GROUPS = {"repositories": "Repositories", "pages": "Pages", "domains": "Domains", "ip-addresses": "IP addresses",
           "email-addresses": "E-mail addresses", "packages": "Packages", "file-hashes": "File hashes",
-          "smart-contracts": "Smart contracts", "wallets": "Wallets"}
+          "smart-contracts": "Smart contracts", "wallets": "Wallets", "autonomous-systems": "Autonomous systems",
+          "publisher-accounts": "Publisher accounts"}
 GROUP_OF = {"domain": "domains", "ip": "ip-addresses", "email": "email-addresses", "package": "packages", "sha256": "file-hashes",
-            "contract_address": "smart-contracts", "crypto_address": "wallets"}
+            "contract_address": "smart-contracts", "crypto_address": "wallets", "asn": "autonomous-systems", "publisher_account": "publisher-accounts"}
 REPOSITORY = re.compile(r"https://github\.com/[^/?#]+/[^/?#]+/?")
 LIKE_REPOSITORY = re.compile(r"github\.com/[^/\s]+/[^/\s]", re.I)
 OBSERVABLES = uuid.UUID("00abedb4-aa42-466c-9c01-fed23315a9b7")  # the namespace STIX 2.1 sets for the ids of observables
@@ -162,7 +163,7 @@ class Master:
                 objects.append(item)
             elif kind == "url":
                 links.append(observable("url", value))
-            else:
+            elif kind in ("domain", "ip"):
                 hosts.append(observable("domain-name" if kind == "domain" else f"ipv{ipaddress.ip_address(value).version}-addr", value))
         if hosts:
             objects += hosts + [note("host", ("domains", "ip-addresses"), f"These hosts are {NO_DETECTION}",
