@@ -140,7 +140,7 @@ class Master:
                 "email", f"These e-mail addresses {WARNING}",
                 "Addresses on commits that GitHub links to the owner of a lure repository. "
                 f"Each one {WARNING}. They are context and {NO_DETECTION}.", addresses)]
-        objects += history.revoked()
+        objects += [x for x in history.revoked() if x["type"] == "indicator"]  # the reports are only in the file of feed.py
         digest = hashlib.sha256(json.dumps(objects, sort_keys=True).encode()).hexdigest()
         return feed.dump({"type": "bundle", "id": f"bundle--{uuid.uuid5(feed.NS, 'all|' + digest)}", "objects": objects})
 
@@ -149,7 +149,5 @@ class Master:
         events = []
         for name in sorted(history.events("all")):
             attributes = history.attributes("all", name)
-            day = min((r["recorded"] for r in self.groups[name] if r["recorded"]),
-                      default=feed.moment(max(int(a["timestamp"]) for a in attributes))[:10])
-            events.append((feed.key_of("all-event", name), f"Groundwork, all cases: {GROUPS[name]}", day, attributes))
+            events.append((feed.key_of("all-event", name), f"Groundwork, all cases: {GROUPS[name]}", feed.newest_day(attributes), attributes))
         return feed.misp_files(events)

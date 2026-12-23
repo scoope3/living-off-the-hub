@@ -295,7 +295,7 @@ def main():
     """Build, and never let an error print itself: its text can hold a cell of the data, and the build log is public."""
     try:
         return run()
-    except history.ShallowClone as error:
+    except history.WrongHistory as error:
         print(error)
     except Exception as error:
         ours = [f for f in traceback.extract_tb(error.__traceback__) if pathlib.Path(f.filename).resolve().parent == library.ROOT]

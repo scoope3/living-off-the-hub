@@ -4,9 +4,11 @@ import csv
 import importlib.util
 import io
 import json
+import os
 import pathlib
 import posixpath
 import re
+import shutil
 import subprocess
 import sys
 import tempfile
@@ -53,6 +55,16 @@ class FeedTest(unittest.TestCase):
         (self.repo / "feed/2026-01-01.misp.json").write_text(json.dumps({"Event": {"Attribute": misp}}))
         self.git("init", "-q")
         self.commit("2026-01-01T00:00:00Z")
+        self.release("2026-12-23T03:00:00.000Z")
+
+    def release(self, time, before=()):
+        """A release of the website after the ones before it, at the newest commit of the case repository."""
+        patch = mock.patch.object(feed, "RELEASES", (*before, (time, self.head())))
+        patch.start()
+        self.addCleanup(patch.stop)
+
+    def head(self):
+        return subprocess.run(["git", "-C", str(self.repo), "rev-parse", "HEAD"], check=True, capture_output=True, text=True).stdout.strip()
 
     def git(self, *args, **more):
         subprocess.run(["git", "-C", str(self.repo), "-c", "user.name=t", "-c", "user.email=t@example.org", *args], check=True, **more)
@@ -143,7 +155,7 @@ class FeedTest(unittest.TestCase):
             change()
             self.commit("2099-01-02T00:00:00Z")
             events = [json.loads(v)["Event"] for k, v in self.files().items() if k.startswith("feed/misp/") and '"Event"' in v]
-            self.assertEqual(sorted(sum(a.get("deleted", False) for a in x["Attribute"]) for x in events), [0, 1])
+            self.assertEqual(sorted(sum(a["deleted"] for a in x["Attribute"]) for x in events), [0, 2])  # the host and the link to the case page
 
     def test_broken_old_row_does_not_stop_later_builds(self):
         path = self.repo / "cases/one/indicators.csv"
@@ -234,9 +246,15 @@ class FeedTest(unittest.TestCase):
                     self.assertEqual([r["warning"] for r in csv.DictReader(io.StringIO(files["feed/all.csv"])) if r["value"] == value],
                                      ["" if wanted else "not for detection"])
 
-    def test_each_marking_evidence_type(self):
-        for kind in ("lure_repo", "lure_delivery_domain", "lure_page_host", "lure_page_site", "next_stage_host", "archive_path_host", "clickfix_page_host",
-                     "loader_script_host", "installer_host", "remote_access_relay", "backdoor_c2", "stealer_c2", "stealer_config_c2", "third_party_c2", "dead_drop"):
+    def test_the_sets_that_the_history_is_read_with(self):
+        wanted = ({"lure_repo", "lure_delivery_domain", "lure_page_host", "lure_page_site", "next_stage_host", "archive_path_host", "clickfix_page_host",
+                   "loader_script_host", "installer_host", "remote_access_relay", "backdoor_c2", "stealer_c2", "stealer_config_c2", "third_party_c2", "dead_drop"},
+                  {"same_page_host", "decoded_server", "sandbox_result"},
+                  {"package": {"malicious_package"}, "contract_address": {"resolver_contract"}, "crypto_address": {"deployer_wallet"}, "sha256": {"file_hash"}})
+        self.assertEqual((feed.DETECT, feed.CONTEXT, feed.OTHER), wanted,
+                         "DETECT, CONTEXT and OTHER are also used to read the history. Before one of them changes, the website needs a record of the STIX ids it "
+                         "has already sent. Without it, indicators vanish without being revoked, or a revoked id is live again. A new release is not enough.")
+        for kind in feed.DETECT:
             self.assertTrue(feed.marked({"type": "domain", "evidence_types": kind}), kind)
 
     def test_evidence_decides_for_packages_contracts_and_wallets(self):
@@ -439,7 +457,7 @@ class FeedTest(unittest.TestCase):
     def test_package_pattern_names_the_registry_and_no_version(self):
         for item in self.packages():
             self.assertEqual(item["pattern"], "[software:name = 'some-tool' AND software:x_registry = 'pypi']")
-            self.assertEqual((item["id"], item["created"], item["modified"]), (IDS[4], STIX["created"], feed.FORMAT_TIME))
+            self.assertEqual((item["id"], item["created"], item["modified"]), (IDS[4], STIX["created"], "2026-12-23T03:00:01.000Z"))  # its record is newer than the release
             self.assertEqual(item["external_references"], [{"source_name": "OSV", "external_id": "MAL-2026-1", "url": "https://osv.dev/vulnerability/MAL-2026-1"}])
 
     def test_package_fields_with_a_quoted_name_and_an_odd_record(self):
@@ -584,7 +602,7 @@ class FeedTest(unittest.TestCase):
             rows.write_text(rows.read_text().replace("bad.example,stealer_c2,", change))
             bundle = stix2.parse(self.files()["feed/stix/all.json"])
             hosts = ["ipv4-addr"] if change.endswith(",stealer_c2,") else ["domain-name", "ipv4-addr"]
-            self.assertEqual(sorted(o.type for o in bundle.objects),
+            self.assertEqual(sorted(o.type for o in bundle.objects if not o.get("revoked")),
                              sorted(["email-addr", "marking-definition", "note", "note", *hosts, *["indicator"] * (6 - len(hosts))]))
             for o in bundle.objects:
                 if "value" in o:
@@ -655,7 +673,7 @@ class FeedTest(unittest.TestCase):
 
     def test_a_new_row_gives_a_new_time_to_itself_only(self):
         before = self.files()
-        self.assertEqual({t for t in self.times(before).values() if isinstance(t, int)}, {history.FORMAT_STAMP})
+        self.assertEqual({t for t in self.times(before).values() if isinstance(t, int)}, {feed.unix(feed.RELEASES[-1][0])})
         self.add_to_day_files(("domain", "new.example"))
         self.row("domain", "new.example")
         self.commit("2099-01-01T00:00:00Z")
@@ -731,7 +749,7 @@ class FeedTest(unittest.TestCase):
     def bundles(self, files=None):
         files = files or self.files()
         both = [json.loads(files[f"feed/stix/{name}.json"])["objects"] for name in ("bundle", "all")]
-        gone = [[o for o in objects if o.get("revoked")] for objects in both]
+        gone = [[o for o in objects if o.get("revoked") and o["type"] == "indicator"] for objects in both]
         self.assertEqual(*gone)
         live = [[o["id"] for o in objects if o.get("name") == "domain bad.example"] for objects in both]
         self.assertEqual(*live)
@@ -762,7 +780,7 @@ class FeedTest(unittest.TestCase):
         self.commit("2099-01-03T00:00:00Z")
         live, gone = self.bundles()
         self.assertEqual((live, gone[0], [o["id"] for o in gone]), ([], one, [IDS[0], second]))
-        with mock.patch.object(history, "FORMAT_STAMP", 5000000000):  # a later change of the format leaves them alone
+        with mock.patch.object(feed, "RELEASES", (*feed.RELEASES, ("2128-01-01T00:00:00.000Z", self.head()))):  # a later release leaves them alone
             self.assertEqual(self.bundles()[1], gone)
         self.write(ROWS)
         self.commit("2099-01-04T00:00:00Z")
@@ -782,12 +800,112 @@ class FeedTest(unittest.TestCase):
         self.commit("2099-01-02T00:00:00Z")
         self.assertEqual(self.bundles(), ([other], gone))
 
+    def test_a_commit_dated_before_the_release_and_pushed_after_it_arrives(self):
+        self.row("url", "https://pages.example/x/y", evidence="dead_drop")
+        self.add_to_day_files(("url", "https://pages.example/x/y"))
+        self.commit("2026-01-02T00:00:00Z")
+        self.release("2026-12-23T03:00:00.000Z")
+        before = self.files()
+        path = self.repo / "cases/one/indicators.csv"
+        path.write_text("".join(x.replace("role,words", "role,other") if x.startswith("url,https://pages") else x
+                                for x in path.read_text().splitlines(True) if not x.startswith("domain,")))
+        self.commit("2026-12-20T00:00:00Z")
+        after = self.files()
+        self.assertEqual(self.newer(before, after), sorted(["Case one", "Groundwork: Case one", "Groundwork, all cases: Domains", "Groundwork, all cases: Pages",
+                                                            "deleted", "deleted", *["https://pages.example/x/y"] * 2, *["url https://pages.example/x/y"] * 2, *["Withdrawn"] * 2]))
+
+    def test_a_later_release_changes_no_time_of_an_earlier_commit(self):
+        """Neither that of a commit before the release, nor that of one between two releases. Only what is newer than both has a time after both."""
+        first = feed.RELEASES
+        self.write(ROWS[1:])
+        self.commit("2026-01-02T00:00:00Z")
+        gone = self.bundles()[1]
+        self.assertEqual(gone[0]["modified"], "2026-12-23T03:00:01.000Z")
+        self.release("2027-01-01T00:00:00.000Z", first)
+        files = self.files()
+        self.assertEqual(self.bundles(files)[1], gone)
+        self.assertEqual({t for t in self.times(files).values() if isinstance(t, int)}, {feed.unix("2027-01-01T00:00:00.000Z")})
+        self.write(ROWS[1:4] + ROWS[5:])
+        self.commit("2026-01-03T00:00:00Z")
+        self.assertEqual(sorted(o["modified"] for o in self.bundles()[1]), ["2026-12-23T03:00:01.000Z", "2027-01-01T00:00:01.000Z"])
+
+    def report(self, files):
+        return [o for o in json.loads(files["feed/stix/bundle.json"])["objects"] if o["type"] == "report"]
+
+    def test_a_case_that_left_is_withdrawn_with_its_link_and_report(self):
+        """Its folder is gone or only its rows are, and the case can come back."""
+        self.second_case("domain,bad.example,stealer_c2,operator,role,words,,2026-01-01,,readme,\n")
+        self.commit("2099-01-01T00:00:00Z")
+        before = self.files()
+        two, start = feed.key_of("link", "two"), self.head()
+        old = next(o for o in self.report(before) if o["name"] == "Case two")
+        for folder_stays in (True, False):
+            with self.subTest(folder_stays):
+                self.git("checkout", "-q", "-B", "work", start)
+                if folder_stays:
+                    self.second_case("")
+                else:
+                    shutil.rmtree(self.repo / "cases/two")
+                self.commit("2099-01-02T00:00:00Z")
+                files = self.files()
+                event = json.loads(files[f"feed/misp/{feed.key_of('event', 'two')}.json"])["Event"]
+                link, = (a for a in event["Attribute"] if a["uuid"] == two)
+                self.assertEqual((link["deleted"], link["value"], link["timestamp"]), (True, "deleted", str(feed.unix("2099-01-02T00:00:00.000Z"))))
+                self.assertEqual({a["deleted"] for a in event["Attribute"]}, {True})
+                gone, = (o for o in self.report(files) if o.get("revoked"))
+                self.assertEqual(gone, {"type": "report", "spec_version": "2.1", "id": old["id"], "created": old["created"], "modified": "2099-01-02T00:00:00.000Z",
+                                        "revoked": True, "name": "Withdrawn", "report_types": ["indicator"], "published": old["published"], "object_refs": [IDS[0]]})
+                self.assertNotIn("report", {o["type"] for o in json.loads(files["feed/stix/all.json"])["objects"]})
+                self.assertNotIn("Case two", "".join(v for k, v in files.items() if k.endswith(".json")))
+                self.second_case("domain,bad.example,stealer_c2,operator,role,words,,2026-01-01,,readme,\n")
+                self.commit("2099-01-03T00:00:00Z")
+                files = self.files()
+                event = json.loads(files[f"feed/misp/{feed.key_of('event', 'two')}.json"])["Event"]
+                link, = (a for a in event["Attribute"] if a["uuid"] == two)
+                self.assertEqual((link["deleted"], link["timestamp"]), (False, str(feed.unix("2099-01-03T00:00:00.000Z"))))
+                self.assertEqual([o for o in self.report(files) if o.get("revoked")], [gone])
+                back, = (o for o in self.report(files) if o["name"] == "Case two")
+                self.assertNotEqual(back["id"], old["id"])
+                self.assertEqual(back["created"], old["created"])
+
+    def test_an_event_date_changes_only_with_a_newer_time(self):
+        def events():
+            return {k: (x["date"], int(x["timestamp"])) for k, v in self.files().items() if '"Event"' in v for x in [json.loads(v)["Event"]]}
+        before, path = events(), self.repo / "cases/one/indicators.csv"
+        path.write_text(path.read_text().replace(",2026-01-01,", ",2025-06-01,"))
+        self.commit("2099-01-01T00:00:00Z")
+        after = events()
+        self.assertFalse([k for k in before if after[k][0] != before[k][0] and after[k][1] <= before[k][1]])
+
+    def test_old_commits_that_cannot_be_read_do_not_stop_later_builds(self):
+        """A file name that is not UTF-8, and JSON that is nested too deeply."""
+        before, day = self.files(), self.repo / "feed/2026-01-01.stix2.json"
+        good = day.read_text()
+
+        def odd_name():
+            blob = subprocess.run(["git", "-C", str(self.repo), "rev-parse", "HEAD:cases/one/index.md"], check=True, capture_output=True).stdout.strip()
+            self.git("update-index", "-z", "--index-info", input=b"100644 " + blob + b"\tcases/one/\xff.md\0")  # macOS cannot hold such a file
+
+        def deep():
+            day.write_text("[" * 200000 + "]" * 200000)
+            self.git("add", "-A")
+        for n, change in enumerate((odd_name, deep)):
+            with self.subTest(change.__name__):
+                change()
+                self.git("commit", "-qm", "x", env={"GIT_COMMITTER_DATE": f"2099-01-0{n + 1}T00:00:00Z", "PATH": "/usr/bin:/bin:/usr/local/bin"})
+                self.assertRaises((UnicodeDecodeError, RecursionError), self.files)  # the newest commit stops the build
+                day.write_text(good)
+                self.commit(f"2099-01-0{n + 1}T01:00:00Z")
+                self.assertEqual(before, self.files() | {"indicators.html": before["indicators.html"]})
+
     def test_stix_record_starts_with_stix_start(self):
         self.write(ROWS[1:])
         self.commit("2026-02-01T00:00:00Z")
+        self.release("2026-12-23T03:00:00.000Z")
         self.assertEqual(self.bundles(), ([], []))
         self.write(ROWS)
         self.commit("2026-02-02T00:00:00Z")
+        self.release("2026-12-23T03:00:00.000Z")
         self.assertEqual(self.bundles(), ([IDS[0]], []))
 
     @unittest.skipUnless(importlib.util.find_spec("stix2"), "needs stix2")
@@ -797,7 +915,11 @@ class FeedTest(unittest.TestCase):
         self.commit("2099-01-01T00:00:00Z")
         for name in ("bundle", "all"):
             objects = stix2.parse(self.files()[f"feed/stix/{name}.json"]).objects
-            self.assertEqual([o.name for o in objects if o.get("revoked")], ["Withdrawn"])
+            self.assertEqual([(o.type, o.name) for o in objects if o.get("revoked")], [("indicator", "Withdrawn")])
+        self.write(ROWS[1:3])  # nothing malicious is left, so the report goes too
+        self.commit("2099-01-02T00:00:00Z")
+        objects = stix2.parse(self.files()["feed/stix/bundle.json"]).objects
+        self.assertEqual({(o.type, o.name, o.revoked) for o in objects}, {("indicator", "Withdrawn", True), ("report", "Withdrawn", True)})
 
     def test_every_indicator_has_a_plain_sentence(self):
         page, repository, one, two = "https://pages.example/x/y", "https://github.com/a/two", "a" * 64, "b" * 64
@@ -808,7 +930,7 @@ class FeedTest(unittest.TestCase):
         (self.repo / "cases/one/files.csv").write_text(f"sha256,kind,delivered_by,source\n{one},loader script,bad.example,sandbox run\n{two},,,\n")
         wanted = {page: "Public page holding an encrypted pointer to the command-and-control host bad.example.",
                   repository: "Lure for the delivery host bad.example and third.example.", one: "File (loader script) served by bad.example.",
-                  two: "File named in the case.", "third.example": "Command-and-control host reported in a third-party publication."}
+                  two: "File named in the case.", "third.example": "Command-and-control host reported in a third-party publication; not verified here."}
         self.commit("2026-01-02T00:00:00Z")
         files = self.files()
         for folder, end in (("feed/misp/", ""), ("feed/all/misp/", " Cases: one.")):
@@ -830,6 +952,10 @@ class FeedTest(unittest.TestCase):
                               (("domain", "", "One thing | Another; its role is inferred", ""), "One thing. Another; its role is inferred."),
                               (("package", "", "Package in a public package registry that was found to be malicious by reading its code", ""),
                                "Malicious package in a public package registry."),
+                              (("domain", "", "Seen once; not verified here", ""), "Seen once; not verified here."),
+                              (("sha256", "", "File named in the case", ""), "File named in the case."),
+                              (("sha256", "installer", "Signed with a stolen certificate", "a.example"),
+                               "File (installer) served by a.example. Signed with a stolen certificate."),
                               (("sha256", "macOS binary", "", "a.example | b.example | c.example"), "File (macOS binary) served by a.example, b.example and c.example.")):
             self.assertEqual(feed.sentence(*cells), wanted)
 
@@ -880,29 +1006,58 @@ class FeedTest(unittest.TestCase):
         with tempfile.TemporaryDirectory() as folder:
             subprocess.run(["git", "clone", "-q", "--depth", "1", f"file://{self.repo}", f"{folder}/clone"], check=True)
             clone = pathlib.Path(folder, "clone")
-            self.assertRaises(history.ShallowClone, build.render, ROOT, clone)
+            self.assertRaises(history.WrongHistory, build.render, ROOT, clone)
             code, said, written = self.built(clone)
         self.assertIn("The clone of the case repository is shallow", said)
         self.assertEqual((code, written, said.count("\n")), (1, False, 1))
 
-    def test_format_time_must_be_later_than_every_time_of_the_live_feeds(self):
-        with tempfile.TemporaryDirectory() as folder, contextlib.redirect_stdout(io.StringIO()):
-            self.assertEqual(format_time.main(folder), 1)  # nothing to compare with
+    def test_a_release_that_is_not_in_the_history_stops_the_build(self):
+        with mock.patch.object(feed, "RELEASES", (*feed.RELEASES, ("2026-12-24T00:00:00.000Z", "0" * 40))):
+            self.assertEqual(self.built(self.repo), (1, "The website was not built. A release in feed.py names a commit that is not in the history "
+                                                        "of the case repository.\n", False))
+
+    def test_what_git_says_stays_out_of_the_log(self):
+        """The processes that git starts write to the file descriptor, so this looks there."""
+        with tempfile.TemporaryFile() as log, mock.patch.dict(os.environ, GIT_TRACE="1"):
+            old = os.dup(2)
+            os.dup2(log.fileno(), 2)
+            try:
+                self.files()
+            finally:
+                os.dup2(old, 2)
+                os.close(old)
+            log.seek(0)
+            self.assertEqual(log.read(), b"")
+
+    def test_format_time_needs_the_whole_live_feeds_and_a_time_between_them_and_now(self):
+        def answer(release="2026-12-23T03:00:00.000Z", now="2099-01-01T00:00:00.000Z"):
+            with contextlib.redirect_stdout(io.StringIO()) as said, mock.patch.object(feed, "RELEASES", ((release, ""),)), \
+                    mock.patch.object(format_time.time, "time", return_value=feed.unix(now)):
+                code = format_time.main(folder)
+            self.assertEqual(code == 0, said.getvalue().endswith("Good.\n"))
+            return code
+        late = "2098-01-01T00:00:00.000Z"
+        with tempfile.TemporaryDirectory() as folder:
+            self.assertEqual(answer(late), 1)  # nothing to compare with
+            paths = []
             for name, text in self.files().items():
                 if name.startswith("feed/") and name.endswith(".json"):
-                    path = pathlib.Path(folder, name)
-                    path.parent.mkdir(parents=True, exist_ok=True)
-                    path.write_text(text)
-            self.assertEqual(format_time.main(folder), 1)  # the same time is not later
-            with mock.patch.object(feed, "FORMAT_TIME", "2098-01-01T00:00:00.000Z"):
-                self.assertEqual(format_time.main(folder), 0)
-                for name, field in (("feed/stix/all.json", "modified"), ("feed/misp/manifest.json", "timestamp")):
-                    path = pathlib.Path(folder, name)
-                    text = path.read_text()
-                    late = '"2099-01-01T00:00:00.000Z"' if field == "modified" else '"4070908800"'
-                    path.write_text(re.sub(f'"{field}": "[^"]*"', f'"{field}": {late}', text, count=1))
-                    self.assertEqual(format_time.main(folder), 1, name)
-                    path.write_text(text)
+                    paths.append(pathlib.Path(folder, name.removeprefix("feed/")))
+                    paths[-1].parent.mkdir(parents=True, exist_ok=True)
+                    paths[-1].write_text(text)
+            self.assertEqual((answer(), answer(late), answer(late, now="2097-01-01T00:00:00.000Z")), (1, 0, 1))  # the same time is not later
+            self.assertEqual(len(paths), 2 + 2 + 1 + 7)
+            for path in paths:
+                text = path.read_text()
+                path.unlink()
+                self.assertEqual(answer(late), 1, path)
+                path.write_text(text)
+            for name, field in (("stix/all.json", "modified"), ("misp/manifest.json", "timestamp")):
+                path = pathlib.Path(folder, name)
+                text = path.read_text()
+                path.write_text(re.sub(f'"{field}": "[^"]*"', f'"{field}": "{late if field == "modified" else feed.unix(late)}"', text, count=1))
+                self.assertEqual(answer(late), 1, name)
+                path.write_text(text)
 
 
 if __name__ == "__main__":

@@ -16,10 +16,11 @@ import uuid
 from collections import Counter
 from datetime import datetime, timezone
 
-# When this code last changed what we send for the same cases: a sentence, a pattern or a mark. Raise it by hand with such a change, just
-# before the push. It must be later than any time the live feeds have sent, or MISP ignores the change (format_time.py checks that), and
-# not in the future, or it hides the next change of a case.
-FORMAT_TIME = "2026-12-23T03:00:00.000Z"
+# Each release that changed what we send for the same cases, such as a sentence or a pattern: its time, and the full id of the commit that
+# was then the newest of the public case repository. Add a line just before the push of such a change, and never change or remove one. The
+# time must be later than any time the live feeds have sent, or MISP ignores the change, and not in the future, or it hides the next
+# change of a case (format_time.py checks both). A new line is not enough for a change of DETECT, CONTEXT or OTHER: see there.
+RELEASES = (("2026-12-23T03:00:00.000Z", "608efb5ee02b8d366f8f16a896949bf4cc8a7b80"),)
 NS = uuid.uuid5(uuid.NAMESPACE_URL, "https://scoope3.github.io/living-off-the-hub/")
 STIX_ID = re.compile(r"indicator--[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}")
 COLUMNS = ["type", "value", "role", "case", "scopes", "evidence_types", "recorded", "linked_to", "source", "details", "description"]
@@ -28,6 +29,7 @@ TYPES = {"url": "Repository or page", "domain": "Domain", "ip": "IP address", "p
          "asn": "Autonomous system", "publisher_account": "Publisher account"}
 WARNING = "may belong to a victim"
 NO_DETECTION = "not for detection"
+FILE = "File named in the case"  # the description of a hash that is only in the case's list of files
 BAR = " | "  # between several links, addresses or descriptions in one cell
 HOST = re.compile(r"(?=.{4,253}$)([a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?\.)+[a-z][a-z0-9-]{1,62}")
 MAIL = re.compile(r"[\w.+-]+@(?:[a-z0-9-]+\.)+[a-z]{2,24}(?![\w-])", re.I)  # not name@1.2.3 of a package, not a /@user/ path
@@ -39,6 +41,8 @@ SHARED = {"github.com", "github.io", "githubusercontent.com", "raw.githubusercon
           "medium.com", "youtube.com", "youtu.be", "bit.ly", "discord.gg", "discordapp.com", "cdn.discordapp.com", "codeload.github.com",
           "objects.githubusercontent.com", "gist.githubusercontent.com", "bitbucket.org", "huggingface.co", "registry.npmjs.org",
           "files.pythonhosted.org", "pythonhosted.org", "windows.net", "azurewebsites.net", "cloudfront.net", "apple.com", "pypi.org", "npmjs.com", "microsoft.com", "amazonaws.com"}
+# The next three sets are also used to read the history. After a change of one of them, an indicator that was sent can be missing without
+# being revoked, or a revoked id can be live again. Such a change first needs a record of the ids already sent, which does not exist yet.
 # The evidence that marks a host or a link for detection, by the rule of Groundwork's own feed files.
 DETECT = {"lure_repo", "lure_delivery_domain", "lure_page_host", "lure_page_site", "next_stage_host", "archive_path_host", "clickfix_page_host",
           "loader_script_host", "installer_host", "remote_access_relay", "backdoor_c2", "stealer_c2", "stealer_config_c2", "third_party_c2", "dead_drop"}
@@ -61,6 +65,10 @@ def git(repo, *args):
 
 def moment(stamp):
     return datetime.fromtimestamp(stamp, timezone.utc).strftime("%Y-%m-%dT%H:%M:%S.000Z")
+
+
+def unix(time):
+    return int(datetime.fromisoformat(time).timestamp())
 
 
 def evidence(row):
@@ -101,10 +109,10 @@ def safe(text, address=False, package=False):
 
 
 # What a description says about our own work, and what a subscriber reads there.
-WORDS = (("Reported in a third-party publication; not verified here", "Command-and-control host reported in a third-party publication"),
+WORDS = (("Reported in a third-party publication; not verified here", "Command-and-control host reported in a third-party publication; not verified here"),
          ("Package in a public package registry that was found to be malicious by reading its code", "Malicious package in a public package registry"),
          ("GitHub repository accepted as a lure", "GitHub repository recorded as a lure"),
-         (", which was not checked", ""), ("; not verified here", ""))
+         (", which was not checked", ""))
 
 
 @functools.lru_cache(maxsize=None)
@@ -114,6 +122,7 @@ def sentence(kind, role, description, linked_to):
     names = f"{', '.join(more)} and {last}" if more else last
     if kind == "sha256":
         text = ("File" if role in ("", "file") else f"File ({role})") + (f" served by {names}" if names else " named in the case")
+        text += BAR + description if description != FILE else ""
     else:
         text = description or role or f"{TYPES[kind]} named in the case"
     for ours, plain_words in WORDS:
@@ -165,6 +174,10 @@ def parse(path, data):
             for item in json.loads(text)["objects"]}
 
 
+def newest_day(attributes):
+    return moment(max(int(a["timestamp"]) for a in attributes))[:10]
+
+
 def misp_files(events):
     """path -> text of a MISP feed: manifest.json, hashes.csv and the events, given as (uuid, info, day, attributes)."""
     files, manifest, hashes = {}, {}, []
@@ -205,7 +218,7 @@ class Feed:
                 if ("sha256", row["sha256"]) not in known:
                     self.rows.append({**dict.fromkeys(COLUMNS, ""), "type": "sha256", "value": row["sha256"], "case": case,
                                       "role": row["kind"] or "file", "linked_to": row["delivered_by"], "source": row["source"],
-                                      "evidence_types": "file_hash", "description": "File named in the case"})
+                                      "evidence_types": "file_hash", "description": FILE})
         if any(cell is None for row in self.rows for cell in row.values()):
             raise ValueError("a row of a case is not complete")
         # What was withdrawn also leaves the cells of other rows that point to it.
@@ -284,13 +297,17 @@ class Feed:
         out.update({("stix", item["id"]): item for item in items.values()})
         for case, title in self.titles.items():
             pairs = cases.get(case, {})
-            day = min((r["recorded"] for rows in pairs.values() for r in rows if r["recorded"]), default="")
-            out["link", case] = (title, day)
+            if pairs:  # the title and the day are those of the event
+                key = key_of("link", case)
+                out["misp", case, key] = {
+                    "uuid": key, "type": "link", "category": "External analysis", "value": case, "to_ids": False, "deleted": False,
+                    "comment": "Case page", "distribution": "5", "title": title,
+                    "day": min((r["recorded"] for rows in pairs.values() for r in rows if r["recorded"]), default="")}
             for pair, rows in pairs.items():
                 key = key_of("attribute", case, *pair)
                 out["misp", case, key] = self.attribute(key, rows, sentences(rows))
             if refs := sorted({items[pair]["id"] for pair, rows in pairs.items() if any(in_stix(r) for r in rows)}):
-                out["report", case] = (title, refs)
+                out["stix", f"report--{key_of('report', case)}"] = {"name": title, "object_refs": refs, "case": case}
         return out
 
     def csv(self):
@@ -306,16 +323,17 @@ class Feed:
         return "".join(f"{h}\n" for h in sorted(good))
 
     def stix(self, case_url, history):
-        """The indicators that are current and malicious, those that were withdrawn, and a report per case."""
+        """The indicators that are current and malicious, a report per case, and what was withdrawn of both."""
         objects, reports = {}, []
         for case in self.titles:
-            if ("report", case) not in history.sent:
+            key = f"report--{key_of('report', case)}"
+            if ("stix", key) not in history.sent:
                 continue
-            title, refs = history.sent["report", case]
+            refs = history.sent["stix", key]["object_refs"]
             objects.update({i: history.indicator(i) for i in refs})
             first = moment(history.created(case))
-            reports.append({"type": "report", "spec_version": "2.1", "id": f"report--{key_of('report', case)}",
-                            "created": first, "modified": moment(history.time("report", case)), "name": title, "report_types": ["indicator"],
+            reports.append({"type": "report", "spec_version": "2.1", "id": history.id(key),
+                            "created": first, "modified": moment(history.time("stix", key)), "name": self.titles[case], "report_types": ["indicator"],
                             "published": first, "object_refs": sorted(objects[i]["id"] for i in refs),
                             "external_references": [{"source_name": "Groundwork", "url": case_url(case, "case-page")}]})
         body = reports + list(objects.values()) + history.revoked()
@@ -325,13 +343,10 @@ class Feed:
     def misp(self, case_url, history):
         """The MISP feed with one event per case."""
         events = []
-        for case, title in self.titles.items():
-            _, day = history.sent["link", case]
-            link = {"uuid": key_of("link", case), "type": "link", "category": "External analysis", "value": case_url(case, "case-page"), "to_ids": False,
-                    "deleted": False, "comment": "Case page", "distribution": "5", "timestamp": str(history.time("link", case))}
-            events.append((key_of("event", case), f"Groundwork: {title}", day or moment(history.created(case))[:10],
-                           [link, *history.attributes("misp", case)]))
-        for case in sorted(history.events("misp") - self.titles.keys()):
-            gone = history.attributes("misp", case)
-            events.append((key_of("event", case), "Groundwork: withdrawn case", moment(max(int(a["timestamp"]) for a in gone))[:10], gone))
+        for case in sorted(history.events("misp")):
+            attributes = history.attributes("misp", case)
+            link, title, day = attributes[0], "withdrawn case", ""
+            if link["type"] == "link":  # the first one of a case that has indicators
+                link["value"], title, day = case_url(case, "case-page"), link.pop("title"), link.pop("day")
+            events.append((key_of("event", case), f"Groundwork: {title}", day or newest_day(attributes), attributes))
         return misp_files(events)
