@@ -827,7 +827,7 @@ class FeedTest(unittest.TestCase):
         for cells, wanted in ((("domain", "", "", ""), "Domain named in the case."), (("domain", "role", "", ""), "Role."),
                               (("url", "", "Lure for the delivery host in linked_to", ""), "Lure for a delivery host."),
                               (("url", "", "Found beside linked_to.", ""), "Found beside another indicator."),
-                              (("domain", "", "One thing | Another; its role is inferred", ""), "One thing. Another."),
+                              (("domain", "", "One thing | Another; its role is inferred", ""), "One thing. Another; its role is inferred."),
                               (("package", "", "Package in a public package registry that was found to be malicious by reading its code", ""),
                                "Malicious package in a public package registry."),
                               (("sha256", "macOS binary", "", "a.example | b.example | c.example"), "File (macOS binary) served by a.example, b.example and c.example.")):

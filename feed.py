@@ -104,7 +104,7 @@ def safe(text, address=False, package=False):
 WORDS = (("Reported in a third-party publication; not verified here", "Command-and-control host reported in a third-party publication"),
          ("Package in a public package registry that was found to be malicious by reading its code", "Malicious package in a public package registry"),
          ("GitHub repository accepted as a lure", "GitHub repository recorded as a lure"),
-         ("; its role is inferred", ""), (", which was not checked", ""), ("; not verified here", ""))
+         (", which was not checked", ""), ("; not verified here", ""))
 
 
 @functools.lru_cache(maxsize=None)
