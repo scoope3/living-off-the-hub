@@ -1,7 +1,7 @@
-id: phantom-package
-name: Phantom Package
+id: vacant-name
+name: Vacant Name
 aliases:
-- Package name squatting
+- Unclaimed package name
 summary: Public setup instructions tell readers to install or start a package by name, the name is still
   free in the package store, and someone else publishes malware under it.
 stage:
@@ -102,6 +102,11 @@ earliest_public_report:
     of a company project told readers to install it. The parts we read do not
     say whether the README or the package came earlier. No malware was involved.
 references:
+- publisher: Aikido
+  date: '2026-02-04'
+  url: https://www.aikido.dev/blog/npx-confusion-unclaimed-package-names
+  about: The author looked for packages that READMEs and scripts name but nobody had published, and claimed
+    128 such names.
 - publisher: Aikido
   date: '2026-01-21'
   url: https://www.aikido.dev/blog/agent-skills-spreading-hallucinated-npx-commands
