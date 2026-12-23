@@ -10,6 +10,7 @@ import unittest
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT))
 import build  # noqa: E402
+import check  # noqa: E402
 import library  # noqa: E402
 
 TARGET = "readme-paste-trap.yaml"
@@ -49,8 +50,8 @@ class Faults(unittest.TestCase):
 
     def test_clean_copy_passes(self):
         with tempfile.TemporaryDirectory() as tmp:
-            result = self.check(self.copy(tmp))
-            self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
+            # A bad rule is left out by the build, so it does not fail here: that would stop the feeds too.
+            self.assertEqual(check.examine(self.copy(tmp))[0], [])
 
     def test_each_fault_is_named(self):
         for label, (tag, old, new) in FAULTS.items():
@@ -73,7 +74,7 @@ class Faults(unittest.TestCase):
             (cases / "CHANGELOG.md").write_text("x")
             rows = "type,value\nurl,https://github.com/plainname/thing\n"
             (cases / "cases" / "weex-mcp-unclaimed-name" / "indicators.csv").write_text(rows)
-            self.assertEqual(self.check(root, "--cases", str(cases)).returncode, 0)
+            self.assertEqual(check.examine(root, cases)[0], [])
             path = root / "techniques" / TARGET
             path.write_text(path.read_text(encoding="utf-8").replace(LINE, LINE + "Owned by plainname. ", 1), encoding="utf-8")
             (cases / "cases" / "encrypted-powershell-kit" / "index.md").unlink()
@@ -85,8 +86,15 @@ class Faults(unittest.TestCase):
     def test_workflow_file_is_valid(self):
         jobs = library.read_yaml(ROOT / ".github/workflows/website.yml")["jobs"]
         # The test libraries stay out of the workflow that publishes: they cannot hold it back or reach its files.
-        self.assertEqual(set(jobs), {"build", "publish"})
+        self.assertEqual(set(jobs), {"build", "publish", "rules"})
         self.assertEqual(jobs["publish"]["needs"], "build")
+        # A rule that was left out fails the run after the site is published, and has no say in the publishing.
+        self.assertIn(f'"$code" -eq {build.RULES_LEFT_OUT} ', [s for s in jobs["build"]["steps"] if s.get("id") == "site"][0]["run"])
+        self.assertEqual(jobs["build"]["outputs"], {"rules": "${{ steps.site.outputs.rules }}"})
+        self.assertEqual(jobs["rules"]["needs"], ["build", "publish"])
+        self.assertEqual(jobs["rules"]["if"], "${{ !cancelled() && needs.build.outputs.rules == 'left-out' }}")
+        self.assertIn("exit 1", jobs["rules"]["steps"][0]["run"])
+        self.assertEqual({name for name in jobs if "permissions" in jobs[name]}, {"publish"})
         self.assertNotIn("requirements-test.txt", (ROOT / ".github/workflows/website.yml").read_text())
         other = library.read_yaml(ROOT / ".github/workflows/libraries.yml")
         self.assertEqual(other["permissions"], {"contents": "read"})
@@ -100,7 +108,7 @@ class Faults(unittest.TestCase):
         self.assertTrue(all("run" in s or "uses" in s for job in jobs.values() for s in job["steps"]))
 
     def test_every_check_is_on_the_page_and_in_the_export(self):
-        files = build.render(ROOT)
+        files = build.render(ROOT, left_out=check.examine(ROOT)[1])
         exported = {x["id"]: x for x in json.loads(files["entries.json"])["entries"]}
         for _, entry in library.load(ROOT)[2]:
             with self.subTest(entry["id"]):
@@ -117,7 +125,7 @@ class Faults(unittest.TestCase):
             path = root / "techniques" / TARGET
             path.write_text(path.read_text(encoding="utf-8").replace(
                 LINE, LINE + "'<script>alert(1)</script>\" onclick=\"x'\n- ", 1), encoding="utf-8")
-            for name, data in build.render(root).items():
+            for name, data in build.render(root, left_out=check.examine(root)[1]).items():
                 if name.endswith(".html"):
                     self.assertNotIn("<script>alert", data.decode())
                     self.assertNotIn('" onclick="', data.decode())

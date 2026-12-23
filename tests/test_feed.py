@@ -25,6 +25,7 @@ import format_time  # noqa: E402
 import history  # noqa: E402
 import master  # noqa: E402
 
+BAD_RULES = check.examine(ROOT)[1]    # the feeds go out without them, so they fail no test here
 HEAD = "type,value,evidence_types,scopes,role,description,linked_to,recorded,details,source,source_detail\n"
 ROWS = [("domain", "bad.example", "domain", True, ["malicious-activity"]), ("ip", "8.8.4.4", "ip-dst", False, ["x"]),
         ("email", "someone@example.org", "email-src", False, ["x"]), ("url", "https://github.com/a/<b>", "url", True, ["malicious-activity"]),
@@ -78,7 +79,7 @@ class FeedTest(unittest.TestCase):
         (self.repo / "cases/one/indicators.csv").write_text(HEAD + body)
 
     def files(self):
-        return {k: v.decode() for k, v in build.render(ROOT, self.repo).items()}
+        return {k: v.decode() for k, v in build.render(ROOT, self.repo, BAD_RULES).items()}
 
     def test_every_form(self):
         files = self.files()
@@ -1011,8 +1012,11 @@ class FeedTest(unittest.TestCase):
 
     def built(self, repo):
         """What build.py prints and returns for a case repository."""
+        render = build.render
         with tempfile.TemporaryDirectory() as out, contextlib.redirect_stdout(io.StringIO()) as said, contextlib.redirect_stderr(said), \
-                mock.patch.object(check, "run", return_value=([], 0)), mock.patch.object(sys, "argv", ["build.py", "--cases", str(repo), "--out", f"{out}/site"]):
+                mock.patch.object(check, "examine", return_value=([], {}, 0)), \
+                mock.patch.object(build, "render", lambda root, cases, _: render(root, cases, BAD_RULES)), \
+                mock.patch.object(sys, "argv", ["build.py", "--cases", str(repo), "--out", f"{out}/site"]):
             code = build.main()
             return code, said.getvalue(), pathlib.Path(out, "site").exists()
 

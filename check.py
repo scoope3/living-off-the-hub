@@ -5,6 +5,7 @@
     python3 check.py --cases ../groundwork    also checks case links and account names
 """
 import argparse
+import ast
 import csv
 import fnmatch
 import pathlib
@@ -49,7 +50,10 @@ FIELD = re.compile(r"(?:ScriptBlockText|Image|OriginalFileName|ParentImage|Comma
                    r"(?:\|(?:contains|startswith|endswith|all|re|i)){0,3}")
 CONDITION_WORDS = {"and", "or", "not", "all", "1", "of", "them", "(", ")"}
 PROGRAM = re.compile(r"[\w-]+\.exe", re.I)
-DOT_IN_PATTERN = re.compile(r"\\\.|\[\\?\.\]")
+DOT_IN_PATTERN = re.compile(r"\\\.|\[\\?\.\]|\((?:\?:)?\\?\.\)|\\x2e|\\u002e", re.I)
+# A command word together with what it runs on, an encoded command, or a pipe into a shell.
+LINE = re.compile(r"\b(?:curl|wget|irm|iwr|mshta|certutil|msiexec|bitsadmin|invoke-webrequest|invoke-restmethod)(?:\.exe)?\s+\S|"
+                  r"\s-e[a-z]*\s+[a-z0-9+/=]{16}|\|\s*(?:ba|z)?sh\b", re.I)
 
 
 def text_problems(where, text, config, programs=False):
@@ -81,13 +85,36 @@ def text_problems(where, text, config, programs=False):
 
 
 def pattern_problems(where, field, text, config):
-    """The checks for one value inside `detection`. A command word or a program name passes, a host passes in no spelling."""
+    """The checks for one value inside `detection`. A command word or a program name passes. A host does not, also with its dots
+    written in the usual ways of a pattern. Other ways to hide a host in a pattern are not known here, so a person reads each rule."""
     if len(text) > PATTERN_LENGTH or "\n" in text:
         yield f"[rule] {where}: is longer than one short line"
+        return
     found = [p for t in (text, DOT_IN_PATTERN.sub(".", text)) for p in text_problems(where, t, config, programs=True)]
     yield from (p for p in dict.fromkeys(found) if not p.startswith("[command]"))
-    if "re" not in field.split("|") and len({m.group().lower() for m in COMMAND.finditer(text)}) > 1:
+    regex = "re" in field.split("|")
+    if LINE.search(text):
+        yield f"[command] {where}: holds a command with what it runs on"
+    elif not regex and len({m.group().lower() for m in COMMAND.finditer(text)}) > 1:
         yield f"[command] {where}: holds more than one command word"
+    if regex:
+        try:
+            re.compile(text)
+        except (re.error, OverflowError, RecursionError):
+            yield f"[rule] {where}: is not a pattern that can be read"
+
+
+def condition_parses(condition):
+    """Whether the words of a condition fit together. Each part of the rule, and each `1 of` or `all of`, counts as one name."""
+    text = " ".join(re.findall(r"[()]|[^\s()]+", condition))
+    text = re.sub(r"\b(?:1|all) of (?!(?:and|or|not|of|all)\b)[a-z_]+\*?(?= |$)", "x", text)
+    text = re.sub(r"\b(?!(?:and|or|not|of|all|them)\b)[a-z_]+\b", "x", text)
+    try:
+        nodes = list(ast.walk(ast.parse(text, mode="eval")))
+    except (SyntaxError, ValueError, RecursionError, MemoryError):
+        return False
+    allowed = (ast.Expression, ast.BoolOp, ast.UnaryOp, ast.boolop, ast.unaryop, ast.Name, ast.expr_context)
+    return all(isinstance(node, allowed) and getattr(node, "id", "x") == "x" for node in nodes)
 
 
 def detection_problems(detection, config):
@@ -113,9 +140,11 @@ def detection_problems(detection, config):
     if not isinstance(condition, str):
         yield "[rule] detection.condition: is missing or not text"
         return
-    for word in re.findall(r"[()]|[^\s()]+", condition):
-        if word not in CONDITION_WORDS and not (re.fullmatch(r"[a-z_]+\*?", word) and fnmatch.filter(map(str, parts), word)):
-            yield f"[rule] detection.condition: {word!r} is not a part of this rule"
+    unknown = [word for word in re.findall(r"[()]|[^\s()]+", condition) if word not in CONDITION_WORDS
+               and not (re.fullmatch(r"[a-z_]+\*?", word) and fnmatch.filter(map(str, parts), word))]
+    yield from (f"[rule] detection.condition: {word!r} is not a part of this rule" for word in unknown)
+    if not unknown and not condition_parses(condition):
+        yield "[rule] detection.condition: does not fit together"
 
 
 def rule_problems(path, config, schema, name_rx=None):
@@ -134,6 +163,9 @@ def rule_problems(path, config, schema, name_rx=None):
         rule = library.read_yaml(path)
     except (yaml.YAMLError, ValueError, TypeError, RecursionError) as error:
         return [f"[yaml] {type(error).__name__}: is not one plain YAML document"], None
+    tags = rule.get("tags") if isinstance(rule, dict) else None
+    if isinstance(tags, list) and not all(isinstance(tag, str) for tag in tags):
+        return ["[schema] tags: only text is allowed"], None
     problems = [f"[schema] {m}" for m in library.validate(rule, schema["$defs"]["sigma_rule"], schema)]
     if not isinstance(rule, dict):
         return problems, None
@@ -144,6 +176,8 @@ def rule_problems(path, config, schema, name_rx=None):
         problems += detection_problems(detection, config)
     tag = re.compile(schema["$defs"]["attack_tag"]["pattern"])
     for where, text in library.strings(rule):
+        if re.search(r"[^\n -~]", text):
+            problems.append(f"[rule] {where}: holds a hidden or foreign sign")
         if name_rx and (m := name_rx.search(text)):
             problems.append(f"[name] {where}: {m.group()!r} is an account, repository or person name")
         inside = where.startswith("detection.") and where != "detection.condition"
@@ -166,13 +200,23 @@ def case_names(cases):
 
 
 def run(root, cases=None):
-    problems = []
+    problems, bad_rules, count = examine(root, cases)
+    return problems + rule_messages(bad_rules), count
+
+
+def rule_messages(bad_rules):
+    return [f"rules/{name}: {message}" for name, messages in bad_rules.items() for message in messages]
+
+
+def examine(root, cases=None):
+    """What is wrong with the library, what is wrong with single files in rules/ (file name -> messages), and the number of entries."""
+    problems, bad_rules = [], {}
     try:
         config, schema, entries = library.load(root)
     except (yaml.YAMLError, ValueError, OSError) as error:
-        return [f"[yaml] {error}"], 0
+        return [f"[yaml] {error}"], {}, 0
     if not entries:
-        return ["[schema] no entries found"], 0
+        return ["[schema] no entries found"], {}, 0
     if set(library.closed_list(schema, "basis")) - {"corrections-log"} != set(config["cases"]):
         problems.append("[schema] the cases in config.yaml and schema.json differ")
 
@@ -187,13 +231,23 @@ def run(root, cases=None):
         names |= found
     name_rx = re.compile(r"(?<![\w-])(?:" + "|".join(map(re.escape, sorted(names))) + r")(?![\w-])", re.I) if names else None
 
-    rules, rule_ids, used = {}, {}, set()
-    for path in sorted((root / "rules").iterdir()) if (root / "rules").is_dir() else []:
-        found, key = rule_problems(path, config, schema, name_rx)
-        problems += [f"rules/{path.name}: {message}" for message in found]
-        rules[path.stem] = path
-        if key and rule_ids.setdefault(key, path.name) != path.name:
-            problems.append(f"rules/{path.name}: [id] {key!r} is also used by {rule_ids[key]}")
+    rules, rule_ids, used = [], {}, set()
+    if (root / "rules").is_symlink():
+        problems.append("[rule] rules/ is a link and not a folder")
+    elif (root / "rules").is_dir():
+        rules = sorted((root / "rules").iterdir())
+    for path in rules:
+        try:
+            found, key = rule_problems(path, config, schema, name_rx)
+        except Exception as error:    # the check of one rule must not hold back everything else
+            found, key = [f"[rule] {type(error).__name__}: could not be checked"], None
+        if found:
+            bad_rules[path.name] = found
+        if isinstance(key, str):
+            rule_ids.setdefault(key, []).append(path.name)
+    for key, same in rule_ids.items():
+        for name in same if len(same) > 1 else []:
+            bad_rules.setdefault(name, []).append(f"[id] {key!r} is also used by {', '.join(n for n in same if n != name)}")
 
     good = {}
     for path, entry in entries:
@@ -228,7 +282,7 @@ def run(root, cases=None):
                         add(f"[case link] {w} does not exist in {cases}")
         for rule in entry.get("rules", []):
             used.add(rule["name"])
-            if rule["name"] not in rules:
+            if library.rule_path(root, rule["name"]) not in rules:
                 add(f"[rule] rules/{rule['name']}.yml does not exist")
         for seen in entry["seen_in"]:
             if seen["case"] not in config["cases"]:
@@ -239,14 +293,16 @@ def run(root, cases=None):
                     if not (cases / w).is_file():
                         add(f"[case link] {w} does not exist in {cases}")
 
-    problems += [f"rules/{rules[name].name}: [rule] no entry shows this rule" for name in sorted(set(rules) - used)]
+    for path in rules:
+        if path.stem not in used:
+            bad_rules.setdefault(path.name, []).append("[rule] no entry shows this rule")
     for key, (path, entry) in good.items():
         for other in entry["related"]:
             if other == key or other not in ids:
                 problems.append(f"{path.name}: [related] {other!r} is not the id of another entry")
             elif other in good and key not in good[other][1]["related"]:
                 problems.append(f"{path.name}: [related] {other!r} does not point back")
-    return problems, len(entries)
+    return problems, bad_rules, len(entries)
 
 
 def main():

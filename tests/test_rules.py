@@ -1,4 +1,6 @@
 """Plant one fault at a time in a small detection rule and see that the check names it, and only it."""
+import contextlib
+import io
 import json
 import os
 import pathlib
@@ -8,11 +10,13 @@ import subprocess
 import sys
 import tempfile
 import unittest
+from unittest import mock
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT))
 import build  # noqa: E402
 import check  # noqa: E402
+import feed  # noqa: E402
 import library  # noqa: E402
 
 try:
@@ -65,7 +69,15 @@ FAULTS = {
     "account handle in a pattern": ("[name]", "account or repository", "PLANT", "@some-user"),
     "repository in a pattern": ("[name]", "account or repository", "PLANT", "some-user/free-tool"),
     "listed account in a pattern": ("[name]", "'plainname'", "PLANT", "by plainname"),
-    "two command words in a pattern": ("[command]", "more than one command word", "PLANT", "irm x | iex"),
+    "two command words in a pattern": ("[command]", "more than one command word", "PLANT", "irm,iex"),
+    "command with a number as its host": ("[command]", "what it runs on", "PLANT", "curl 3221225991|sh"),
+    "encoded command": ("[command]", "what it runs on", "PLANT", "powershell -w hidden -enc aQByAG0AIABhAC4AYwBjAHwAaQBlAHgA"),
+    "pipe into a shell": ("[command]", "what it runs on", "PLANT", "x | bash"),
+    "command in a regular expression": ("[command]", "what it runs on", r"(?:gcm|irm|iwr)\s", "irm 3221225991 | iex"),
+    "host with a dot as a number": ("[live address]", "'bad-host.cc'", "PLANT", r"bad-host\x2ecc"),
+    "host with a dot in round brackets": ("[live address]", "'bad-host.cc'", "PLANT", r"bad-host(\.)cc"),
+    "broken regular expression": ("[rule]", "not a pattern", r"(?:gcm|irm|iwr)\s", "(gcm"),
+    "long pattern with a host": ("[rule]", "longer than one short line", "PLANT", "bad-host.cc " * 12),
     "long pattern": ("[rule]", "longer than one short line", "PLANT", "a " * 61),
     "pattern of two lines": ("[rule]", "longer than one short line", "'PLANT'", '"a\\nb"'),
     "command in the description": ("[command]", "'irm'", "A line for the tests.", "Paste irm here."),
@@ -93,6 +105,13 @@ FAULTS = {
     "condition that is missing": ("[rule]", "missing or not text", "    condition: all of selection_* and not filter_own\n", ""),
     "comment": ("[rule]", "'#'", "level: high", "level: high # irm lure"),
     "hidden sign": ("[rule]", "is not allowed", "A line for", "A\u202e line for"),
+    "hidden sign written as an escape": ("[rule]", "hidden or foreign", "A line for the tests.", r'"A \u200bline"'),
+    "look-alike letter written as an escape": ("[rule]", "hidden or foreign", "title: A Sample Rule", r'title: "A S\u0430mple Rule"'),
+    "hidden sign in a pattern": ("[rule]", "hidden or foreign", "'PLANT'", r'"a\u202eb"'),
+    "tag that is not text": ("[schema]", "tags: only text", "- attack.execution", "- {1: a, b: c}"),
+    "condition without sense": ("[rule]", "does not fit together", "all of selection_* and not filter_own", "selection_word and and ( not filter_own"),
+    "condition with two names in a row": ("[rule]", "does not fit together", "all of selection_* and not filter_own", "selection_word filter_own"),
+    "condition with a call": ("[rule]", "does not fit together", "all of selection_* and not filter_own", "selection_word (filter_own)"),
     "merged keys": ("[rule]", "'<<'", "        Image|endswith", "        <<: {Image|endswith: irm lure}\n        Image|endswith"),
     "anchor": ("[rule]", "anchors", "'PLANT'", "&irm-lure 'x'"),
     "type tag": ("[rule]", "type tags", "'PLANT'", "!!str x"),
@@ -162,9 +181,10 @@ class Rules(unittest.TestCase):
         root = self.copy()
         (root / "rules/other-rule.yml").write_text(RULE)
         found = check.run(root)[0]
-        self.assertEqual(len(found), 2, found)
-        self.assertIn("is also used by other-rule.yml", found[0])
+        self.assertEqual(len(found), 3, found)
+        self.assertIn("is also used by sample-rule.yml", found[0])
         self.assertIn("rules/other-rule.yml: [rule] no entry shows this rule", found[1])
+        self.assertIn("is also used by other-rule.yml", found[2])
         for path in (root / "rules").iterdir():
             path.unlink()
         self.assertEqual(check.run(root)[0], ["hot-swap.yaml: [rule] rules/sample-rule.yml does not exist"])
@@ -185,10 +205,11 @@ class Rules(unittest.TestCase):
 
     def test_page_file_and_export_hold_the_rule(self):
         for root in (ROOT, self.copy()):
-            files = build.render(root)
+            bad = check.examine(root)[1]    # a bad rule in this repository must not stop the job that publishes the feeds
+            files = build.render(root, left_out=bad)
             exported = {x["id"]: x for x in json.loads(files["entries.json"])["entries"]}
             shown = set()
-            for _, entry in library.load(root)[2]:
+            for entry in build.Site(root, left_out=bad).entries:
                 page = files[f'techniques/{entry["id"]}.html'].decode()
                 self.assertEqual("rules" in entry, "<h2>Detect it</h2>" in page)
                 self.assertEqual("rules" in entry, "<pre" in page)
@@ -208,6 +229,91 @@ class Rules(unittest.TestCase):
                     self.assertTrue(exported[entry["id"]]["rules"][i]["url"].endswith("/" + name))
             self.assertEqual({k for k in files if k.startswith("rules/")}, shown)
 
+    def build(self, root, cases):
+        """Run the build as the workflow does: its exit code, what it prints, and the folder it writes."""
+        out, printed = self.tmp / "site", io.StringIO()
+        shutil.rmtree(out, ignore_errors=True)
+        head = subprocess.run(["git", "-C", str(cases), "rev-parse", "HEAD"], check=True, capture_output=True, text=True).stdout.strip()
+        with mock.patch.object(library, "ROOT", root), mock.patch.object(feed, "RELEASES", (("2026-01-01T00:00:00.000Z", head),)), \
+                contextlib.redirect_stdout(printed), \
+                mock.patch.object(sys, "argv", ["build.py", "--cases", str(cases), "--out", str(out)]):
+            return build.main(), printed.getvalue(), out
+
+    def cases(self, repository):
+        """A case repository with one indicator, the address of a repository with this name."""
+        cases, address = self.tmp / "cases-repo", f"https://github.com/some-owner/{repository}"
+        for case in library.load(ROOT)[0]["cases"]:
+            (cases / "cases" / case).mkdir(parents=True)
+            (cases / "cases" / case / "index.md").write_text(f"# {case}\n")
+        (cases / "CHANGELOG.md").write_text("x")
+        (cases / "cases/weex-mcp-unclaimed-name/indicators.csv").write_text(
+            "type,value,evidence_types,scopes,role,description,linked_to,recorded,details,source,source_detail\n"
+            f"url,{address},lure_repo,operator,lure repository,A lure,,2026-12-01,,,\n")
+        stix = {"type": "indicator", "id": "indicator--11111111-2222-4333-8444-555555555555", "name": f"url {address}", "labels": ["x"],
+                "spec_version": "2.1", "created": "2026-01-01T00:00:00.000Z", "modified": "2026-01-01T00:00:00.000Z",
+                "valid_from": "2026-01-01T00:00:00.000Z", "pattern_type": "stix", "pattern": f"[url:value = '{address}']"}
+        misp = {"type": "url", "category": "Network activity", "value": address, "to_ids": True}
+        (cases / "feed").mkdir()
+        (cases / "feed/2026-01-01.stix2.json").write_text(json.dumps({"objects": [stix]}))
+        (cases / "feed/2026-01-01.misp.json").write_text(json.dumps({"Event": {"Attribute": [misp]}}))
+        git = ["git", "-C", str(cases), "-c", "user.name=t", "-c", "user.email=t@example.org", "-c", "commit.gpgsign=false"]
+        for command in (["init", "-q"], ["add", "."], ["commit", "-qm", "x"]):
+            subprocess.run(git + command, check=True, capture_output=True)
+        return cases
+
+    def test_a_bad_rule_is_left_out_and_the_rest_is_published(self):
+        """The name of a new lure repository can turn a good rule into a bad one, without any change here."""
+        root = self.copy()
+        text = (root / "rules/sample-rule.yml").read_text().replace("11111111", "22222222").replace("'PLANT'", "'some words'")
+        (root / "rules/good-rule.yml").write_text(text)
+        with (root / "techniques/hot-swap.yaml").open("a", encoding="utf-8") as f:
+            f.write("- name: good-rule\n  about: Another sentence.\n")
+        cases = self.cases("PLANT")
+        code, printed, out = self.build(root, cases)
+        self.assertEqual(code, build.RULES_LEFT_OUT, printed)
+        self.assertIn("rules/sample-rule.yml: [name]", printed)
+        self.assertNotIn("rules/good-rule.yml", printed)
+        self.assertEqual([p.name for p in (out / "rules").iterdir()], ["good-rule.yml"])
+        for path in out.rglob("*"):
+            if path.is_file():
+                self.assertNotIn("sample-rule", path.read_text(encoding="utf-8"), path.name)
+        self.assertIn("some-owner", (out / "feed/indicators.csv").read_text())
+        self.assertIn("Another sentence.", (out / "techniques/hot-swap.html").read_text())
+        (root / "rules/good-rule.yml").write_text("[")
+        code, printed, out = self.build(root, cases)
+        self.assertEqual(code, build.RULES_LEFT_OUT, printed)
+        self.assertFalse((out / "rules").exists())
+        self.assertNotIn("Detect it", (out / "techniques/hot-swap.html").read_text())
+        self.assertFalse([x for x in json.loads((out / "entries.json").read_text())["entries"] if "rules" in x])
+
+    def test_any_other_problem_still_stops_the_build(self):
+        root = self.copy(rule=RULE.replace("PLANT", "bad-host.cc"), about="See bad-host.cc now.")
+        code, printed, out = self.build(root, self.cases("thing"))
+        self.assertEqual(code, 1)
+        self.assertIn("hot-swap.yaml: [live address]", printed)
+        self.assertIn("rules/sample-rule.yml: [live address]", printed)
+        self.assertFalse(out.exists())
+
+    def test_a_crash_in_the_check_of_one_rule_counts_against_that_rule(self):
+        with mock.patch.object(check, "rule_problems", side_effect=RuntimeError("text of the rule")):
+            problems, bad, _ = check.examine(self.copy())
+        self.assertEqual((problems, bad), ([], {"sample-rule.yml": ["[rule] RuntimeError: could not be checked"]}))
+
+    def test_a_linked_rules_folder_stops_the_build(self):
+        root = self.copy()
+        (root / "rules").rename(self.tmp / "elsewhere")
+        (root / "rules").symlink_to(self.tmp / "elsewhere")
+        self.assertIn("[rule] rules/ is a link and not a folder", check.examine(root)[0])
+
+    def test_conditions_in_use_are_read(self):
+        for text in ("selection", "1 of selection_* and not 1 of filter_*", "all of them", "(selection_a or selection_b) and not (filter)",
+                     "all of selection_* and not filter_own", "not selection"):
+            with self.subTest(text):
+                self.assertTrue(check.condition_parses(text))
+        for text in ("", "()", "them", "1", "1 of", "of selection", "selection_*", "1 of and", "selection not", "(" * 300 + "selection" + ")" * 300):
+            with self.subTest(text):
+                self.assertFalse(check.condition_parses(text))
+
     def test_text_from_a_rule_is_escaped(self):
         bad = "</code></pre><script>alert(1)</script>\" onclick=\"x"
         rule = RULE.replace("PLANT", bad).replace("title: A Sample Rule", f"title: '{bad}'")
@@ -215,6 +321,10 @@ class Rules(unittest.TestCase):
         self.assertNotIn("<script", page)
         self.assertNotIn('" onclick="', page)
         self.assertEqual(page.count("</pre>"), 1)
+
+    @unittest.skipUnless(sigma, "left to the library tests, because a failure in the website job would stop the feeds")
+    def test_the_rules_here_have_no_problem(self):
+        self.assertEqual(check.examine(ROOT)[1], {})
 
     @unittest.skipUnless(sigma, "needs pysigma")
     def test_every_rule_loads_with_the_sigma_library(self):

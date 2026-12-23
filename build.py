@@ -18,6 +18,7 @@ import history
 import library
 import master
 
+RULES_LEFT_OUT = 3    # the exit code when the site was written without some of the rules; the workflow knows it too
 SLOT_ORDER = ["repository", "account", "package_registry", "network", "endpoint"]
 
 HOOK = ('<svg class="hook" viewBox="0 0 24 36" width="24" height="36" aria-hidden="true" focusable="false">'
@@ -34,7 +35,8 @@ def ul(items, cls=""):
 
 
 class Site:
-    def __init__(self, root, cases=None):
+    def __init__(self, root, cases=None, left_out=()):
+        """left_out: names of files in rules/ that must not be published."""
         self.config, self.schema, pairs = library.load(root)
         self.feed = self.all = None
         if cases:
@@ -46,7 +48,10 @@ class Site:
         self.levels = library.closed_list(self.schema, "evidence_level")
         self.roles = library.closed_list(self.schema, "repository_role")
         self.where = library.closed_list(self.schema, "where")
-        self.entries = sorted((x for _, x in pairs), key=lambda x: x["name"].lower())
+        self.entries = []
+        for _, x in sorted(pairs, key=lambda pair: pair[1]["name"].lower()):
+            kept = [r for r in x.get("rules", []) if library.rule_path(root, r["name"]).name not in left_out]
+            self.entries.append({k: kept if k == "rules" else v for k, v in x.items() if k != "rules" or kept})
         self.name = self.config["name"]
         self.rules = {r["name"]: library.rule_path(root, r["name"]) for x in self.entries for r in x.get("rules", [])}
 
@@ -260,9 +265,9 @@ class Site:
         return json.dumps(data, indent=2, ensure_ascii=False) + "\n"
 
 
-def render(root=library.ROOT, cases=None):
+def render(root=library.ROOT, cases=None, left_out=()):
     """Every file of the site: relative path -> bytes."""
-    site = Site(root, cases)
+    site = Site(root, cases, left_out)
     files = {"index.html": site.index(), "about.html": site.about(), "entries.json": site.export(), ".nojekyll": ""}
     for x in site.entries:
         files[f'techniques/{x["id"]}.html'] = site.entry(x)
@@ -291,18 +296,22 @@ def run():
     parser.add_argument("--cases", type=pathlib.Path, required=True, help="local checkout of the case repository, with its history")
     parser.add_argument("--out", type=pathlib.Path, required=True, help="folder to write; it must not exist yet")
     args = parser.parse_args()
-    problems, _ = check.run(library.ROOT, args.cases)
+    problems, bad_rules, _ = check.examine(library.ROOT, args.cases)
+    if problems or bad_rules:
+        print("\n".join(problems + check.rule_messages(bad_rules)))
     if problems:
-        print("\n".join(problems))
         print("Nothing was written. Fix the entries and run this again.")
         return 1
-    files = render(library.ROOT, args.cases)
+    files = render(library.ROOT, args.cases, bad_rules)
     args.out.mkdir(parents=True)
     for name, data in sorted(files.items()):
         path = args.out / name
         path.parent.mkdir(parents=True, exist_ok=True)
         path.write_bytes(data)
     print(f"{len(files)} files written to {args.out}")
+    if bad_rules:
+        print("The rules named above were left out.")
+        return RULES_LEFT_OUT
     return 0
 
 

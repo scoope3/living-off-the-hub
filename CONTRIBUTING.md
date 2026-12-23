@@ -37,6 +37,7 @@ A rule is one Sigma file in `rules/`. The entry names it under `rules`, with one
 - Every rule rests on what a case page shows, or on recorded runs of the malware in a public sandbox.
 - A person reads each new rule before it goes in. Only the values inside `detection` may hold command words and program names, and `check.py` cannot tell a pattern from a lure line in every case.
 - Hosts, e-mail addresses, wallets, names and comments are refused in the whole file.
+- A rule that fails the check is left off the website. Everything else is still published, and the job on GitHub then fails.
 
 ## Rules for people
 
