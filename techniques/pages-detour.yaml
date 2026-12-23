@@ -24,8 +24,8 @@ route:
   where: unknown
 what_the_visitor_sees: A repository that seems to offer paid software or a game trainer, with a website
   on a github[.]io address. On some of these websites the download comes from another host. On others
-  a screen fills the page and asks the visitor to copy a PowerShell command. The page on the outside host
-  has a title that starts with "Verify to unlock".
+  a screen fills the page and asks the visitor to copy a PowerShell command. On the three hosts from December
+  2026, the outside page asks the visitor to verify before it gives out a command.
 how_it_works:
 - The attacker publishes a repository that seems to offer a program.
 - The same account publishes a website for it on GitHub Pages.
@@ -52,7 +52,7 @@ seen_in:
   source: case-page
   dates: 2026-11-26 to 2026-11-29.
   shows: Twelve repositories link to a website on their own account that uses activation-gateway[.]com
-    or activation-gateway[.]cc for the download. On 2026-11-26 two such websites still used activation-suite[.]xyz
+    or activation-gateway[.]cc for the download. On 2026-11-26 such websites still used activation-suite[.]xyz
     and unlock-tool[.]cc.
 - case: windows-defender-cc-lure-repos
   source: case-page
@@ -117,15 +117,15 @@ attack:
   name: 'Stage Capabilities: Link Target'
   check: checked
 earliest_public_report:
-  status: not checked yet
-references:
-- title: Large-Scale Attack Targeting Macs via GitHub Pages Impersonating Companies to Attempt to Deliver
+  status: found
+  title: Large-Scale Attack Targeting Macs via GitHub Pages Impersonating Companies to Attempt to Deliver
     Stealer Malware
   publisher: LastPass
   date: '2025-09-18'
   url: https://blog.lastpass.com/posts/attack-targeting-macs-via-github-pages
-  about: A GitHub page led to a github[.]io page and then to an outside site with a command for the Mac
-    terminal. The github[.]io page was on a different account than the GitHub page.
+  match: part
+  note: Known here only by its title, publisher and date.
+references:
 - title: 'Malicious GitHub Campaign: Fake “Arctic Wolf” and 290+ Brand-Impersonation Repositories Deliver
     BoryptGrab-Lineage Infostealer'
   publisher: Arctic Wolf

@@ -43,6 +43,7 @@ seen_in:
   shows: A group of accounts starred one repository in a short burst.
 - case: fake-desktop-app-share-links
   source: case-page
+  dates: December 2026.
   shows: Groups of accounts starred one repository in bursts.
 - case: fake-desktop-app-share-links
   source: corrections-log
@@ -55,13 +56,12 @@ seen_in:
     too, which suggests that such accounts are used to make a few originals look popular.
 detection:
   repository:
-  - look_for: Rules of your own that let a repository or a tool pass because of its star count.
+  - look_for: Allow rules or review steps that accept a repository or a tool because of its star count.
     status: suggested
   account: []
   package_registry: []
   network:
-  - look_for: Connections to the hosts that a starred lure names or links to. The stars themselves leave
-      no trace in your own logs.
+  - look_for: Connections to the hosts named in these cases.
     status: suggested
   endpoint: []
 honest_lookalikes:
@@ -71,12 +71,13 @@ honest_lookalikes:
 for_visitors:
   how_to_tell:
   - Do not read stars as proof that a project is safe.
-  - Open the list of people who starred it. Many accounts created on the same day are a warning sign.
+  - GitHub no longer shows visitors who starred a repository. Many stars on a repository that is only
+    days old are a reason for care.
   what_to_do:
   - Judge the project by its maker, its code and its history.
   - If the page also offers paid software for free, leave it and report it.
 report_to:
-- GitHub. Report the repository and describe the timing of the stars.
+- GitHub. Report the repository and say why its stars look out of place.
 attack: []
 earliest_public_report:
   status: found
@@ -117,8 +118,8 @@ limits:
 - Who controls the starring accounts is not known.
 - The cases do not show whether stars brought more visitors to a lure.
 - Some lures have none. The repository in the game case had no stars on 2026-12-17.
-- An outside researcher described fake cracked-software repositories with bought stars on 2026-09-04.
-  The cases themselves do not show that the stars were bought.
+- The cases do not show that the stars were bought. The cracked-software case credits a researcher who
+  described such repositories with bought stars on 2026-09-04.
 status: published
 created: '2026-12-22'
 updated: '2026-12-23'

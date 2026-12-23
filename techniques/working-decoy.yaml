@@ -57,8 +57,8 @@ seen_in:
     of one other MIOU tool does nothing.
 detection:
   repository:
-  - look_for: The start-up file (__init__.py) of the tool's own folder, for code that reads raw data from
-      standard input.
+  - look_for: In the MIOU tools, the start-up file (__init__.py) of the tool's own folder, for code that
+      reads raw data from standard input. The airdrop helper keeps its loader in another file.
     status: seen in cases
     basis:
     - fake-mcp-servers-clipboard-wallet-swap
@@ -67,16 +67,22 @@ detection:
   account: []
   package_registry: []
   network:
-  - look_for: A helper for one service that connects to an unrelated host.
-    status: suggested
+  - look_for: Connections to lp[.]78[.]17[.]213[.]106[.]sslip[.]io (the airdrop helper) or to api[.]failproxy[.]space
+      and api[.]nailproxy[.]space (MIOU). In general, a helper for one service that connects to an unrelated
+      host.
+    status: seen in cases
+    basis:
+    - fake-mcp-servers-clipboard-wallet-swap
   endpoint:
-  - look_for: A hidden Python process that outlives the tool that started it.
+  - look_for: A hidden Python process that reads a program from standard input and was started by another
+      Python process, as OpenSourceMalware reports for MIOU. Also a hidden Python process that keeps running
+      after the tool is closed.
     status: suggested
 rules:
 - name: working-decoy-windows-component-takeover
-  about: Catches a DLL registered for one user in place of a Windows component, or from a folder that imitates
-    Microsoft Edge WebView, and needs logging of each user's registry class keys switched on, for example
-    in Sysmon (event 13).
+  about: Catches a DLL registered for one user in place of one Windows component, or any component pointed
+    at a folder that imitates Microsoft Edge WebView, and needs logging of each user's registry class
+    keys switched on, for example in Sysmon (event 13).
 honest_lookalikes:
 - Honest programs read from standard input too. Read the code around it.
 - An honest tool can also start background processes or download extra files when it starts.
@@ -107,8 +113,21 @@ attack:
   name: Ingress Tool Transfer
   check: checked
 earliest_public_report:
-  status: not checked yet
+  status: found
+  title: 'Polymarket Bot GitHub Repos: Top 50 Audited (2026)'
+  publisher: Polbots
+  date: '2026-10-16'
+  url: https://polbots.com/guides/polymarket-bot-github
+  match: part
+  note: One of the audited repositories hid a loader in a bundled package, while the visible trading bot
+    ran beside it. A report of 2026-04-23, among the references, describes hidden loaders in repositories
+    that imitate real projects. It does not say whether those tools worked.
 references:
+- publisher: Technopathy
+  date: '2026-04-23'
+  url: https://blog.technopathy.club/from-a-coffee-in-bed-google-search-to-a-stealc-linked-campaign-the-story-behind-nailproxy-space
+  about: 19 repositories that imitated real Python projects held a hidden loader that started with the
+    main script.
 - title: 'MIOU After Disclosure: 910 Live Malicious Repos, Fake MCP Servers Back at #1, and a 27,170 USDT
     Clipper Payment'
   publisher: StepSecurity

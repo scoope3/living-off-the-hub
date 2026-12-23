@@ -64,7 +64,8 @@ detection:
   package_registry: []
   network:
   - look_for: PowerShell that fetches a script from a recently registered host, followed closely by an
-      archive and an unpacking tool.
+      archive and an unpacking tool. In one run curl made the last two downloads, so do not look at PowerShell
+      alone.
     status: seen in cases
     basis:
     - windows-defender-cc-lure-repos
@@ -97,8 +98,8 @@ rules:
     switched on.
 - name: readme-paste-trap-password-archive
   about: Catches PowerShell that opens a password-protected archive with a portable 7-Zip or with an unpacker
-    in the temporary folder, and needs logging of process starts with their command lines switched on, for
-    example in Sysmon (event 1).
+    in the temporary folder, and needs logging of process starts with their command lines switched on,
+    for example in Sysmon (event 1).
 honest_lookalikes:
 - Honest projects can offer a one-line installer too, so the line alone proves nothing. Look at who runs
   the host it fetches from, and whether the project offers something that is normally paid for.

@@ -42,8 +42,9 @@ seen_in:
 - case: github-lure-page-hops
   source: case-page
   dates: 2026-11-26 to 2026-11-29
-  shows: On 2026-11-26 the pages of two lure repositories used activation-suite[.]xyz and unlock-tool[.]cc
-    for the download. By 2026-11-29 one of them pointed at activation-gateway[.]com and the other at activation-gateway[.]cc.
+  shows: On 2026-11-26 pages of lure repositories used activation-suite[.]xyz or unlock-tool[.]cc for
+    the download. By 2026-11-29 one of two such pages pointed at activation-gateway[.]com and the other
+    at activation-gateway[.]cc.
 - case: fake-desktop-app-share-links
   source: case-page
   dates: From 2026-12-07.
@@ -57,12 +58,14 @@ detection:
   - look_for: Both the old and the new hosts in logs. A visitor may have come before or after the change.
     status: suggested
   endpoint:
-  - look_for: What the downloaded program does, not the hash of one file. The files change often.
+  - look_for: Behaviour of the installer, such as Node.js unpacked by an MSI installer or a new Microsoft
+      Defender exclusion. The files change often, so the hash of one file is a poor sign.
     status: seen in cases
     basis:
     - fake-desktop-app-share-links
 honest_lookalikes:
-- An honest project can also change its download host. Look for other work in its history.
+- An honest project can also change its download host. The history of an honest project usually shows
+  other work too.
 - A tool that updates many repositories at once can also leave commits on the same day.
 for_visitors:
   how_to_tell:
@@ -95,8 +98,8 @@ references:
   publisher: BleepingComputer
   date: '2026-10-08'
   url: https://www.bleepingcomputer.com/news/security/fakegit-malware-campaign-returns-with-17-610-malicious-github-repos/
-  about: Existing repositories were aimed at a new ZIP file. In 97 percent of the sampled commits only
-    the README was changed.
+  about: Existing repositories were pointed at a ZIP file that installs a malware loader. In 97 percent
+    of the sampled commits only the README was changed.
 related:
 - readme-paste-trap
 - pages-detour

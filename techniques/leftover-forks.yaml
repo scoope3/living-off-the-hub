@@ -1,8 +1,8 @@
 id: leftover-forks
 name: Leftover Forks
 aliases: []
-summary: A lure repository is taken down, and copies of it under other account names stay online with the
-  same hidden loader.
+summary: A lure repository is taken down, and copies of it under other account names stay online with
+  the same hidden loader.
 stage:
 - hide
 github_feature:
@@ -55,14 +55,14 @@ detection:
   account: []
   package_registry: []
   network:
-  - look_for: The server that the loader contacts, in DNS and proxy logs. A block on the address of the
-      original repository does not cover its forks.
+  - look_for: The servers of the MIOU loaders, api[.]failproxy[.]space and api[.]nailproxy[.]space, in
+      DNS and proxy logs. A block on the address of the original repository does not cover its forks.
     status: seen in cases
     basis:
     - fake-mcp-servers-clipboard-wallet-swap
   endpoint:
-  - look_for: The loader's file in folders cloned from GitHub, compared by content. A search for the address
-      of the original can miss a copy that was cloned from a fork.
+  - look_for: The hashes of the loader files listed with the case, in folders cloned from GitHub. The
+      loader differs between repositories, so no match does not clear a folder.
     status: suggested
 honest_lookalikes:
 - Forking is a normal way to work on GitHub, and a fork is not malicious for that reason alone.
@@ -70,8 +70,8 @@ honest_lookalikes:
 - The owner of a fork may have been fooled. Do not name the owner as the attacker on this sign alone.
 for_visitors:
   how_to_tell:
-  - Search the web for the name of the tool before you run it. A warning may name the original and not the
-    fork in front of you.
+  - Search the web for the name of the tool before you run it. A warning may name the original and not
+    the fork in front of you.
   - The account is not the one that the maker of the tool uses.
   - Stars, forks and a long commit history prove nothing.
   what_to_do:
@@ -87,16 +87,20 @@ attack:
   check: checked
 earliest_public_report:
   status: found
-  title: 'TrojanPony: What 500 Surviving Fake Skill Forks Show'
+  title: FakeGit malware campaign returns with 17,610 malicious GitHub repos
+  publisher: BleepingComputer
+  date: '2026-10-08'
+  url: https://www.bleepingcomputer.com/news/security/fakegit-malware-campaign-returns-with-17-610-malicious-github-repos/
+  match: part
+  note: Malicious archives were kept in forks too, as spare copies that a lure can point at once another
+    file is deleted. It does not describe forks that outlived a removed original.
+references:
+- title: 'TrojanPony: What 500 Surviving Fake Skill Forks Show'
   publisher: StepSecurity
   date: '2026-12-02'
   url: https://www.stepsecurity.io/blog/trojanpony-fake-ai-agent-skill-forks-analysis
-  match: part
-  note: All 500 known forks of fake skills for AI coding tools were online after the account that published
+  about: All 500 known forks of fake skills for AI coding tools were online after the account that published
     the originals was deleted, and 499 held the malicious files. It does not say who deleted the account.
-    An older report probably exists, because StepSecurity's report of 2026-12-04 points to one by Apiiro
-    from October 2026.
-references:
 - title: 'MIOU After Disclosure: 910 Live Malicious Repos, Fake MCP Servers Back at #1, and a 27,170 USDT
     Clipper Payment'
   publisher: StepSecurity
@@ -108,8 +112,8 @@ references:
   publisher: Socket
   date: '2026-12-07'
   url: https://socket.dev/blog/github-mops-stealer
-  about: Accounts of one campaign forked each other's lures more than 3,400 times. Thousands of copies were
-    still live while GitHub was removing others.
+  about: Accounts of one campaign forked each other's lures more than 3,400 times. Thousands of copies
+    were still live while GitHub was removing others.
 - title: MIOU Malware Hides in Fake Crypto Tools and MCP Servers
   publisher: OpenSourceMalware
   date: '2026-12-15'

@@ -23,12 +23,12 @@ route:
 - step: Lure text goes in
   where: github
 what_the_visitor_sees: An account that is some months old and has one or two repositories. One may be
-  a placeholder with a random name.
+  a placeholder that holds nothing of use.
 how_it_works:
 - Accounts are created in batches.
 - Each account gets one placeholder repository and is then left alone.
 - Later the lure text goes into the placeholder itself, or into a second repository beside it.
-- Other accounts of the same make stay unused.
+- Other accounts from the same batches stay unused.
 variants:
 - The lure replaces the text of the placeholder repository.
 - The lure sits in a second repository and the placeholder stays visible beside it.
@@ -41,13 +41,12 @@ seen_in:
 detection:
   repository: []
   account:
-  - look_for: Rules of your own that let a repository pass because its account is old. The age does not
-      show what the account did in that time.
+  - look_for: Allow rules or review steps that accept a repository because its account is old. The age
+      does not show what the account did in that time.
     status: suggested
   package_registry: []
   network:
-  - look_for: Connections to the host that the lure names. The age of an account leaves no trace in your
-      own logs.
+  - look_for: Connections to the delivery hosts of this case, which are listed in the feeds.
     status: suggested
   endpoint: []
 honest_lookalikes:
@@ -58,8 +57,8 @@ honest_lookalikes:
 for_visitors:
   how_to_tell:
   - Do not trust a page because the account is some months old. Look at what the account did in that time.
-  - Open the list of repositories. An empty placeholder with a random name beside a free copy of paid
-    software is a warning sign.
+  - Open the list of repositories. A second repository that holds nothing of use, beside a free copy of
+    paid software, is a warning sign.
   what_to_do:
   - Do not run or download anything from the account.
   - Report the repository.
@@ -77,8 +76,8 @@ earliest_public_report:
   date: '2024-07-24'
   url: https://research.checkpoint.com/2024/stargazers-ghost-network/
   match: part
-  note: Many accounts of one malware network hold a placeholder repository of the same make, with a README
-    of two short lines. Accounts with an aged repository were for sale.
+  note: Many accounts of one malware network hold a similar placeholder repository, with a README of two
+    short lines. Accounts with an aged repository were for sale.
 references:
 - title: Over 3,500 GitHub Repositories Distribute Mops Stealer Through Fake Software Downloads
   publisher: Socket

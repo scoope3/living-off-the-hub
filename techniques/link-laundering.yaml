@@ -50,7 +50,7 @@ seen_in:
     of the routes were read, and each carries its own build of an information stealer.
 - case: github-lure-page-hops
   source: case-page
-  dates: Pages captured 2026-11-29. Page counter read 2026-12-07.
+  dates: Pages captured 2026-11-29.
   shows: Two repositories use a share link that leads to a telegra[.]ph page and a ZIP file of about 100
     MB on GitLab. The same page leads to a page for macOS whose command downloads a script that fetches
     a data stealer.
@@ -114,20 +114,27 @@ attack:
   check: checked
 earliest_public_report:
   status: found
-  title: 'Ask HN: Active GitHub accounts (probably) delivering malware, now what?'
+  title: Stargazers Ghost Network
+  publisher: Check Point Research
+  date: '2024-07-24'
+  url: https://research.checkpoint.com/2024/stargazers-ghost-network/
+  match: part
+  note: The download link in the README of 142 repositories was a short link that led to an archive on
+    an outside host.
+references:
+- title: 'Ask HN: Active GitHub accounts (probably) delivering malware, now what?'
   publisher: Hacker News
   date: '2026-06-15'
   url: https://news.ycombinator.com/item?id=48548530
-  match: part
-  note: A repository led to a telegra[.]ph page and then to a ZIP file on an outside site. The poster
+  about: A repository led to a telegra[.]ph page and then to a ZIP file on an outside site. The poster
     had not confirmed that it was malware.
-references: []
 related:
 - pages-detour
 - star-stuffing
 - hot-swap
 limits:
-- None of the four installers came from the last two of the five routes.
+- None of the four installers came from the route through a GitHub Pages site or from the route with ZIP
+  files named after game mods.
 - What the stealer looks for is known mainly from its text and code. It was not watched taking anything.
 - How many people downloaded or ran an installer is not known.
 - Shared stealer infrastructure does not show that the same people run the repositories.

@@ -75,7 +75,8 @@ detection:
     - mcp-aevo-server-unclaimed-name
     - weex-mcp-unclaimed-name
   endpoint:
-  - look_for: The package name in the settings files of AI tools and in the store of downloaded programs.
+  - look_for: The names weex-mcp and mcp-aevo-server in the settings files of AI tools, in Python environments
+      and among the downloads kept by uvx.
     status: seen in cases
     basis:
     - mcp-aevo-server-unclaimed-name
@@ -142,7 +143,7 @@ limits:
 - How many people installed either package is not known.
 - For the package of 2026-11-16, an older project of the same name that was deleted before is not ruled
   out.
-- Both cases concern helpers for crypto trading. Other fields were not shown.
+- Both cases concern helpers for crypto trading. They say nothing about other fields.
 - The case does not say on which site the instructions of the 2026-03-20 file are hosted.
 status: published
 created: '2026-12-22'

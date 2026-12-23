@@ -114,9 +114,9 @@ class Site:
         return self.page(f"{self.name} | How attackers use GitHub to reach people", self.config["tagline"], body, current="index")
 
     def outside(self, r):
-        label = f'{e(r["title"])}</a>, {e(r["publisher"])}' if "title" in r else f'{e(r["publisher"])}</a>'
-        return (f'<a href="{e(r["url"])}" rel="noopener noreferrer">{label}, '
-                f'<time datetime="{e(r["date"])}">{e(r["date"])}</time>')
+        when = f'<time datetime="{e(r["date"])}">{e(r["date"])}</time>'
+        label = f'{e(r["title"])}</a>, {e(r["publisher"])}, {when}' if "title" in r else f'{e(r["publisher"])}, {when}</a>'
+        return f'<a href="{e(r["url"])}" rel="noopener noreferrer">{label}'
 
     def case_link(self, case, source):
         path = "CHANGELOG.md" if source == "corrections-log" else f"cases/{case}/index.md"
@@ -175,7 +175,7 @@ class Site:
         cases = e(self.config["cases_name"])
         home = e(self.config["cases_url"].split("/blob/")[0])
         body = f"""<div class="intro"><h1>About</h1>
-<p>Ways attackers use GitHub to reach people, with the behaviour we saw and a link to where we saw it. The evidence, screenshots and corrections are in the <a href="{home}" rel="noopener noreferrer">{cases} cases</a>.</p></div>
+<p>Ways attackers use GitHub to reach people, each with the cases it was seen in. The evidence, screenshots and corrections are in the <a href="{home}" rel="noopener noreferrer">{cases} cases</a>.</p></div>
 <div class="prose">
 <section id="report"><h2>How to report a lure</h2>
 <ol><li>Do not run anything from the page or open its downloads.</li>

@@ -28,7 +28,7 @@ cases:
   github-lure-page-hops: Fake free software that sends you to a download page
   fake-desktop-app-share-links: Fake desktop apps behind a share link
   github-game-lure-hidden-screenconnect: Fake game page that installs a hidden remote-control program
-  encrypted-powershell-kit: One PowerShell kit behind two lure campaigns
+  encrypted-powershell-kit: A PowerShell kit that starts a program waiting for orders
   mcp-aevo-server-unclaimed-name: Unclaimed package name, helper for a trading platform
   weex-mcp-unclaimed-name: Unclaimed package name, helper for a second trading platform
   fake-mcp-servers-clipboard-wallet-swap: Fake crypto helpers for AI tools that swap copied wallet addresses
@@ -45,10 +45,12 @@ allowed_link_hosts:
   - news.ycombinator.com
   - opensourcemalware.com
   - osv.dev
+  - polbots.com
   - research.checkpoint.com
   - safedep.io
   - socket.dev
   - blog.lastpass.com
+  - blog.technopathy.club
   - www.aikido.dev
   - www.bleepingcomputer.com
   - www.jamf.com
