@@ -14,7 +14,7 @@ Write one entry per technique, not one per campaign. Reports by others go under 
 1. Copy the file in `techniques/` that is closest to yours. Name the new file after its `id`.
 2. Fill in every field. `schema.json` lists the fields, the allowed values and what each value means.
 3. Run `python3 check.py --cases PATH`, where PATH is a local copy of the case repository.
-4. Run `python3 -m unittest discover tests` if you changed any code.
+4. Run `python3 -m unittest discover tests` if you changed any code. Some of the tests need the packages in `requirements-test.txt`.
 5. Commit the entry. GitHub checks it again, builds the website and publishes it.
 
 ## Rules the check enforces

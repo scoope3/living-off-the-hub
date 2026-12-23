@@ -84,7 +84,11 @@ class Faults(unittest.TestCase):
 
     def test_workflow_file_is_valid(self):
         jobs = library.read_yaml(ROOT / ".github/workflows/website.yml")["jobs"]
-        self.assertEqual(set(jobs), {"build", "publish"})
+        self.assertEqual(set(jobs), {"build", "libraries", "publish"})
+        # The job with the test libraries never holds back the hourly build: nothing waits for it, and that run leaves it out.
+        self.assertEqual(jobs["publish"]["needs"], "build")
+        self.assertEqual(jobs["libraries"]["if"], "github.event_name == 'push' || github.event_name == 'pull_request'")
+        self.assertFalse([s for s in jobs["build"]["steps"] if "requirements-test.txt" in s.get("run", "")])
         self.assertTrue(all("run" in s or "uses" in s for job in jobs.values() for s in job["steps"]))
 
     def test_text_from_entries_is_escaped(self):
