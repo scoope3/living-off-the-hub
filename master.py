@@ -81,7 +81,7 @@ class Master:
         for row in (r for r in source.rows if r["type"] == "email"):
             links = row["linked_to"].split(BAR)
             listed = {x for x in links if ("url", x) in self.found and group("url", x) == "repositories"}
-            kinds = set(row["evidence_types"].split(";"))
+            kinds = feed.evidence(row)
             if BASIS.keys() <= kinds:  # the row does not say which of them stands for which repository: only the weaker one is sure
                 kinds.discard("lure_commit_author")
             for link in listed:

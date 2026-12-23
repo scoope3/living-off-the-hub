@@ -86,9 +86,15 @@ class Faults(unittest.TestCase):
         jobs = library.read_yaml(ROOT / ".github/workflows/website.yml")["jobs"]
         # The test libraries stay out of the workflow that publishes: they cannot hold it back or reach its files.
         self.assertEqual(set(jobs), {"build", "publish"})
+        self.assertEqual(jobs["publish"]["needs"], "build")
         self.assertNotIn("requirements-test.txt", (ROOT / ".github/workflows/website.yml").read_text())
         other = library.read_yaml(ROOT / ".github/workflows/libraries.yml")
         self.assertEqual(other["permissions"], {"contents": "read"})
+        self.assertTrue(other["concurrency"]["group"].startswith("libraries-"))
+        self.assertNotIn("pull_request_target", (ROOT / ".github/workflows/libraries.yml").read_text())
+        steps = other["jobs"]["libraries"]["steps"]
+        self.assertEqual({s["uses"].split("@")[0] for s in steps if "uses" in s}, {"actions/checkout", "actions/setup-python"})
+        self.assertTrue([s for s in steps if "unittest" in s.get("run", "")])
         self.assertTrue([s for s in other["jobs"]["libraries"]["steps"] if "-r requirements-test.txt" in s.get("run", "")])
         self.assertFalse([job for job in other["jobs"].values() if "permissions" in job])
         self.assertTrue(all("run" in s or "uses" in s for job in jobs.values() for s in job["steps"]))

@@ -254,6 +254,14 @@ class FeedTest(unittest.TestCase):
         for change in ({"value": "nothash"}, {"value": feed.EMPTY_FILE}, {"evidence_types": "same_page_host"}):
             self.assertFalse(feed.marked({**row, **change}), change)
 
+    def test_the_log_takes_no_text_from_the_data(self):
+        for text in ("##[error]x", "::error::x", "someone@example.org", "'x'"):
+            self.assertEqual(feed.plain(text), "(not a plain word)")
+        self.write([*ROWS, ("##[error]x", "odd-value", "", True, [])])
+        with contextlib.redirect_stdout(io.StringIO()) as out:
+            self.files()
+        self.assertEqual(out.getvalue(), "unknown indicator type (not a plain word) on 1 rows: left out of every file\n")
+
     def test_a_host_twice_in_a_case_has_one_answer(self):
         rows = self.repo / "cases/one/indicators.csv"
         rows.write_text(rows.read_text() + "domain,bad.example,decoded_server,operator,role,words,,2026-01-01,,readme,\n")
@@ -340,6 +348,7 @@ class FeedTest(unittest.TestCase):
                                         ("lure_commit_author", "https://github.com/a", ""),
                                         ("lure_commit_author", link, "commit author, linked by GitHub to the account"),
                                         ("lure_repo_owner", link, "address on the account's commits, linked by GitHub"),
+                                        ("lure_commit_author; lure_repo_owner", link, "address on the account's commits, linked by GitHub"),
                                         ("lure_commit_author;lure_repo_owner", link, "address on the account's commits, linked by GitHub")):
             with self.subTest((evidence, linked)):
                 self.link(evidence, linked)

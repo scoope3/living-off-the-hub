@@ -189,6 +189,8 @@ class Feed:
             print(f"unknown evidence type {name} on {count} rows: it marks nothing for detection")
         if bare := sum(not evidence(r) for r in judged):
             print(f"no evidence type on {bare} rows: they are not for detection")
+        if odd := sum(r["type"] == "sha256" and "file_hash" in evidence(r) and not marked(r) for r in self.rows):
+            print(f"{odd} file hashes do not have the expected form: they are not for detection")
         self.stix_objects, self.misp_attributes = {}, {}
         for path in sorted((cases / "feed").glob("*.stix2.json")):
             for item in json.loads(path.read_text(encoding="utf-8"))["objects"]:
