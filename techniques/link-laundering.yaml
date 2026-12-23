@@ -1,8 +1,8 @@
 id: link-laundering
 name: Link Laundering
 aliases: []
-summary: A link in a README or in release notes passes through one or more well-known services before
-  it ends in a large ZIP file with an installer.
+summary: A link in a README or in release notes passes through ordinary sharing, publishing or redirect
+  services and ends in a large ZIP file with an installer.
 stage:
 - hand-over
 github_feature:
@@ -25,15 +25,15 @@ route:
   where: elsewhere
 - step: Installer with a stealer
   where: device
-what_the_visitor_sees: A repository under the name of a known program, with a download link and no command.
-  The visitor passes a short link, and often a simple page with a download offer, and then receives a
-  large ZIP file.
+what_the_visitor_sees: A repository that seems to offer the desktop version of a paid program, usually
+  under a known name, with a link and no command. The visitor passes through a short link, and on some
+  routes a simple page with a download offer, before a large ZIP file arrives.
 how_it_works:
 - The attacker publishes a repository that seems to offer the desktop version of a paid program.
-- The README or the release notes hold a link to a sharing service, not to the file.
+- The README or the release notes hold a link that leads off GitHub, such as a share link.
 - The link leads on through a redirect host, a public publishing page, a cloud worker address or a GitHub
   Pages site.
-- The last step gives a ZIP file. On two of the routes the file sits on GitLab.
+- The routes that were followed to a file end in a ZIP file. On two of the routes the file sits on GitLab.
 - The visitor unpacks the ZIP file and starts the installer in it. Each of the four installers that were
   read carries an information stealer.
 variants:
@@ -45,13 +45,12 @@ variants:
 seen_in:
 - case: fake-desktop-app-share-links
   source: case-page
-  dates: Earliest file retrieved 2026-11-28, on the route listed as context only. Latest link followed
-    2026-12-16.
-  shows: Links took five routes. The case lists 31 repositories. Three of them were added on resemblance
-    only. Four installers were read and each carries its own build of an information stealer.
+  dates: Pages captured 2026-12-07.
+  shows: Links took five routes. The case lists more than 30 repositories. Four installers from three
+    of the routes were read, and each carries its own build of an information stealer.
 - case: github-lure-page-hops
   source: case-page
-  dates: Pages loaded 2026-11-29. Page counter read 2026-12-07.
+  dates: Pages captured 2026-11-29. Page counter read 2026-12-07.
   shows: Two repositories use a share link that leads to a telegra[.]ph page and a ZIP file of about 100
     MB on GitLab. The same page leads to a page for macOS whose command downloads a script that fetches
     a data stealer.
@@ -66,24 +65,34 @@ detection:
   package_registry: []
   network:
   - look_for: A visit to a share link, then a publishing page or a cloud worker address, then a large
-      ZIP file.
-    status: suggested
+      ZIP file. The files change often, so the hash of one ZIP file is a poor sign.
+    status: seen in cases
+    basis:
+    - fake-desktop-app-share-links
   endpoint:
   - look_for: Node.js unpacked by an MSI installer on a computer where nobody installed it.
-    status: suggested
+    status: seen in cases
+    basis:
+    - fake-desktop-app-share-links
   - look_for: New Microsoft Defender exclusions that cover files from a downloaded installer.
-    status: suggested
+    status: seen in cases
+    basis:
+    - fake-desktop-app-share-links
+  - look_for: A program other than a browser that reads a telegra[.]ph page or a smart contract on Polygon.
+      The stealer can look up its server there.
+    status: seen in cases
+    basis:
+    - fake-desktop-app-share-links
 honest_lookalikes:
-- Share links, publishing pages, cloud workers and GitLab are all in normal use. Do not block the services
+- Share links, publishing pages, cloud workers and GitLab all have honest uses. Do not block the services
   as a whole.
-- Small honest projects sometimes host large files elsewhere. A paid program offered this way is the stronger
+- A small honest project may keep large files elsewhere. A paid program offered this way is the stronger
   sign.
-- The hash of one ZIP file is a poor sign, because the files behind these links change often.
 for_visitors:
   how_to_tell:
   - The page offers a paid desktop program and has no command, only a link that leads off GitHub.
-  - The project claims to be a desktop program but the file is not on GitHub or on the maker's site.
-  - You pass through two or more unrelated sites before the download.
+  - You pass through one or more unrelated services before the download.
+  - The file comes from a host that does not belong to the maker of the program.
   - On one route the installer ends with a false error message. An error does not mean that nothing was
     installed.
   what_to_do:
@@ -111,13 +120,8 @@ earliest_public_report:
   url: https://news.ycombinator.com/item?id=48548530
   match: part
   note: A repository led to a telegra[.]ph page and then to a ZIP file on an outside site. The poster
-    had not confirmed that it was malware. We found no earlier report of the full chain.
-references:
-- title: Widespread GitHub Campaign Uses Fake VS Code Security Alerts to Deliver Malware
-  publisher: Socket
-  date: '2026-03-25'
-  url: https://socket.dev/blog/widespread-github-campaign-uses-fake-vs-code-security-alerts-to-deliver-malware
-  about: share[.]google links used from GitHub Discussions, not from a README.
+    had not confirmed that it was malware.
+references: []
 related:
 - pages-detour
 - star-stuffing
@@ -127,6 +131,6 @@ limits:
 - What the stealer looks for is known mainly from its text and code. It was not watched taking anything.
 - How many people downloaded or ran an installer is not known.
 - Shared stealer infrastructure does not show that the same people run the repositories.
-status: draft
+status: published
 created: '2026-12-22'
 updated: '2026-12-23'

@@ -32,7 +32,7 @@ how_it_works:
 - A project publishes instructions that name a package before that package exists in the store.
 - Until then, following the instructions should only give an error.
 - Someone else publishes a package under the free name.
-- Readers who follow the same instructions now get the stranger's package. Settings copied earlier can
+- While that package is up, readers who follow the same instructions get it. Settings copied earlier can
   also fetch it the next time the AI tool starts.
 - The package collects keys and other secrets and sends them out. In both cases this was read in the code.
 variants:
@@ -60,8 +60,8 @@ detection:
     status: suggested
   account: []
   package_registry:
-  - look_for: The upload date of a package, compared with the age of the instructions that name it. An upload
-      long after the instructions is a warning sign.
+  - look_for: The upload date of a package, compared with the age of the instructions that name it. An
+      upload long after the instructions is a warning sign.
     status: seen in cases
     basis:
     - mcp-aevo-server-unclaimed-name
@@ -70,15 +70,21 @@ detection:
     status: suggested
   network:
   - look_for: A helper for one service that connects to an unrelated service or to a bare address.
-    status: suggested
+    status: seen in cases
+    basis:
+    - mcp-aevo-server-unclaimed-name
+    - weex-mcp-unclaimed-name
   endpoint:
   - look_for: The package name in the settings files of AI tools and in the store of downloaded programs.
-    status: suggested
+    status: seen in cases
+    basis:
+    - mcp-aevo-server-unclaimed-name
+    - weex-mcp-unclaimed-name
 honest_lookalikes:
 - A project may publish its own package late. A young package under an old name is not malicious for that
   reason alone.
-- The project whose instructions are used is not the attacker. In these cases nothing showed that it did
-  anything wrong.
+- The project whose instructions are used is not the attacker. In neither case is a link between the project
+  and the malware known.
 for_visitors:
   how_to_tell:
   - Open the page of the package in the store before you install it. Check who published it and since
@@ -94,11 +100,11 @@ report_to:
 - The package store, through its own way of reporting malware.
 - The maintainer of the project whose instructions name the package, so that the line can be fixed.
 attack:
-- id: T1195
-  name: Supply Chain Compromise
+- id: T1195.001
+  name: 'Supply Chain Compromise: Compromise Software Dependencies and Development Tools'
   check: checked
-- id: T1036
-  name: Masquerading
+- id: T1204.005
+  name: 'User Execution: Malicious Library'
   check: checked
 earliest_public_report:
   status: found
@@ -107,9 +113,8 @@ earliest_public_report:
   date: '2024-03-28'
   url: https://www.lasso.security/blog/ai-package-hallucinations
   match: part
-  note: A researcher registered a package name that AI tools had made up, with a harmless package. The README
-    of a company project told readers to install it. The parts we read do not
-    say whether the README or the package came earlier. No malware was involved.
+  note: A researcher registered a package name that AI tools had made up, with an empty package. The README
+    of a company's research project told readers to install it. No malware was involved.
 references:
 - publisher: Aikido
   date: '2026-02-04'
@@ -134,12 +139,11 @@ references:
 related: []
 limits:
 - Only one version of each package was read.
-- How many people installed either package is not stated.
+- How many people installed either package is not known.
 - For the package of 2026-11-16, an older project of the same name that was deleted before is not ruled
   out.
 - Both cases concern helpers for crypto trading. Other fields were not shown.
-- This differs from the other entries, because the repository is honest and is not a lure.
 - The case does not say on which site the instructions of the 2026-03-20 file are hosted.
-status: draft
+status: published
 created: '2026-12-22'
 updated: '2026-12-23'

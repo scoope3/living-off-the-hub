@@ -1,8 +1,8 @@
 id: pages-detour
 name: Pages Detour
 aliases: []
-summary: A repository leads to a GitHub Pages site on the same account, and that site opens an outside
-  page with a download or a command to copy.
+summary: A repository comes with a website on GitHub Pages, and that website sends the visitor on to an
+  outside host for a download or for a PowerShell command to paste.
 stage:
 - hand-over
 github_feature:
@@ -16,79 +16,96 @@ evidence_level: seen
 route:
 - step: Lure repository
   where: github
-- step: github[.]io page of the same account
+- step: Its website on github[.]io
   where: github
-- step: Outside page with a download or a command
+- step: Page on an outside host
   where: elsewhere
 - step: What it delivers was not seen
   where: unknown
-what_the_visitor_sees: A repository that appears to offer paid software or a game trainer. It has a web page on a github[.]io address.
-  That page offers a download from another host, or shows a screen
-  that asks the visitor to copy a PowerShell command.
+what_the_visitor_sees: A repository that seems to offer paid software or a game trainer, with a website
+  on a github[.]io address. On some of these websites the download comes from another host. On others
+  a screen fills the page and asks the visitor to copy a PowerShell command. The page on the outside host
+  has a title that starts with "Verify to unlock".
 how_it_works:
 - The attacker publishes a repository that seems to offer a program.
-- The repository has a GitHub Pages site on the same account.
-- The site sets an outside host as its download address, or opens a page on an outside host.
-- The visitor leaves GitHub one or two steps after the repository. A check that looks only for commands
-  in the README would probably miss it.
+- The same account publishes a website for it on GitHub Pages.
+- The website holds the address of an outside host. It uses that host for the download, or opens a page
+  there.
+- The outside page can ask for a human check before it shows more.
+- The README needs no command. A check that looks only for commands in the README would probably miss
+  the lure.
 variants:
-- The site holds the outside address behind a download link, or redirects to it.
-- The site carries an encoded screen that asks the visitor to copy a PowerShell command. The
-  outside host puts a human check or an anti-bot check in front of its page.
-- A GitHub Pages site reached through a share link, where one template draws download pages for several
-  well-known programs.
+- The website sets an outside host as its download address.
+- The website shows a full-screen request to copy a PowerShell command and opens a page on an outside
+  host. The text of that screen is encoded in the files of the website.
+- Share links lead to one GitHub Pages site, where one template draws download pages for several well-known
+  programs.
 seen_in:
 - case: github-lure-page-hops
   source: case-page
-  dates: Counted 2026-12-23.
-  shows: The Pages sites of 3,101 repositories open a page on verify-unlock[.]cc (1,090), bot-protect[.]cc
-    (542) or verify-node[.]cc (1,469). All three names were registered in December 2026.
-    Two of them, verify-unlock[.]cc and verify-node[.]cc, shared a server and the same human check. bot-protect[.]cc
-    used a different server and template.
+  dates: By 2026-12-23.
+  shows: The websites of 3,101 repositories open a page on verify-node[.]cc (1,469), verify-unlock[.]cc
+    (1,090) or bot-protect[.]cc (542). All three names were registered in December 2026. verify-unlock[.]cc
+    and verify-node[.]cc answered from the same server with the same human check. bot-protect[.]cc used
+    a different server and template, behind an anti-bot check.
 - case: github-lure-page-hops
   source: case-page
   dates: 2026-11-26 to 2026-11-29.
-  shows: Twelve repositories each link to a Pages site on their own account. These sites set activation-gateway[.]com
-    or activation-gateway[.]cc as the download address. Two sites of this kind had earlier pointed to activation-suite[.]xyz
-    and unlock-tool[.]cc, up to three days before.
+  shows: Twelve repositories link to a website on their own account that uses activation-gateway[.]com
+    or activation-gateway[.]cc for the download. On 2026-11-26 two such websites still used activation-suite[.]xyz
+    and unlock-tool[.]cc.
 - case: windows-defender-cc-lure-repos
   source: case-page
-  dates: Case published 2026-11-20.
+  dates: November 2026.
   shows: A few repositories of this case carry no command and point to the owner's GitHub Pages site.
     For some of them, where that site leads is not known.
 - case: fake-desktop-app-share-links
   source: case-page
   dates: '2026-12-07'
-  shows: Five share links led to one GitHub Pages site with fake download pages. The site
-    names a download address that this case also saw on another route.
+  shows: Five share links led to one GitHub Pages site with fake download pages. Its settings name a download
+    address that other links of this case also use.
 detection:
   repository: []
   account: []
   package_registry: []
   network:
-  - look_for: A visit to a github[.]io page followed at once by a recently registered host.
-    status: suggested
+  - look_for: Connections to the outside hosts named on this page, also in older logs. Block these hosts.
+    status: seen in cases
+    basis:
+    - github-lure-page-hops
+  - look_for: A visit to a github[.]io page, followed at once by a host that was registered only days
+      or weeks before.
+    status: seen in cases
+    basis:
+    - github-lure-page-hops
   endpoint:
-  - look_for: A downloaded archive or installer whose recorded source is a host reached from a github[.]io
-      page.
+  - look_for: PowerShell started from the Windows Run box or a terminal, soon after a browser visited
+      a github[.]io page.
+    status: suggested
+  - look_for: One line in the PowerShell script-block logs that downloads a script and runs it at once.
+      The command behind these pages was not seen, but the README lures of other cases work this way.
+      Windows keeps these logs only where they are switched on.
+    status: suggested
+  - look_for: A downloaded archive or installer whose recorded source is an unknown host, soon after a
+      visit to a github[.]io page.
     status: suggested
 honest_lookalikes:
-- Many honest projects use GitHub Pages for their website and link to it from the README.
-- An honest site may also link to an outside download host. Compare that host with the one the maker of
-  the program uses.
+- GitHub Pages is made for project websites, so a github[.]io link in a README is normal.
+- An honest website may also link to a download on another host. Compare that host with the one the maker
+  of the program uses.
 for_visitors:
   how_to_tell:
-  - The repository sends you to a github[.]io page, and that page sends you to another site.
-  - The page asks you to copy a command and run it on your computer.
-  - The download host is neither GitHub nor the maker of the program.
+  - The repository offers paid software for free, or a game trainer, and sends you to a github[.]io page.
+  - That page sends you on to another host, which belongs neither to GitHub nor to the maker of the program.
+  - A page asks you to copy a command and run it on your computer, for example to unlock a download.
   what_to_do:
   - Leave the page and get the program from its maker.
   - If you downloaded a file, delete it without opening it.
-  - If you ran something, treat the computer as compromised and change your passwords from a different
-    device.
+  - If you ran a command or a file, take the computer off the network and treat it as compromised. Change
+    your passwords from a different device and sign out all other sessions.
 report_to:
-- GitHub, for both the repository and the Pages site.
-- The registrar or hosting provider of the outside download host.
+- GitHub, for both the repository and its website.
+- The registrar or hosting provider of the outside host.
 attack:
 - id: T1204.001
   name: 'User Execution: Malicious Link'
@@ -100,16 +117,15 @@ attack:
   name: 'Stage Capabilities: Link Target'
   check: checked
 earliest_public_report:
-  status: found
-  title: Large-Scale Attack Targeting Macs via GitHub Pages Impersonating Companies to Attempt to Deliver
+  status: not checked yet
+references:
+- title: Large-Scale Attack Targeting Macs via GitHub Pages Impersonating Companies to Attempt to Deliver
     Stealer Malware
   publisher: LastPass
   date: '2025-09-18'
   url: https://blog.lastpass.com/posts/attack-targeting-macs-via-github-pages
-  match: part
-  note: A GitHub page led to a github[.]io page and then to an outside site with a command for the Mac
+  about: A GitHub page led to a github[.]io page and then to an outside site with a command for the Mac
     terminal. The github[.]io page was on a different account than the GitHub page.
-references:
 - title: 'Malicious GitHub Campaign: Fake “Arctic Wolf” and 290+ Brand-Impersonation Repositories Deliver
     BoryptGrab-Lineage Infostealer'
   publisher: Arctic Wolf
@@ -117,19 +133,17 @@ references:
   url: https://arcticwolf.com/resources/blog/fake-github-repositories-deliver-boryptgrab-lineage-infostealer/
   about: README links led through about 78 active github[.]io redirectors to fake download pages on outside
     hosts.
-- title: Fake GitHub Game Cheats Use ClickFix to Drop an Infostealer
-  publisher: SafeDep
-  date: '2026-12-09'
-  url: https://safedep.io/blog/github-clickfix-cheat-campaign
-  about: A link in the About panel of a repository. It led to hacked sites and not to github[.]io.
 related:
 - link-laundering
 - hot-swap
 limits:
-- The command behind the three December hosts.
-- What the two activation-gateway hosts deliver.
+- What the command behind the three December hosts does. It was never seen, and neither was a file from
+  them.
+- What the two activation-gateway hosts and the site behind the share links deliver.
+- Whether all 3,101 websites were online.
+- Whether the accounts were made for this or taken from other people.
 - Whether one operator runs all of these repositories.
 - How many people followed the links.
-status: draft
+status: published
 created: '2026-12-22'
 updated: '2026-12-23'

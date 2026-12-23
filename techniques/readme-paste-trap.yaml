@@ -1,16 +1,14 @@
 id: readme-paste-trap
 name: README Paste Trap
-aliases:
-- Paste-and-run README
-- ClickFix style README
+aliases: []
 summary: A GitHub page promises a free program or game and tells the visitor to paste one line into a
   terminal, and that line downloads and runs a script from another host.
 stage:
 - run
 github_feature:
 - readme
-feature_abused: The README, which GitHub shows as the front page of a repository. Anyone can write anything
-  in it.
+feature_abused: The README, which GitHub shows on the front page of a repository. The owner can write
+  anything in it.
 target:
 - software-seekers
 repository_role: lure
@@ -24,16 +22,15 @@ route:
   where: elsewhere
 - step: Program or installer starts
   where: device
-what_the_visitor_sees: A page that looks like a download page for a paid program or a game. It has a short
-  install box with one line to copy into PowerShell. Some pages also ask the visitor to open the terminal
-  as administrator, or to pause antivirus protection if the setup fails. One repository shown in the cracked-software
-  case has a single file and holds none of the promised software.
+what_the_visitor_sees: A page that seems to offer a paid program or a game, with one line to copy into
+  PowerShell. Some pages also ask the visitor to open the terminal as administrator, or to pause antivirus
+  protection and run the setup again. One repository shown in the cracked-software case has a single file
+  and holds none of the promised software.
 how_it_works:
-- The attacker publishes a repository named after something people search for, with a README written as
-  an install guide.
+- The attacker publishes a repository that seems to offer a paid program or a game.
 - The README gives one line to paste into a terminal.
-- The line fetches a script from a host the attacker chose and runs it at once. The visitor does not get
-  to read the script.
+- The line fetches a script from another host and runs it at once. The visitor does not get to read the
+  script.
 - The script fetches the next part. In the chains that were followed, that was an archive with a program
   inside, or an installer.
 - The program or installer starts. In the game case no game was found behind the command.
@@ -46,38 +43,57 @@ variants:
 seen_in:
 - case: windows-defender-cc-lure-repos
   source: case-page
-  dates: Earliest listed host date 2026-10-01 (commit or push). Sample pages loaded 2026-11-30.
-  shows: More than 400 lure repositories are listed in the indicator file. The READMEs read
-    for one host ask for an administrator terminal. Three download chains were run in a public
-    sandbox. The program from one chain was read as an information stealer.
+  dates: From 2026-10-01 at the latest. Sample pages captured 2026-11-30.
+  shows: More than 400 lure repositories are listed in the indicator file. Some ask for an administrator
+    terminal. Three download chains were run in a public sandbox. The programs from two of them were read
+    and judged to be builds of one information stealer.
 - case: github-game-lure-hidden-screenconnect
   source: case-page
-  dates: Repository created 2026-12-05. Page read again 2026-12-11.
+  dates: Repository created 2026-12-05. Page found 2026-12-11.
   shows: One repository offered a game. The scripts behind its command are written to install a remote-control
     client without showing it. A second page that pointed at the same host was already gone.
 - case: encrypted-powershell-kit
   source: case-page
-  dates: Public scans 2026-08-08 to 2026-12-20. Sandbox runs 2026-12-21.
-  shows: What can sit behind such a line. A script kit checks the country of the machine, sends screenshots
-    and starts a program. This case lists hosts and files, not repositories.
+  dates: Public scans 2026-08-08 to 2026-12-20. Scripts received 2026-12-11 and 2026-12-21.
+  shows: What can sit behind such a line. The kit checks which country the machine is in, sends a description
+    of it and screenshots to its server, and starts a program that waits for orders. This case lists hosts
+    and files, not repositories.
 detection:
   repository: []
   account: []
   package_registry: []
   network:
-  - look_for: A script fetched by PowerShell from a recently registered domain, followed closely by an
+  - look_for: PowerShell that fetches a script from a recently registered host, followed closely by an
       archive and an unpacking tool.
-    status: suggested
+    status: seen in cases
+    basis:
+    - windows-defender-cc-lure-repos
+  - look_for: PowerShell that asks a public lookup service which country the computer is in.
+    status: seen in cases
+    basis:
+    - encrypted-powershell-kit
   endpoint:
-  - look_for: PowerShell script-block logs that show a downloaded script run in the same line. These logs
-      exist only where they are switched on.
-    status: suggested
-  - look_for: A program started from a folder that was unpacked moments before.
-    status: suggested
+  - look_for: One line in the PowerShell script-block logs (event 4104) that downloads a script and runs
+      it at once. Windows keeps these logs only where they are switched on.
+    status: seen in cases
+    basis:
+    - github-game-lure-hidden-screenconnect
+    - encrypted-powershell-kit
+  - look_for: An unpacking tool started with a password, and then a program from the folder it has just
+      filled.
+    status: seen in cases
+    basis:
+    - windows-defender-cc-lure-repos
+    - encrypted-powershell-kit
+  - look_for: A new remote-control service that your own support did not install. In the game case the
+      client is hidden from the list of installed programs.
+    status: seen in cases
+    basis:
+    - github-game-lure-hidden-screenconnect
 honest_lookalikes:
-- Many honest projects offer a one-line installer. The line alone proves nothing. Look at who runs the
-  host it fetches from, and whether the project offers something that is normally paid for.
-- Research repositories may quote a lure command in order to warn about it.
+- Honest projects can offer a one-line installer too, so the line alone proves nothing. Look at who runs
+  the host it fetches from, and whether the project offers something that is normally paid for.
+- A research repository may quote a lure command in order to warn about it.
 for_visitors:
   how_to_tell:
   - The page offers paid software or a game for free and wants you to paste a command.
@@ -87,6 +103,7 @@ for_visitors:
   - Do not paste the line. Get the program from its maker.
   - If you ran it, take the computer off the network. Change your passwords from a different device that
     you trust, and sign out all other sessions.
+  - Move money from any wallet on that computer to a new wallet made on a clean device.
   - Reinstalling the system is safer than removing one program.
 report_to:
 - GitHub, through its own form for reporting a repository or an account.
@@ -109,13 +126,7 @@ earliest_public_report:
   url: https://www.jamf.com/blog/ghostclaw-ghostloader-malware-github-repositories-ai-workflows/
   match: full
   note: The README itself carries the shell command. Older cases probably exist.
-references:
-- title: Large-Scale Attack Targeting Macs via GitHub Pages Impersonating Companies to Attempt to Deliver
-    Stealer Malware
-  publisher: LastPass
-  date: '2025-09-18'
-  url: https://blog.lastpass.com/posts/attack-targeting-macs-via-github-pages
-  about: The same idea, with the command on a page outside GitHub and not in the README.
+references: []
 related:
 - sleeper-accounts
 - star-stuffing
@@ -127,6 +138,6 @@ limits:
   the short one was run, in a sandbox.
 - How many people ran a command is not known.
 - The cases do not say who runs the repositories.
-status: draft
+status: published
 created: '2026-12-22'
 updated: '2026-12-23'

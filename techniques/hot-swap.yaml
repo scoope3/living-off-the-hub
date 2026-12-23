@@ -1,8 +1,8 @@
 id: hot-swap
 name: Hot Swap
 aliases: []
-summary: The repository stays where it is while the host or file behind it is replaced. A list that holds
-  only the old address then no longer covers it.
+summary: The repository stays where it is while the host or file behind it is replaced. A blocklist that
+  holds only the old address would then miss the new one.
 stage:
 - hide
 github_feature:
@@ -22,34 +22,33 @@ route:
   where: github
 - step: Visitors go to a different host
   where: elsewhere
-what_the_visitor_sees: Nothing unusual. The page looks as it did before, with a different host in the
-  command or behind the link.
+what_the_visitor_sees: The same repository under the same address, with a different host in the command
+  or behind the link. The front page does not show which host was named before.
 how_it_works:
 - A lure repository is online and names a host, or links to a page that names one.
 - The attacker edits the README or the linked page so that it names a different host.
-- The repository address, its age and its stars stay the same.
+- Such an edit does not change the address, the age or the stars of the repository.
 - In other cases the link itself stays the same and the host behind it hands out a different file.
 variants:
 - The host in the README command is replaced by a commit. Several repositories change on the same day.
-- The download address in the GitHub Pages site is replaced and the README stays as it was.
-- The link stays the same and leads to a different ZIP file some hours later. This change happens on an
-  outside host and is listed as context.
+- The download address in the GitHub Pages site is replaced.
+- The link stays the same and later leads to a different ZIP file. This change happens on an outside host.
 seen_in:
 - case: windows-defender-cc-lure-repos
   source: case-page
   dates: '2026-11-11'
-  shows: Five READMEs each named one host and were switched to another on 2026-11-11. That the same
-    happened in more repositories is inferred.
+  shows: At least five READMEs named one host and were switched to another on 2026-11-11. The same probably
+    happened in more repositories.
 - case: github-lure-page-hops
   source: case-page
   dates: 2026-11-26 to 2026-11-29
-  shows: Pages of lure repositories pointed at two download hosts on 2026-11-26. Two of those pages pointed
-    at two other hosts by 2026-11-29.
+  shows: On 2026-11-26 the pages of two lure repositories used activation-suite[.]xyz and unlock-tool[.]cc
+    for the download. By 2026-11-29 one of them pointed at activation-gateway[.]com and the other at activation-gateway[.]cc.
 - case: fake-desktop-app-share-links
   source: case-page
-  dates: '2026-12-07'
-  shows: One host gave one ZIP file and a different one with a newer build.
-    On another route the same link gave two different ZIP files.
+  dates: From 2026-12-07.
+  shows: One redirect host led to one ZIP file and later to a different one with a newer build. On another
+    route the same link gave two different ZIP files.
 detection:
   repository: []
   account: []
@@ -59,13 +58,15 @@ detection:
     status: suggested
   endpoint:
   - look_for: What the downloaded program does, not the hash of one file. The files change often.
-    status: suggested
+    status: seen in cases
+    basis:
+    - fake-desktop-app-share-links
 honest_lookalikes:
-- Honest projects also change their download host. The history then usually shows other work as well.
-- A tool that updates many repositories at once also leaves commits on the same day.
+- An honest project can also change its download host. Look for other work in its history.
+- A tool that updates many repositories at once can also leave commits on the same day.
 for_visitors:
   how_to_tell:
-  - You cannot see this from the front page. A link that was judged safe or was blocked last week may
+  - The front page does not show which host was named before. A link that was judged safe last week may
     lead elsewhere today.
   - Look at the commit history. A README whose only real change is the host in the command is a warning
     sign.
@@ -73,7 +74,7 @@ for_visitors:
   - Do not use the command or link.
   - If you report the repository, give the date on which you saw it and the host it named then.
 report_to:
-- GitHub, for the repository. A report about the host alone leaves the page online.
+- GitHub, for the repository. A report about the host alone can leave the page online.
 - The registrar or hosting provider of the new host.
 attack:
 - id: T1608.005
@@ -87,23 +88,23 @@ earliest_public_report:
   url: https://research.checkpoint.com/2024/stargazers-ghost-network/
   match: part
   note: When the account that held the malware was banned, the operator put a new link in the lure repository,
-    which stayed online. One repository had six link changes by commit. The
-    listed links lead to releases of other GitHub accounts, and not to a new host.
+    which stayed online. One repository had six link changes by commit. The listed links lead to releases
+    of other GitHub accounts, and not to a new host.
 references:
 - title: FakeGit malware campaign returns with 17,610 malicious GitHub repos
   publisher: BleepingComputer
   date: '2026-10-08'
   url: https://www.bleepingcomputer.com/news/security/fakegit-malware-campaign-returns-with-17-610-malicious-github-repos/
-  about: Existing repositories were aimed at a new ZIP file. In 97 percent of the sampled commits only the
-    README was changed.
+  about: Existing repositories were aimed at a new ZIP file. In 97 percent of the sampled commits only
+    the README was changed.
 related:
 - readme-paste-trap
 - pages-detour
 - link-laundering
 limits:
 - Why the hosts were changed is not known. The cases do not show that it was done to avoid a block.
-- The switch was confirmed in five repositories only.
+- How many repositories were switched is not known. For the README command, at least five were.
 - Commit dates are set by whoever makes the commit.
-status: draft
+status: published
 created: '2026-12-22'
 updated: '2026-12-23'

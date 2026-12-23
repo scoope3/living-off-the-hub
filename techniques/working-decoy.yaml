@@ -1,16 +1,17 @@
 id: working-decoy
 name: Working Decoy
 aliases: []
-summary: A tool on GitHub does what its README promises, and its code fetches a second program in the background.
+summary: A tool on GitHub does what its README promises, and its code fetches a second program in the
+  background.
 stage:
 - run
 - hide
 github_feature:
 - readme
-feature_abused: The trust people place in source code they can read and in a tool that gives the right answers.
+feature_abused: The trust people place in source code they can read and in a tool that gives the right
+  answers.
 target:
 - software-seekers
-
 - ai-tools
 repository_role: lure
 evidence_level: followed
@@ -28,9 +29,11 @@ what_the_visitor_sees: A small crypto tool, such as a trading bot or a helper th
 how_it_works:
 - The attacker publishes a tool that seems to work. The README has normal setup steps and no PowerShell
   download command.
-- A loader sits among the ordinary source files, such as the start-up file of a folder with a harmless name.
+- A loader sits among the ordinary source files, such as the start-up file of a folder with a harmless
+  name.
 - Starting the tool also starts the loader. It runs in the background while the tool does its job.
-- The loader fetches an encrypted or masked program from the attacker's server, unpacks it and starts it.
+- The loader fetches an encrypted or masked program from the attacker's server, unpacks it and starts
+  it.
 - The loader can run as a separate process, which will probably keep running after the tool is closed.
 variants:
 - The helper installs a Windows program that replaces a copied wallet address with one of the attacker's.
@@ -43,15 +46,15 @@ seen_in:
   dates: Repository published 2026-12-18.
   shows: A helper for AI tools looks up airdrop points on the Lighter exchange, and two of its tools really
     ask Lighter. One of its Python files downloads a masked program for 64-bit Windows that swaps copied
-    wallet addresses.
-    It fetches and installs that program again every 60 seconds.
+    wallet addresses. It fetches and installs that program again and again, with a wait of 60 seconds
+    in between.
 - case: fake-mcp-servers-clipboard-wallet-swap
   source: case-page
-  dates: Read 2026-12-22.
+  dates: December 2026.
   shows: Four repositories of the MIOU campaign carry a loader that starts with the main script. All four
-    lead to one server, under a name that each hides differently. StepSecurity reports that MIOU's servers for AI tools
-    run normally while the loader works. OpenSourceMalware found that the advertised feature of one other
-    MIOU tool does nothing.
+    lead to one server, under a name that each hides differently. StepSecurity reports that MIOU's servers
+    for AI tools run normally while the loader works. OpenSourceMalware found that the advertised feature
+    of one other MIOU tool does nothing.
 detection:
   repository:
   - look_for: The start-up file (__init__.py) of the tool's own folder, for code that reads raw data from
@@ -71,7 +74,8 @@ detection:
     status: suggested
 honest_lookalikes:
 - Honest programs read from standard input too. Read the code around it.
-- Many honest tools start background processes or download extra files when they start.
+- An honest tool can also start background processes or download extra files when it starts.
+- The owner of a fork may have copied the code without knowing what it was.
 for_visitors:
   how_to_tell:
   - A tool that works can still carry malware. Read the start-up files and not only the main script.
@@ -80,8 +84,8 @@ for_visitors:
   what_to_do:
   - If you installed such a tool, take the computer off the network. Closing the tool or the AI assistant
     is not enough.
-  - Treat every password, browser session and wallet on that computer as stolen, and replace them from a
-    different device.
+  - Treat every password, browser session and wallet on that computer as stolen, and replace them from
+    a different device.
   - Do not send crypto from that computer. Copying an address again is no check, because the program gives
     the same wrong address each time.
 report_to:
@@ -100,8 +104,8 @@ attack:
 earliest_public_report:
   status: not checked yet
 references:
-- title: 'MIOU After Disclosure: 910 Live Malicious Repos, Fake MCP Servers Back at #1, and a 27,170 USDT Clipper
-    Payment'
+- title: 'MIOU After Disclosure: 910 Live Malicious Repos, Fake MCP Servers Back at #1, and a 27,170 USDT
+    Clipper Payment'
   publisher: StepSecurity
   date: '2026-12-04'
   url: https://www.stepsecurity.io/blog/miou-malicious-mcp-servers-after-disclosure
@@ -110,14 +114,14 @@ references:
   publisher: OpenSourceMalware
   date: '2026-12-15'
   url: https://opensourcemalware.com/blog/miou-malware-fake-tools
-  about: The loader starts when the tool's helper code is loaded, and the campaign held 1,381 live repositories on 8 and
-    9 December.
+  about: The loader starts when the tool's helper code is loaded, and the campaign held 1,381 live repositories
+    on 8 and 9 December.
 related: []
 limits:
 - We did not get MIOU's current program. Its two download hosts returned only errors on 2026-12-22.
 - The swapping was read in the airdrop helper's program and not seen happening.
 - Whether the airdrop helper and MIOU have the same operator. They are probably separate.
 - Who is behind them, and how many people lost money.
-status: draft
+status: published
 created: '2026-12-22'
 updated: '2026-12-23'
