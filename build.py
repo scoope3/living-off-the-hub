@@ -137,9 +137,8 @@ class Site:
             f'rel="noopener noreferrer">{e("Corrections log" if s["source"] == "corrections-log" else self.config["cases"][s["case"]])}'
             f'</a></p></li>' for s in x["seen_in"])
         add("What we observed", f'<ul class="cases">{seen}</ul>')
-        # Suggestions that no case has tested stay in the entry and off the page.
-        checks = [c["look_for"] for slot in SLOT_ORDER for c in x["detection"][slot] if c["status"] == "used in cases"]
-        look = f"<h3>Checks used in the cases</h3>{ul(checks)}" if checks else ""
+        checks = [c["look_for"] for slot in SLOT_ORDER for c in x["detection"][slot]]
+        look = f"<h3>Checks for defenders</h3>{ul(checks)}" if checks else ""
         add("How to spot it", f'{ul(x["for_visitors"]["how_to_tell"])}{look}<h3>Honest look-alikes</h3>{ul(x["honest_lookalikes"])}')
         add("What to do", f'{ul(x["for_visitors"]["what_to_do"])}<h3>Report it to</h3>{ul(x["report_to"])}')
         level = self.levels[x["evidence_level"]]

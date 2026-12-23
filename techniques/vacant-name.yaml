@@ -54,9 +54,18 @@ seen_in:
     before a package of that name was seen. The package takes trading keys and sends them to a Telegram
     bot.
 detection:
-  repository: []
+  repository:
+  - look_for: Install lines and AI tool settings in your own projects that name a package the store does
+      not have.
+    status: suggested
   account: []
   package_registry:
+  - look_for: The upload date of a package, compared with the age of the instructions that name it. An upload
+      long after the instructions is a warning sign.
+    status: seen in cases
+    basis:
+    - mcp-aevo-server-unclaimed-name
+    - weex-mcp-unclaimed-name
   - look_for: A publisher in the package store who has no visible link to the project named as home page.
     status: suggested
   network:
@@ -133,4 +142,4 @@ limits:
 - The case does not say on which site the instructions of the 2026-03-20 file are hosted.
 status: draft
 created: '2026-12-22'
-updated: '2026-12-22'
+updated: '2026-12-23'

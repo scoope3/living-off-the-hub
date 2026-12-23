@@ -84,7 +84,7 @@ def run(root, cases=None):
         return [f"[yaml] {error}"], 0
     if not entries:
         return ["[schema] no entries found"], 0
-    if set(library.closed_list(schema, "basis")) - {"corrections-log", "method"} != set(config["cases"]):
+    if set(library.closed_list(schema, "basis")) - {"corrections-log"} != set(config["cases"]):
         problems.append("[schema] the cases in config.yaml and schema.json differ")
 
     names, ids = set(), {}
@@ -123,10 +123,10 @@ def run(root, cases=None):
             add("[schema] updated is earlier than created")
         for slot, checks in entry["detection"].items():
             for check in checks:
-                if (check["status"] == "used in cases") != ("basis" in check):
-                    add(f"[schema] detection.{slot}: a check used in cases needs a basis, a suggested one has none")
+                if (check["status"] == "seen in cases") != ("basis" in check):
+                    add(f"[schema] detection.{slot}: a check seen in cases needs a basis, a suggested one has none")
                 for key in check.get("basis", []) if cases else []:
-                    w = {"corrections-log": "CHANGELOG.md", "method": "METHOD.md"}.get(key, f"cases/{key}/index.md")
+                    w = "CHANGELOG.md" if key == "corrections-log" else f"cases/{key}/index.md"
                     if not (cases / w).is_file():
                         add(f"[case link] {w} does not exist in {cases}")
         for seen in entry["seen_in"]:

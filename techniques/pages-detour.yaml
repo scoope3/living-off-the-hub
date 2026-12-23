@@ -40,9 +40,9 @@ variants:
 seen_in:
 - case: github-lure-page-hops
   source: case-page
-  dates: Counted 2026-12-22.
-  shows: The Pages sites of 998 repositories open a page on verify-unlock[.]cc (604), bot-protect[.]cc
-    (305) or verify-node[.]cc (89). All three names were registered in December 2026.
+  dates: Counted 2026-12-23.
+  shows: The Pages sites of 3,101 repositories open a page on verify-unlock[.]cc (1,090), bot-protect[.]cc
+    (542) or verify-node[.]cc (1,469). All three names were registered in December 2026.
     Two of them, verify-unlock[.]cc and verify-node[.]cc, shared a server and the same human check. bot-protect[.]cc
     used a different server and template.
 - case: github-lure-page-hops
@@ -59,7 +59,8 @@ seen_in:
 - case: fake-desktop-app-share-links
   source: case-page
   dates: '2026-12-07'
-  shows: Five share links led to one GitHub Pages site with fake download pages.
+  shows: Five share links led to one GitHub Pages site with fake download pages. The site
+    names a download address that this case also saw on another route.
 detection:
   repository: []
   account: []
@@ -131,4 +132,4 @@ limits:
 - How many people followed the links.
 status: draft
 created: '2026-12-22'
-updated: '2026-12-22'
+updated: '2026-12-23'

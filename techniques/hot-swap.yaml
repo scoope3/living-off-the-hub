@@ -38,12 +38,13 @@ seen_in:
 - case: windows-defender-cc-lure-repos
   source: case-page
   dates: '2026-11-11'
-  shows: Five repositories were read. Each README named one host and was switched to
-    another on 2026-11-11.
+  shows: Five READMEs each named one host and were switched to another on 2026-11-11. That the same
+    happened in more repositories is inferred.
 - case: github-lure-page-hops
   source: case-page
   dates: 2026-11-26 to 2026-11-29
-  shows: Pages of lure repositories were found with two download hosts on 2026-11-26.
+  shows: Pages of lure repositories pointed at two download hosts on 2026-11-26. Two of those pages pointed
+    at two other hosts by 2026-11-29.
 - case: fake-desktop-app-share-links
   source: case-page
   dates: '2026-12-07'
@@ -101,8 +102,8 @@ related:
 - link-laundering
 limits:
 - Why the hosts were changed is not known. The cases do not show that it was done to avoid a block.
-- Only five repositories were read.
+- The switch was confirmed in five repositories only.
 - Commit dates are set by whoever makes the commit.
 status: draft
 created: '2026-12-22'
-updated: '2026-12-22'
+updated: '2026-12-23'

@@ -534,9 +534,9 @@
     "detection_status": {
       "oneOf": [
         {
-          "const": "used in cases",
-          "title": "Used in the cases",
-          "description": "This check found or confirmed lures in a published case."
+          "const": "seen in cases",
+          "title": "Seen in the cases",
+          "description": "A published case shows this sign."
         },
         {
           "const": "suggested",
@@ -605,11 +605,6 @@
           "const": "corrections-log",
           "title": "Corrections log",
           "description": "The dated log in the case repository."
-        },
-        {
-          "const": "method",
-          "title": "Method page",
-          "description": "The method page in the case repository."
         }
       ]
     },

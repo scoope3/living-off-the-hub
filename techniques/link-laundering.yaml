@@ -81,6 +81,7 @@ honest_lookalikes:
 - The hash of one ZIP file is a poor sign, because the files behind these links change often.
 for_visitors:
   how_to_tell:
+  - The page offers a paid desktop program and has no command, only a link that leads off GitHub.
   - The project claims to be a desktop program but the file is not on GitHub or on the maker's site.
   - You pass through two or more unrelated sites before the download.
   - On one route the installer ends with a false error message. An error does not mean that nothing was
@@ -128,4 +129,4 @@ limits:
 - Shared stealer infrastructure does not show that the same people run the repositories.
 status: draft
 created: '2026-12-22'
-updated: '2026-12-22'
+updated: '2026-12-23'

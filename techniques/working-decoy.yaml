@@ -56,7 +56,7 @@ detection:
   repository:
   - look_for: The start-up file (__init__.py) of the tool's own folder, for code that reads raw data from
       standard input.
-    status: used in cases
+    status: seen in cases
     basis:
     - fake-mcp-servers-clipboard-wallet-swap
   - look_for: Large data files and encoded text in the source, and the code that reads them.
@@ -120,4 +120,4 @@ limits:
 - Who is behind them, and how many people lost money.
 status: draft
 created: '2026-12-22'
-updated: '2026-12-22'
+updated: '2026-12-23'

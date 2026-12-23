@@ -1,4 +1,5 @@
 """Plant one fault at a time in a copy of the library and see that the check names it."""
+import json
 import pathlib
 import shutil
 import subprocess
@@ -70,7 +71,6 @@ class Faults(unittest.TestCase):
                 (cases / "cases" / case).mkdir(parents=True)
                 (cases / "cases" / case / "index.md").write_text("x")
             (cases / "CHANGELOG.md").write_text("x")
-            (cases / "METHOD.md").write_text("x")
             rows = "type,value\nurl,https://github.com/plainname/thing\n"
             (cases / "cases" / "weex-mcp-unclaimed-name" / "indicators.csv").write_text(rows)
             self.assertEqual(self.check(root, "--cases", str(cases)).returncode, 0)
@@ -98,6 +98,18 @@ class Faults(unittest.TestCase):
         self.assertTrue([s for s in other["jobs"]["libraries"]["steps"] if "-r requirements-test.txt" in s.get("run", "")])
         self.assertFalse([job for job in other["jobs"].values() if "permissions" in job])
         self.assertTrue(all("run" in s or "uses" in s for job in jobs.values() for s in job["steps"]))
+
+    def test_every_check_is_on_the_page_and_in_the_export(self):
+        files = build.render(ROOT)
+        exported = {x["id"]: x for x in json.loads(files["entries.json"])["entries"]}
+        for _, entry in library.load(ROOT)[2]:
+            with self.subTest(entry["id"]):
+                checks = [c["look_for"] for slot in entry["detection"].values() for c in slot]
+                self.assertGreaterEqual(len(checks), 2)
+                page = files[f'techniques/{entry["id"]}.html'].decode()
+                for text in checks:
+                    self.assertIn(f"<li>{build.e(text)}</li>", page)
+                self.assertEqual(exported[entry["id"]]["detection"], entry["detection"])
 
     def test_text_from_entries_is_escaped(self):
         with tempfile.TemporaryDirectory() as tmp:

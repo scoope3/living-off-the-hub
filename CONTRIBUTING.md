@@ -25,7 +25,7 @@ Write one entry per technique, not one per campaign. Reports by others go under 
 - No e-mail addresses and no wallet addresses.
 - Only values from the closed lists.
 - `related` works in both directions.
-- A check marked `used in cases` names its `basis`. A `suggested` one has none.
+- A check marked `seen in cases` names its `basis`. A `suggested` one has none.
 
 The check catches known shapes. It cannot catch everything, so read your entry again before you send it.
 
@@ -33,6 +33,7 @@ The check catches known shapes. It cannot catch everything, so read your entry a
 
 - Say only what the case text says. If you concluded something, say so.
 - Say what is not known under `limits`.
+- Give at least two checks under `detection` that readers can use on their own systems, or on a tool before they run it. The page shows all of them.
 - Give a report's `title` only as the source prints it. Leave the field out if you have not seen it.
 - Set `earliest_public_report` to `not checked yet` unless you opened the source yourself. Otherwise give the earliest report you found, and use `match: part` if it covers only part of the technique.
 - Set an ATT&CK number to `checked` only after you compared it with the ATT&CK site.

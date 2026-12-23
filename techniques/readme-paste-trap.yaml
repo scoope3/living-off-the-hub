@@ -47,7 +47,8 @@ seen_in:
 - case: windows-defender-cc-lure-repos
   source: case-page
   dates: Earliest listed host date 2026-10-01 (commit or push). Sample pages loaded 2026-11-30.
-  shows: More than 400 lure repositories are listed in the indicator file. Three download chains were run in a public
+  shows: More than 400 lure repositories are listed in the indicator file. The READMEs read
+    for one host ask for an administrator terminal. Three download chains were run in a public
     sandbox. The program from one chain was read as an information stealer.
 - case: github-game-lure-hidden-screenconnect
   source: case-page
@@ -107,8 +108,7 @@ earliest_public_report:
   date: '2026-03-20'
   url: https://www.jamf.com/blog/ghostclaw-ghostloader-malware-github-repositories-ai-workflows/
   match: full
-  note: The README itself carries the shell command. Older cases probably exist. Our searches for 2023
-    and 2024 returned none.
+  note: The README itself carries the shell command. Older cases probably exist.
 references:
 - title: Large-Scale Attack Targeting Macs via GitHub Pages Impersonating Companies to Attempt to Deliver
     Stealer Malware
@@ -129,4 +129,4 @@ limits:
 - The cases do not say who runs the repositories.
 status: draft
 created: '2026-12-22'
-updated: '2026-12-22'
+updated: '2026-12-23'

@@ -30,24 +30,36 @@ how_it_works:
 - They move on to the next lure and do the same.
 - The counter rises although the stars say nothing about real users.
 variants:
-- Accounts star one lure after another.
+- Accounts that were created together star one lure after another.
 - A group works through new lures one at a time.
-- Many accounts star one repository.
+- Many accounts star one repository in a single short burst.
 seen_in:
+- case: windows-defender-cc-lure-repos
+  source: case-page
+  dates: 2026-11-17 to 2026-11-22
+  shows: On 2026-11-21 a group of accounts starred one lure after another. On 2026-11-22 a second group starred new lures one at a time.
 - case: windows-defender-cc-lure-repos
   source: corrections-log
   dates: Added 2026-12-02
-  shows: 26 accounts starred one repository.
+  shows: A group of accounts starred one repository in a short burst.
 - case: fake-desktop-app-share-links
   source: case-page
   dates: Repository recorded 2026-12-16.
   shows: Groups of accounts starred one repository in short bursts.
 detection:
-  repository: []
+  repository:
+  - look_for: Rules of your own that let a repository or a tool pass because of its star count.
+    status: suggested
   account: []
   package_registry: []
-  network: []
-  endpoint: []
+  network:
+  - look_for: The hosts that a starred lure names or links to. The stars themselves leave no trace in your
+      logs.
+    status: suggested
+  endpoint:
+  - look_for: PowerShell that runs a downloaded script, or an installer from a ZIP file, soon after a visit
+      to a GitHub repository, however many stars it has.
+    status: suggested
 honest_lookalikes:
 - An honest project can gain many stars within minutes after a talk, a video or a news post. Those accounts
   differ in age and have other activity.
@@ -109,4 +121,4 @@ limits:
   cases. The cases themselves do not show that the stars were bought.
 status: draft
 created: '2026-12-22'
-updated: '2026-12-22'
+updated: '2026-12-23'

@@ -39,17 +39,25 @@ variants:
 seen_in:
 - case: windows-defender-cc-lure-repos
   source: case-page
-  dates: Accounts created from June 2026. Lure text from 2026-10-01 at the latest.
-  shows: Most owners of the lures were created in batches in June, August and September 2026. That one party created them in batches is inferred from the
-    creation times.
+  dates: Accounts created from June 2026. Lure text from 2026-10-01 at the latest. Unused accounts
+    seen 2026-11-21.
+  shows: Most owners of the lures were created in batches in June, August and September 2026. On
+    2026-11-21 many more accounts of the same make were still unused. That one party created them in batches
+    is inferred from the creation times.
 detection:
   repository: []
-  account: []
+  account:
+  - look_for: Rules of your own that let a repository pass because its account is old. The age does not show
+      what the account did in that time.
+    status: suggested
   package_registry: []
   network:
   - look_for: The host named in the lure. The technique itself leaves no trace of its own here.
     status: suggested
-  endpoint: []
+  endpoint:
+  - look_for: PowerShell that fetches and runs a script soon after a visit to a GitHub repository, however
+      old the account is.
+    status: suggested
 honest_lookalikes:
 - Many people open an account, make a test repository and never return. An empty account is not a lure.
 - Classes and workshops create many accounts on the same day.
@@ -97,6 +105,7 @@ related:
 - star-stuffing
 - readme-paste-trap
 limits:
+- The batches were confirmed for part of the accounts only.
 - It is not known whether the accounts were made for this campaign or acquired later.
 - This rests on one case. Other lures sit on accounts that do not fit it. The account in the game case
   was created on the same day as its repository.
@@ -104,4 +113,4 @@ limits:
   is an assumption of this entry. The case does not say it.
 status: draft
 created: '2026-12-22'
-updated: '2026-12-22'
+updated: '2026-12-23'
