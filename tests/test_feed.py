@@ -225,6 +225,28 @@ class FeedTest(unittest.TestCase):
                     self.assertEqual([r["warning"] for r in csv.DictReader(io.StringIO(files["feed/all.csv"])) if r["value"] == value],
                                      ["" if wanted else "not for detection"])
 
+    def test_every_file_hash_is_for_detection(self):
+        """One is a row of the case, the other is only in its list of files, and the day files mark neither."""
+        rows, one, two = self.repo / "cases/one/indicators.csv", "a" * 64, "b" * 64
+        rows.write_text(rows.read_text() + f"sha256,{one},file_hash,operator,role,words,,2026-01-01,,readme,\n")
+        (self.repo / "cases/one/files.csv").write_text(f"sha256,kind,delivered_by,source\n{one},archive,,\n{two},installer,,\n")
+        for name, items in (("stix2", "objects"), ("misp", "Attribute")):
+            path = self.repo / f"feed/2026-01-01.{name}.json"
+            data = json.loads(path.read_text())
+            data.get("Event", data)[items].extend(
+                {"type": "indicator", "id": f"indicator--{uuid.uuid5(feed.NS, v)}", "name": f"sha256 {v}", "labels": ["malicious-activity"], **STIX} if name == "stix2" else
+                {"type": "sha256", "category": "Payload delivery", "value": v, "to_ids": False} for v in (one, two))
+            path.write_text(json.dumps(data))
+        self.commit("2026-01-02T00:00:00Z")
+        files = self.files()
+        for folder in ("feed/misp/", "feed/all/misp/"):
+            events = [json.loads(v)["Event"] for k, v in files.items() if k.startswith(folder) and '"Event"' in v]
+            self.assertEqual({a["value"]: a["to_ids"] for x in events for a in x["Attribute"] if a["type"] == "sha256"}, {one: True, two: True})
+        for name in ("bundle", "all"):
+            labels = {o.get("name"): o.get("labels") for o in json.loads(files[f"feed/stix/{name}.json"])["objects"]}
+            self.assertEqual([labels[f"sha256 {v}"] for v in (one, two)], [["malicious-activity"]] * 2)
+        self.assertEqual({r["warning"] for r in csv.DictReader(io.StringIO(files["feed/all.csv"])) if r["type"] == "sha256"}, {""})
+
     def test_bad_input_stops_the_build(self):
         for rows in ([], [("domain", "=1+1", "", True, [])], [("url", " =1+1", "", True, [])], [("url", "\uff1d1", "", True, [])],
                      [("url", "a\u202eb", "", True, [])], [("domain", "github.com", "", True, [])], [("domain", "vercel.app", "", True, [])], [("ip", "224.0.0.1", "", True, [])], [("domain", "x y#z", "", True, [])],

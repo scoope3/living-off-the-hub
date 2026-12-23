@@ -67,13 +67,13 @@ def evidence(row):
 
 
 def marked(row):
-    """For detection. The case row decides: it is written anew at each publish, and the day files are not."""
-    return row["type"] in ("domain", "ip", "url") and bool(evidence(row) & DETECT)
+    """For detection: every file hash, and a host or a link by its evidence. The case row decides, because the day files are not written anew."""
+    return row["type"] == "sha256" or row["type"] in ("domain", "ip", "url") and bool(evidence(row) & DETECT)
 
 
 def in_stix(row):
     """Malicious, so an indicator in the STIX files."""
-    return marked(row) or row["type"] in ("sha256", "package", "contract_address", "crypto_address")
+    return marked(row) or row["type"] in ("package", "contract_address", "crypto_address")
 
 
 def warning(rows):
