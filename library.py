@@ -32,6 +32,10 @@ def read_yaml(path):
     return yaml.load(path.read_text(encoding="utf-8"), Loader=StrictLoader)
 
 
+def rule_path(root, name):
+    return root / "rules" / f"{name}.yml"
+
+
 def load(root=ROOT):
     """Return config, schema and a sorted list of (path, entry)."""
     config = read_yaml(root / "config.yaml")

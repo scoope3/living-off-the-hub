@@ -48,6 +48,7 @@ class Site:
         self.where = library.closed_list(self.schema, "where")
         self.entries = sorted((x for _, x in pairs), key=lambda x: x["name"].lower())
         self.name = self.config["name"]
+        self.rules = {r["name"]: library.rule_path(root, r["name"]) for x in self.entries for r in x.get("rules", [])}
 
     # --- shared parts
 
@@ -121,6 +122,13 @@ class Site:
         path = "CHANGELOG.md" if source == "corrections-log" else f"cases/{case}/index.md"
         return f'{self.config["cases_url"]}/{path}'
 
+    def rule(self, r):
+        path = self.rules[r["name"]]
+        title = e(library.read_yaml(path)["title"])
+        return (f'<h3>{title}</h3><p>{e(r["about"])}</p>'
+                f'<pre tabindex="0" role="region" aria-label="{title}"><code>{e(path.read_text(encoding="utf-8"))}</code></pre>'
+                f'<p><a href="../rules/{e(path.name)}" download>Download this Sigma rule</a></p>')
+
     def entry(self, x):
         sections = []
 
@@ -140,6 +148,8 @@ class Site:
         checks = [c["look_for"] for slot in SLOT_ORDER for c in x["detection"][slot]]
         look = f"<h3>Checks for defenders</h3>{ul(checks)}" if checks else ""
         add("How to spot it", f'{ul(x["for_visitors"]["how_to_tell"])}{look}<h3>Honest look-alikes</h3>{ul(x["honest_lookalikes"])}')
+        if x.get("rules"):
+            add("Detect it", "".join(self.rule(r) for r in x["rules"]))
         add("What to do", f'{ul(x["for_visitors"]["what_to_do"])}<h3>Report it to</h3>{ul(x["report_to"])}')
         level = self.levels[x["evidence_level"]]
         add("What we do not know", f'<p><strong>{e(level[0])}.</strong> {e(level[1])}</p>{ul(x["limits"])}')
@@ -242,6 +252,8 @@ class Site:
         for x in self.entries:
             x = dict(x)
             x["seen_in"] = [{**s, "url": self.case_link(s["case"], s["source"])} for s in x["seen_in"]]
+            if "rules" in x:
+                x["rules"] = [{**r, "url": f'{self.config["site_url"]}/rules/{self.rules[r["name"]].name}'} for r in x["rules"]]
             out.append(x)
         data = {"name": self.name, "about": self.config["tagline"], "count": len(out), "entries": out}
         return json.dumps(data, indent=2, ensure_ascii=False) + "\n"
@@ -253,6 +265,8 @@ def render(root=library.ROOT, cases=None):
     files = {"index.html": site.index(), "about.html": site.about(), "entries.json": site.export(), ".nojekyll": ""}
     for x in site.entries:
         files[f'techniques/{x["id"]}.html'] = site.entry(x)
+    for path in site.rules.values():
+        files[f"rules/{path.name}"] = path.read_text(encoding="utf-8")
     if site.feed:
         files["indicators.html"] = site.indicators()
         files["feed/indicators.csv"] = site.feed.csv()

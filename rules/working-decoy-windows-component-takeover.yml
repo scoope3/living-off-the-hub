@@ -1,0 +1,39 @@
+title: Per-User Registry Entry Takes Over a Windows Desktop Component
+id: aff30905-79c8-469d-b27e-7fccb22f518e
+status: experimental
+description: |
+    A DLL is registered for one user under the class number of the Windows portable device component (WPDShServiceObj), or any class is pointed at a folder that imitates Microsoft Edge WebView.
+    Fake helpers for AI tools are reported to use this to start a program that swaps copied wallet addresses each time the desktop starts.
+author: LOLHub
+date: 2026-12-23
+license: CC-BY-4.0
+tags:
+    - attack.persistence
+    - attack.privilege-escalation
+    - attack.stealth
+    - attack.t1546.015
+    - attack.t1036.005
+logsource:
+    product: windows
+    category: registry_set
+    definition: Registry logging must cover the class keys of each user
+detection:
+    selection_user:
+        TargetObject|contains:
+            - '\S-1-'
+            - 'HKCU\Software'
+            - 'HKEY_CURRENT_USER\Software'
+    selection_component:
+        TargetObject|contains: 'CLSID\{AAA288BA-9A4C-45B0-95D7-94D524869DB5}\InprocServer32'
+        Details|contains: '.dll'
+    selection_any_class:
+        TargetObject|contains|all:
+            - 'CLSID\{'
+            - '}\InprocServer32'
+        Details|contains: '\Microsoft\EdgeWebView\'
+    filter_webview:
+        Details|contains: '\Microsoft\EdgeWebView\Application\'
+    condition: selection_user and (selection_component or (selection_any_class and not filter_webview))
+falsepositives:
+    - Software that replaces this Windows component for one user
+level: high

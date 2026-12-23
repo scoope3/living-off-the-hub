@@ -6,6 +6,7 @@
 """
 import argparse
 import csv
+import fnmatch
 import pathlib
 import re
 import sys
@@ -36,8 +37,22 @@ WORDING = [
     (re.compile(r"\.(?:md|csv):\d+"), "a line number, which belongs in the private notes"),
 ]
 
+# A rule in rules/ has to name what it looks for, so the values inside its `detection` may hold command words and program names
+# such as some-tool.exe. Nothing else may.
+RULE_FILE = re.compile(r"[a-z0-9]+(?:-[a-z0-9]+)*\.yml")
+RULE_BYTES = 4096
+PATTERN_LENGTH = 120
+UNSEEN = re.compile(r"[^\n -~]|#|<<")    # the page shows the file itself, and the parser drops comments and merged keys
+UNSEEN_TOKENS = (yaml.DirectiveToken, yaml.AnchorToken, yaml.TagToken)
+PART = re.compile(r"(?:selection|filter)(?:_[a-z]{1,16}){0,3}")
+FIELD = re.compile(r"(?:ScriptBlockText|Image|OriginalFileName|ParentImage|CommandLine|TargetObject|Details)"
+                   r"(?:\|(?:contains|startswith|endswith|all|re|i)){0,3}")
+CONDITION_WORDS = {"and", "or", "not", "all", "1", "of", "them", "(", ")"}
+PROGRAM = re.compile(r"[\w-]+\.exe", re.I)
+DOT_IN_PATTERN = re.compile(r"\\\.|\[\\?\.\]")
 
-def text_problems(where, text, config):
+
+def text_problems(where, text, config, programs=False):
     if URL_FIELDS.match(where):
         host = urlsplit(text).hostname or ""
         if host not in config["allowed_link_hosts"]:
@@ -49,6 +64,8 @@ def text_problems(where, text, config):
         text = text.replace(word, "")
     for rx in (DOMAIN, IP):
         for m in rx.finditer(text):
+            if programs and PROGRAM.fullmatch(m.group()):
+                continue
             yield f"[live address] {where}: {m.group()!r} is not defanged"
     if EMAIL.search(text):
         yield f"[e-mail] {where}: holds an e-mail address"
@@ -61,6 +78,78 @@ def text_problems(where, text, config):
     for rx, what in WORDING:
         if (m := rx.search(text)):
             yield f"[wording] {where}: {m.group()!r} is {what}"
+
+
+def pattern_problems(where, field, text, config):
+    """The checks for one value inside `detection`. A command word or a program name passes, a host passes in no spelling."""
+    if len(text) > PATTERN_LENGTH or "\n" in text:
+        yield f"[rule] {where}: is longer than one short line"
+    found = [p for t in (text, DOT_IN_PATTERN.sub(".", text)) for p in text_problems(where, t, config, programs=True)]
+    yield from (p for p in dict.fromkeys(found) if not p.startswith("[command]"))
+    if "re" not in field.split("|") and len({m.group().lower() for m in COMMAND.finditer(text)}) > 1:
+        yield f"[command] {where}: holds more than one command word"
+
+
+def detection_problems(detection, config):
+    parts = [name for name in detection if name != "condition"]
+    for name in parts:
+        where = f"detection.{name}"
+        if not PART.fullmatch(str(name)):
+            yield f"[rule] {where}: this name of a part is not allowed"
+        groups = detection[name] if isinstance(detection[name], list) else [detection[name]]
+        if not groups or not all(isinstance(group, dict) and group for group in groups):
+            yield f"[rule] {where}: needs fields with values"
+            continue
+        for field, value in (pair for group in groups for pair in group.items()):
+            if not FIELD.fullmatch(str(field)):
+                yield f"[rule] {where}: field {field!r} is not allowed"
+            values = value if isinstance(value, list) else [value]
+            if not values or not all(isinstance(v, str) and v.strip() for v in values):
+                yield f"[rule] {where}.{field}: only text is allowed as a value"
+                continue
+            for text in values:
+                yield from pattern_problems(f"{where}.{field}", str(field), text, config)
+    condition = detection.get("condition")
+    if not isinstance(condition, str):
+        yield "[rule] detection.condition: is missing or not text"
+        return
+    for word in re.findall(r"[()]|[^\s()]+", condition):
+        if word not in CONDITION_WORDS and not (re.fullmatch(r"[a-z_]+\*?", word) and fnmatch.filter(map(str, parts), word)):
+            yield f"[rule] detection.condition: {word!r} is not a part of this rule"
+
+
+def rule_problems(path, config, schema, name_rx=None):
+    """Everything wrong with one file in rules/, and its id."""
+    if path.is_symlink() or not path.is_file() or not RULE_FILE.fullmatch(path.name):
+        return ["[rule] only files named like some-name.yml belong in rules/"], None
+    data = path.read_bytes()
+    if len(data) > RULE_BYTES:
+        return [f"[rule] is larger than {RULE_BYTES} bytes"], None
+    try:
+        text = data.decode("utf-8")
+        if (m := UNSEEN.search(text)):
+            return [f"[rule] {m.group()!r} is not allowed, and neither is a comment"], None
+        if any(isinstance(token, UNSEEN_TOKENS) for token in yaml.scan(text, Loader=library.StrictLoader)):
+            return ["[rule] directives, anchors and type tags are not allowed"], None
+        rule = library.read_yaml(path)
+    except (yaml.YAMLError, ValueError, TypeError, RecursionError) as error:
+        return [f"[yaml] {type(error).__name__}: is not one plain YAML document"], None
+    problems = [f"[schema] {m}" for m in library.validate(rule, schema["$defs"]["sigma_rule"], schema)]
+    if not isinstance(rule, dict):
+        return problems, None
+    if rule.get("author", config["short_name"]) != config["short_name"]:
+        problems.append(f"[name] author: must be {config['short_name']!r}")
+    detection = rule.get("detection")
+    if isinstance(detection, dict):
+        problems += detection_problems(detection, config)
+    tag = re.compile(schema["$defs"]["attack_tag"]["pattern"])
+    for where, text in library.strings(rule):
+        if name_rx and (m := name_rx.search(text)):
+            problems.append(f"[name] {where}: {m.group()!r} is an account, repository or person name")
+        inside = where.startswith("detection.") and where != "detection.condition"
+        if not inside and not (where.startswith("tags[") and tag.fullmatch(text)):    # a tag from the closed list has the shape of a host
+            problems += text_problems(where, text, config)
+    return problems, rule.get("id")
 
 
 def case_names(cases):
@@ -98,6 +187,14 @@ def run(root, cases=None):
         names |= found
     name_rx = re.compile(r"(?<![\w-])(?:" + "|".join(map(re.escape, sorted(names))) + r")(?![\w-])", re.I) if names else None
 
+    rules, rule_ids, used = {}, {}, set()
+    for path in sorted((root / "rules").iterdir()) if (root / "rules").is_dir() else []:
+        found, key = rule_problems(path, config, schema, name_rx)
+        problems += [f"rules/{path.name}: {message}" for message in found]
+        rules[path.stem] = path
+        if key and rule_ids.setdefault(key, path.name) != path.name:
+            problems.append(f"rules/{path.name}: [id] {key!r} is also used by {rule_ids[key]}")
+
     good = {}
     for path, entry in entries:
         add = lambda text: problems.append(f"{path.name}: {text}")
@@ -129,6 +226,10 @@ def run(root, cases=None):
                     w = "CHANGELOG.md" if key == "corrections-log" else f"cases/{key}/index.md"
                     if not (cases / w).is_file():
                         add(f"[case link] {w} does not exist in {cases}")
+        for rule in entry.get("rules", []):
+            used.add(rule["name"])
+            if rule["name"] not in rules:
+                add(f"[rule] rules/{rule['name']}.yml does not exist")
         for seen in entry["seen_in"]:
             if seen["case"] not in config["cases"]:
                 add(f"[case link] {seen['case']!r} is not a case in config.yaml")
@@ -138,6 +239,7 @@ def run(root, cases=None):
                     if not (cases / w).is_file():
                         add(f"[case link] {w} does not exist in {cases}")
 
+    problems += [f"rules/{rules[name].name}: [rule] no entry shows this rule" for name in sorted(set(rules) - used)]
     for key, (path, entry) in good.items():
         for other in entry["related"]:
             if other == key or other not in ids:

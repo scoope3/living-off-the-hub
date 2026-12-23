@@ -349,6 +349,31 @@
       },
       "minItems": 0
     },
+    "rules": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "name",
+          "about"
+        ],
+        "properties": {
+          "name": {
+            "type": "string",
+            "pattern": "^[a-z0-9]+(-[a-z0-9]+)*$",
+            "description": "The file in rules/ without its ending."
+          },
+          "about": {
+            "type": "string",
+            "minLength": 1,
+            "description": "One sentence on what the rule catches and which logs must be switched on."
+          }
+        }
+      },
+      "minItems": 1,
+      "uniqueItems": true
+    },
     "related": {
       "type": "array",
       "items": {
@@ -637,6 +662,118 @@
           "uniqueItems": true
         }
       }
+    },
+    "sigma_rule": {
+      "type": "object",
+      "description": "A file in rules/. check.py checks what is inside detection.",
+      "additionalProperties": false,
+      "required": [
+        "title",
+        "id",
+        "status",
+        "description",
+        "logsource",
+        "detection",
+        "falsepositives",
+        "level"
+      ],
+      "properties": {
+        "title": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 110
+        },
+        "id": {
+          "type": "string",
+          "pattern": "^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$"
+        },
+        "status": {
+          "enum": [
+            "experimental",
+            "test",
+            "stable"
+          ]
+        },
+        "description": {
+          "type": "string",
+          "minLength": 1
+        },
+        "author": {
+          "type": "string"
+        },
+        "date": {
+          "$ref": "#/$defs/day"
+        },
+        "modified": {
+          "$ref": "#/$defs/day"
+        },
+        "license": {
+          "const": "CC-BY-4.0"
+        },
+        "tags": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/attack_tag"
+          },
+          "uniqueItems": true
+        },
+        "logsource": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "product"
+          ],
+          "properties": {
+            "product": {
+              "enum": [
+                "windows",
+                "linux",
+                "macos"
+              ]
+            },
+            "category": {
+              "type": "string",
+              "pattern": "^[a-z_]+$"
+            },
+            "service": {
+              "type": "string",
+              "pattern": "^[a-z_-]+$"
+            },
+            "definition": {
+              "type": "string",
+              "minLength": 1
+            }
+          }
+        },
+        "detection": {
+          "type": "object"
+        },
+        "falsepositives": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "minLength": 1
+          },
+          "minItems": 1
+        },
+        "level": {
+          "enum": [
+            "informational",
+            "low",
+            "medium",
+            "high",
+            "critical"
+          ]
+        }
+      }
+    },
+    "day": {
+      "type": "string",
+      "pattern": "^[0-9]{4}-(0[1-9]|1[0-2])-(0[1-9]|[12][0-9]|3[01])$"
+    },
+    "attack_tag": {
+      "type": "string",
+      "pattern": "^attack\\.(t[0-9]{4}(\\.[0-9]{3})?|reconnaissance|resource-development|initial-access|execution|persistence|privilege-escalation|stealth|defense-impairment|credential-access|discovery|lateral-movement|collection|command-and-control|exfiltration|impact)$"
     },
     "outside_report": {
       "type": "object",

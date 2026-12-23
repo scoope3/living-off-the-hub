@@ -72,6 +72,11 @@ detection:
   endpoint:
   - look_for: A hidden Python process that outlives the tool that started it.
     status: suggested
+rules:
+- name: working-decoy-windows-component-takeover
+  about: Catches a DLL registered for one user in place of a Windows component, or from a folder that imitates
+    Microsoft Edge WebView, and needs logging of each user's registry class keys switched on, for example
+    in Sysmon (event 13).
 honest_lookalikes:
 - Honest programs read from standard input too. Read the code around it.
 - An honest tool can also start background processes or download extra files when it starts.
