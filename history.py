@@ -141,12 +141,14 @@ class History:
         return {k[1] for k in self.listed if k[0] == name}
 
     def attributes(self, name, event):
-        """The attributes of an event. MISP keeps what a feed stops sending, so a withdrawn one is sent as deleted, without its value."""
+        """The attributes of an event. MISP keeps what a feed stops sending, so a withdrawn one is sent as deleted, without its value.
+        It has the newest time of the event, so that it also reaches a subscriber who changed the copy after the withdrawal."""
         gone = sorted(k for k in self.listed - self.sent.keys() if k[:2] == (name, event))
         found = [item for key, item in self.sent.items() if key[:2] == (name, event)]
         found += [{"uuid": k[2], "type": "other", "category": "Other", "value": "deleted", "to_ids": False, "deleted": True,
                    "comment": "Withdrawn", "distribution": "5"} for k in gone]
-        return [{**item, "timestamp": str(self.time(name, event, item["uuid"]))} for item in found]
+        times = {item["uuid"]: self.time(name, event, item["uuid"]) for item in found}
+        return [{**item, "timestamp": str(max(times.values()) if item["deleted"] else times[item["uuid"]])} for item in found]
 
     def id(self, first):
         return new_id(first, len(self.left.get(first, ())))

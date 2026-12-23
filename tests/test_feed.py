@@ -108,6 +108,10 @@ class FeedTest(unittest.TestCase):
                 for tag in ("<script", "<form", "<select", "<input", "<button"):
                     self.assertNotIn(tag, text, name)
 
+    def test_the_page_sends_misp_users_to_the_misp_feed(self):
+        self.assertIn("Do not use the STIX files for MISP, because a STIX file imported again does not update or withdraw anything there.",
+                      self.files()["indicators.html"])
+
     def test_every_address_on_the_feeds_page_opens(self):
         """A person who opens the printed MISP address gets a page, not GitHub's 404."""
         files, base = self.files(), "https://scoope3.github.io/living-off-the-hub/"
@@ -144,6 +148,25 @@ class FeedTest(unittest.TestCase):
         self.write(ROWS)
         self.commit("2099-01-02T00:00:00Z")
         self.assertIs(attributes()[old["uuid"]]["deleted"], False)
+
+    def test_withdrawn_has_the_newest_time_of_its_event(self):
+        """A subscriber who changed the copy after the withdrawal gets the deletion with the next change of the event."""
+        def times():
+            found = []
+            for folder, name in (("feed/misp/", "event|one"), ("feed/all/misp/", "all-event|domains")):
+                event = json.loads(self.files()[f"{folder}{feed.key_of(*name.split('|'))}.json"])["Event"]
+                found.append((int(event["timestamp"]), {a["value"]: int(a["timestamp"]) for a in event["Attribute"]}))
+            return found
+        self.add_to_day_files(("domain", "stays.example"), ("domain", "new.example"))
+        self.write([*ROWS[1:], ("domain", "stays.example")])
+        self.commit("2099-01-01T00:00:00Z")
+        first, second = (feed.unix(f"2099-01-0{n}T00:00:00.000Z") for n in (1, 2))
+        for event, found in times():
+            self.assertEqual((event, found["deleted"], found["stays.example"]), (first, first, first))
+        self.row("domain", "new.example")
+        self.commit("2099-01-02T00:00:00Z")
+        for event, found in times():  # the event is as new as its newest row, and the row that stays keeps its own time
+            self.assertEqual((event, found["new.example"], found["deleted"], found["stays.example"]), (second, second, second, first))
 
     def test_emptied_case_still_sends_its_deletions(self):
         (self.repo / "cases/two").mkdir()
