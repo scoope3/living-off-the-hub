@@ -28,6 +28,7 @@ cases:
   encrypted-powershell-kit: One PowerShell kit behind two lure campaigns
   mcp-aevo-server-unclaimed-name: Unclaimed package name, helper for a trading platform
   weex-mcp-unclaimed-name: Unclaimed package name, helper for a second trading platform
+  fake-mcp-servers-clipboard-wallet-swap: Fake crypto helpers for AI tools that swap copied wallet addresses
 
 # Links to outside reports may only go to these hosts. Add a publisher here in the same change
 # that adds the link, so that a reviewer sees it.
@@ -39,6 +40,7 @@ allowed_link_hosts:
   - dagster.io
   - guard.io
   - news.ycombinator.com
+  - opensourcemalware.com
   - osv.dev
   - research.checkpoint.com
   - safedep.io
@@ -49,6 +51,7 @@ allowed_link_hosts:
   - www.jamf.com
   - www.lasso.security
   - www.proofpoint.com
+  - www.stepsecurity.io
 
 # Words with a dot in them that are not addresses.
 not_an_address:

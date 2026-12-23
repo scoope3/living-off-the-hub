@@ -597,6 +597,11 @@
           "description": "A published case."
         },
         {
+          "const": "fake-mcp-servers-clipboard-wallet-swap",
+          "title": "fake-mcp-servers-clipboard-wallet-swap",
+          "description": "A published case."
+        },
+        {
           "const": "corrections-log",
           "title": "Corrections log",
           "description": "The dated log in the case repository."
