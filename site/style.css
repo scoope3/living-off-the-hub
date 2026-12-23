@@ -94,6 +94,9 @@ footer { margin-top: 4rem; padding-block: 1.5rem 2.5rem; border-top: 1px solid v
 .body li::marker, .prose li::marker { color: var(--red); }
 .date { white-space: nowrap; }
 .body pre { margin: 0.9rem 0; padding: 1rem 1.1rem; overflow-x: auto; background: var(--panel); border-radius: 0.4rem; font-size: 0.9rem; line-height: 1.45; }
+.body details { margin-block: 0.6rem; }
+.body summary { width: fit-content; padding-block: 0.35rem; color: var(--blue); cursor: pointer; }
+.body summary:hover { text-decoration: underline; text-underline-offset: 0.18em; }
 .body .cases { list-style: none; padding: 0; }
 .cases li + li { margin-top: 1.4rem; }
 .body .cases h3 { margin-top: 0; }
@@ -120,6 +123,11 @@ footer { margin-top: 4rem; padding-block: 1.5rem 2.5rem; border-top: 1px solid v
 }
 @media print {
   .top nav, .skip { display: none; }
+  .body pre { overflow: visible; white-space: pre-wrap; overflow-wrap: anywhere; }
+  @supports selector(::details-content) {
+    .body summary { display: none; }
+    .body details::details-content { display: block; height: auto; content-visibility: visible; }
+  }
 }
 @media (forced-colors: active) {
   .dot, .route li::before { forced-color-adjust: none; }

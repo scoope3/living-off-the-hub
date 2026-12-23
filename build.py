@@ -126,7 +126,8 @@ class Site:
         path = self.rules[r["name"]]
         title = e(library.read_yaml(path)["title"])
         return (f'<h3>{title}</h3><p>{e(r["about"])}</p>'
-                f'<pre tabindex="0" role="region" aria-label="{title}"><code>{e(path.read_text(encoding="utf-8"))}</code></pre>'
+                f'<details><summary>Show the rule<span class="sr">: {title}</span></summary>'
+                f'<pre tabindex="0" role="region" aria-label="{title}"><code>{e(path.read_text(encoding="utf-8"))}</code></pre></details>'
                 f'<p><a href="../rules/{e(path.name)}" download>Download this Sigma rule</a></p>')
 
     def entry(self, x):

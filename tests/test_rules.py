@@ -192,15 +192,19 @@ class Rules(unittest.TestCase):
                 page = files[f'techniques/{entry["id"]}.html'].decode()
                 self.assertEqual("rules" in entry, "<h2>Detect it</h2>" in page)
                 self.assertEqual("rules" in entry, "<pre" in page)
+                self.assertNotIn("<script", page)
                 self.assertEqual("rules" in entry, "rules" in exported[entry["id"]])
                 for i, rule in enumerate(entry.get("rules", [])):
                     name = f'rules/{rule["name"]}.yml'
                     shown.add(name)
                     text = (root / name).read_text(encoding="utf-8")
                     self.assertEqual(files[name].decode(), text)
-                    self.assertIn(f"<code>{build.e(text)}</code>", page)
-                    self.assertIn(f"<p>{build.e(rule['about'])}</p>", page)
-                    self.assertIn(f'href="../{name}" download', page)
+                    # Closed, a rule still shows its title, its sentence, the control and the download.
+                    title = build.e(library.read_yaml(root / name)["title"])
+                    self.assertIn(f'<h3>{title}</h3><p>{build.e(rule["about"])}</p>'
+                                  f'<details><summary>Show the rule<span class="sr">: {title}</span></summary>'
+                                  f'<pre tabindex="0" role="region" aria-label="{title}"><code>{build.e(text)}</code></pre></details>'
+                                  f'<p><a href="../{name}" download>Download this Sigma rule</a></p>', page)
                     self.assertTrue(exported[entry["id"]]["rules"][i]["url"].endswith("/" + name))
             self.assertEqual({k for k in files if k.startswith("rules/")}, shown)
 
