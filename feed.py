@@ -20,7 +20,7 @@ from datetime import datetime, timezone
 # was then the newest of the public case repository. Add a line just before the push of such a change, and never change or remove one. The
 # time must be later than any time the live feeds have sent, or MISP ignores the change, and not in the future, or it hides the next
 # change of a case (format_time.py checks both). A new line is not enough for a change of DETECT, CONTEXT or OTHER: see there.
-RELEASES = (("2026-12-23T03:00:00.000Z", "608efb5ee02b8d366f8f16a896949bf4cc8a7b80"),)
+RELEASES = (("2026-12-23T04:20:06.000Z", "a7fbdd7b0e35d7c4da132e826e46d13aa901ec52"),)
 NS = uuid.uuid5(uuid.NAMESPACE_URL, "https://scoope3.github.io/living-off-the-hub/")
 STIX_ID = re.compile(r"indicator--[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}")
 COLUMNS = ["type", "value", "role", "case", "scopes", "evidence_types", "recorded", "linked_to", "source", "details", "description"]
