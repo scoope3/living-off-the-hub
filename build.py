@@ -11,8 +11,10 @@ import json
 import pathlib
 import re
 import sys
+import traceback
 
 import feed
+import history
 import library
 import master
 
@@ -34,8 +36,13 @@ def ul(items, cls=""):
 class Site:
     def __init__(self, root, cases=None):
         self.config, self.schema, pairs = library.load(root)
-        self.feed = feed.Feed(cases, root, self.config["feed_start"]) if cases else None
-        self.all = master.Master(self.feed, cases, root, self.config["feed_start"]) if cases else None
+        self.feed = self.all = None
+        if cases:
+            self.feed = feed.Feed(history.on_disk(cases))
+            self.feed.check()
+            self.all = master.Master(self.feed)
+            self.all.check()
+            self.history = history.History(cases, self.config["feed_start"], self.config["stix_start"])
         self.levels = library.closed_list(self.schema, "evidence_level")
         self.roles = library.closed_list(self.schema, "repository_role")
         self.where = library.closed_list(self.schema, "where")
@@ -205,7 +212,7 @@ class Site:
                 way("STIX 2.1", "One bundle with a report for each case. It holds only what we call malicious.", "feed/stix/bundle.json"),
                 way("CSV", "One row for each indicator in each case.", "feed/indicators.csv"))))
         body = f"""<div class="intro"><h1>Feeds</h1>
-<p>The indicators behind these techniques, for your own tools. Last changed {self.feed.updated:%Y-%m-%d}.</p></div>
+<p>The indicators behind these techniques, for your own tools. Last changed {self.history.updated}.</p></div>
 {"".join(parts)}"""
         return self.page(f"Feeds | {self.name}", "All indicators behind the techniques as CSV, STIX 2.1, a MISP feed and a host list, by type and by case.",
                          body, current="indicators")
@@ -250,20 +257,20 @@ def render(root=library.ROOT, cases=None):
         files["indicators.html"] = site.indicators()
         files["feed/indicators.csv"] = site.feed.csv()
         files["feed/hosts.txt"] = site.feed.hosts()
-        files["feed/stix/bundle.json"] = site.feed.stix(site.case_link)
-        files.update({f"feed/misp/{k}": v for k, v in site.feed.misp(site.case_link).items()})
+        files["feed/stix/bundle.json"] = site.feed.stix(site.case_link, site.history)
+        files.update({f"feed/misp/{k}": v for k, v in site.feed.misp(site.case_link, site.history).items()})
         files["feed/misp/index.html"] = site.misp_page()
         files["feed/all.csv"] = site.all.csv()
         files.update({f"feed/by-type/{k}.csv": v for k, v in site.all.by_type().items()})
-        files["feed/stix/all.json"] = site.all.stix()
-        files.update({f"feed/all/misp/{k}": v for k, v in site.all.misp().items()})
+        files["feed/stix/all.json"] = site.all.stix(site.history)
+        files.update({f"feed/all/misp/{k}": v for k, v in site.all.misp(site.history).items()})
         files["feed/all/misp/index.html"] = site.all_misp_page()
     for asset in ("style.css", "icon.svg"):
         files[f"assets/{asset}"] = (root / "site" / asset).read_text(encoding="utf-8")
     return {k: v.encode("utf-8") for k, v in files.items()}
 
 
-def main():
+def run():
     import check
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument("--cases", type=pathlib.Path, required=True, help="local checkout of the case repository, with its history")
@@ -282,6 +289,18 @@ def main():
         path.write_bytes(data)
     print(f"{len(files)} files written to {args.out}")
     return 0
+
+
+def main():
+    """Build, and never let an error print itself: its text can hold a cell of the data, and the build log is public."""
+    try:
+        return run()
+    except history.ShallowClone as error:
+        print(error)
+    except Exception as error:
+        ours = [f for f in traceback.extract_tb(error.__traceback__) if pathlib.Path(f.filename).resolve().parent == library.ROOT]
+        print(f"The website was not built. An error stopped it: {type(error).__name__} at {pathlib.Path(ours[-1].filename).name} line {ours[-1].lineno}.")
+    return 1
 
 
 if __name__ == "__main__":

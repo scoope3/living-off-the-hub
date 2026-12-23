@@ -15,6 +15,9 @@ site_url: "https://scoope3.github.io/living-off-the-hub"
 # When the MISP feed started (Unix time). What a case listed from then on is sent as deleted once it is withdrawn.
 feed_start: 1797951567
 
+# The same for the STIX files (Unix time). What is withdrawn in a later commit is sent there as revoked. Never change it: revoked is final.
+stix_start: 1797987043
+
 # Where the cases live. Every "seen in" link is built from this address.
 cases_name: Groundwork
 cases_url: https://github.com/scoope3/groundwork/blob/main

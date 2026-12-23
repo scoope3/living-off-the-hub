@@ -1,23 +1,17 @@
-"""The feeds of all indicators together: each indicator once, by type and not by case.
-
-This is a file of its own because the events of the case feed carry the time of the last change of feed.py.
-"""
+"""The feeds of all indicators together: each indicator once, by type and not by case."""
 import csv
 import hashlib
 import io
 import ipaddress
 import json
 import re
-import unicodedata
 import uuid
-from datetime import datetime, timezone
 
 import feed
-from feed import NO_DETECTION, WARNING
+from feed import BAR, NO_DETECTION, WARNING, safe
 
 COLUMNS = ["type", "value", "role", "cases", "scopes", "evidence_types", "recorded", "linked_to", "source", "details", "description", "warning"]
 OWNER = ["owner_email", "owner_email_basis", "owner_email_warning"]  # only in the list of repositories
-BAR = " | "  # between several links or addresses in one cell
 # The kinds of e-mail rows that name the owner of a repository, and why. Any other kind does not fill owner_email.
 # The first one that fits counts.
 BASIS = {"lure_commit_author": "commit author, linked by GitHub to the account",
@@ -29,7 +23,7 @@ GROUPS = {"repositories": "Repositories", "pages": "Pages", "domains": "Domains"
 GROUP_OF = {"domain": "domains", "ip": "ip-addresses", "email": "email-addresses", "package": "packages", "sha256": "file-hashes",
             "contract_address": "smart-contracts", "crypto_address": "wallets", "asn": "autonomous-systems", "publisher_account": "publisher-accounts"}
 REPOSITORY = re.compile(r"https://github\.com/[^/?#]+/[^/?#]+/?")
-LIKE_REPOSITORY = re.compile(r"github\.com/[^/\s]+/[^/\s]", re.I)
+NOTES = {"email": "email", "domain": "host", "ip": "host", "url": "link"}  # the note about an observable in the STIX file
 OBSERVABLES = uuid.UUID("00abedb4-aa42-466c-9c01-fed23315a9b7")  # the namespace STIX 2.1 sets for the ids of observables
 
 
@@ -39,46 +33,39 @@ def group(kind, value):
     return GROUP_OF[kind]
 
 
-def safe(text, address=False, package=False):
-    """The checks of feed.py on a finished cell, because joined cells and copied objects are new text."""
-    if any(unicodedata.category(c) in ("Cc", "Cf", "Zl", "Zp") for c in text):
-        raise ValueError("a cell of the full list holds a control character")
-    if not package and unicodedata.normalize("NFKC", text).lstrip()[:1] in tuple("=+-@"):
-        raise ValueError("a cell of the full list could run in a spreadsheet")
-    if not address and feed.MAIL.search(text):
-        raise ValueError("a cell of the full list holds an e-mail address in the wrong place")
-    return text
-
-
-def once_listed(cases, start):
-    """(case, type, value) of everything the cases have listed since the feed started."""
-    names = re.compile(r"cases/([a-z0-9-]+)/(indicators|files)\.csv")
-    commits = feed.git(cases, "log", "-1", f"--before=@{start}", "--format=%H", "--", "cases").split()
-    commits += feed.git(cases, "log", "--full-history", f"--since=@{start}", "--format=%H", "--", "cases").split()
-    blobs = set()  # each version of a file is read once
-    for commit in commits:
-        for line in feed.git(cases, "ls-tree", "-r", commit, "--", "cases").splitlines():
-            meta, path = line.split("\t", 1)
-            if m := names.fullmatch(path):
-                blobs.add((m[1], m[2], meta.split()[2]))
-    listed = set()
-    for case, name, blob in blobs:
-        for row in csv.DictReader(io.StringIO(feed.git(cases, "cat-file", "blob", blob), newline="")):
-            kind, value = ("sha256", row.get("sha256")) if name == "files" else (row.get("type"), row.get("value"))
-            if kind in feed.TYPES and value:  # an old version may hold a broken row
-                listed.add((case, kind, value))
-    return listed
+def observable(kind, value):
+    """An e-mail address, or a host or link that is not for detection. STIX gives it an id made from its value."""
+    if kind == "ip":
+        kind = f"ipv{ipaddress.ip_address(value).version}-addr"
+    kind = {"email": "email-addr", "domain": "domain-name"}.get(kind, kind)
+    key = uuid.uuid5(OBSERVABLES, json.dumps({"value": value}, ensure_ascii=False, separators=(",", ":")))
+    return {"type": kind, "spec_version": "2.1", "id": f"{kind}--{key}", "value": value}
 
 
 class Master:
-    def __init__(self, source, cases, root, start):
-        self.feed, self.start = source, start
+    def __init__(self, source):
+        self.feed = source
         self.found = {}  # (type, value) -> its rows in the cases
         for row in source.rows:
             self.found.setdefault((row["type"], row["value"]), []).append(row)
         self.found = dict(sorted(self.found.items()))
-        owners, gone = {}, 0  # repository -> address -> evidence types of the rows that link them
-        for row in (r for r in source.rows if r["type"] == "email"):
+
+    def sent(self):
+        """key -> what the feeds of all indicators send, without its time. The STIX indicators are those of feed.py."""
+        out, notes = {}, {}
+        for (kind, value), rows in self.found.items():
+            comment, warning = feed.sentences(rows), feed.warning(rows)
+            comment += f" {warning.capitalize()}." if warning and warning not in comment else ""
+            key = feed.key_of("all-attribute", kind, value)
+            out["all", group(kind, value), key] = self.feed.attribute(key, rows, f"{comment} {feed.cases_of(rows)}.")
+            if kind in NOTES and not any(feed.in_stix(r) for r in rows):
+                notes.setdefault(NOTES[kind], []).append(observable(kind, value)["id"])
+        return out | {("note", name): ids for name, ids in notes.items()}
+
+    def check(self):
+        """Make the tables, and stop at a cell that must not be sent."""
+        owners = {}  # repository -> address -> evidence types of the rows that link them
+        for row in (r for r in self.feed.rows if r["type"] == "email"):
             links = row["linked_to"].split(BAR)
             listed = {x for x in links if ("url", x) in self.found and group("url", x) == "repositories"}
             kinds = feed.evidence(row)
@@ -86,12 +73,6 @@ class Master:
                 kinds.discard("lure_commit_author")
             for link in listed:
                 owners.setdefault(link, {}).setdefault(row["value"], set()).update(kinds)
-            # A withdrawn repository also leaves the rows of its addresses, in every file that is made from these rows.
-            kept = [x for x in links if x in listed or not LIKE_REPOSITORY.search(x)]
-            gone += len(links) - len(kept)
-            row["linked_to"] = BAR.join(kept)
-        if gone:
-            print(f"{gone} links from e-mail rows to repositories that are not listed were left out")
         self.groups = {name: [] for name in GROUPS}
         for (kind, value), rows in self.found.items():
             row = {k: "; ".join(sorted({r[k] for r in rows} - {""})) for k in COLUMNS if k not in ("cases", "warning")}
@@ -110,16 +91,6 @@ class Master:
                 safe(cell, key == "owner_email" or (key, kind) == ("value", "email"), (key, kind) == ("value", "package"))
             self.groups[name].append(row)
 
-        listed = once_listed(cases, start) | {(r["case"], r["type"], r["value"]) for r in source.rows}
-        self.withdrawn = {name: set() for name in GROUPS}
-        own = feed.last_change(root, "master.py")
-        self.changed = {}  # type of indicator -> when a case that lists or listed one last changed
-        for case, kind, value in listed:
-            name = group(kind, value)
-            self.changed[name] = max(self.changed.get(name, own), source.changed[case])
-            if (kind, value) not in self.found:
-                self.withdrawn[name].add((kind, value))
-
     @staticmethod
     def table(rows, columns):
         out = io.StringIO()
@@ -135,78 +106,50 @@ class Master:
         """name of the type -> CSV"""
         return {name: self.table(rows, COLUMNS + OWNER if name == "repositories" else COLUMNS) for name, rows in self.groups.items()}
 
-    def stix(self):
-        """The objects Groundwork published. E-mail addresses, and hosts and links not for detection, are observables, without a pattern."""
-        def moment(stamp):
-            return datetime.fromtimestamp(stamp, timezone.utc).strftime("%Y-%m-%dT%H:%M:%S.000Z")
+    def stix(self, history):
+        """The indicators, as in feed.py. E-mail addresses, and hosts and links not for detection, are observables, without a pattern."""
+        first = feed.moment(history.feed_start)
 
-        def observable(kind, value):
-            key = uuid.uuid5(OBSERVABLES, json.dumps({"value": value}, ensure_ascii=False, separators=(",", ":")))
-            return {"type": kind, "spec_version": "2.1", "id": f"{kind}--{key}", "value": value}
-
-        def note(name, groups, abstract, content, about):
-            return {"type": "note", "spec_version": "2.1", "id": f"note--{uuid.uuid5(feed.NS, 'all-note|' + name)}",
-                    "created": moment(self.start), "modified": moment(max(self.start, *(self.changed.get(g, 0) for g in groups))),
+        def note(name, abstract, content, about):
+            return {"type": "note", "spec_version": "2.1", "id": f"note--{feed.key_of('all-note', name)}",
+                    "created": first, "modified": feed.moment(history.time("note", name)),
                     "abstract": abstract, "content": content, "object_refs": [x["id"] for x in about]}
         # An observable has no field for a remark, so each address carries the warning as a marking.
-        marking = {"type": "marking-definition", "spec_version": "2.1", "id": f"marking-definition--{uuid.uuid5(feed.NS, 'all-marking|email')}",
-                   "created": moment(self.start), "definition_type": "statement",
+        marking = {"type": "marking-definition", "spec_version": "2.1", "id": f"marking-definition--{feed.key_of('all-marking', 'email')}",
+                   "created": first, "definition_type": "statement",
                    "definition": {"statement": f"This e-mail address {WARNING}. It is {NO_DETECTION}."}}
-        objects, addresses, hosts, links = [], [], [], []
+        objects, about = [], {"email": [], "host": [], "link": []}
         for (kind, value), rows in self.found.items():
-            if kind == "email":
-                addresses.append({**observable("email-addr", value), "object_marking_refs": [marking["id"]]})
-            elif any(feed.in_stix(r) for r in rows):
-                item = self.feed.stix_objects[f"{kind} {value}"]
+            if any(feed.in_stix(r) for r in rows):
+                item = history.indicator(self.feed.stix_objects[f"{kind} {value}"]["id"])
                 for text in item.values():
                     safe(str(text))
                 objects.append(item)
-            elif kind == "url":
-                links.append(observable("url", value))
-            elif kind in ("domain", "ip"):
-                hosts.append(observable("domain-name" if kind == "domain" else f"ipv{ipaddress.ip_address(value).version}-addr", value))
+            elif kind in NOTES:
+                about[NOTES[kind]].append(observable(kind, value))
+        hosts, links = about["host"], about["link"]
+        addresses = [{**x, "object_marking_refs": [marking["id"]]} for x in about["email"]]
         if hosts:
-            objects += hosts + [note("host", ("domains", "ip-addresses"), f"These hosts are {NO_DETECTION}",
+            objects += hosts + [note("host", f"These hosts are {NO_DETECTION}",
                                      f"Hosts named in the cases as context. They are {NO_DETECTION}.", hosts)]
         if links:
-            objects += links + [note("link", ("repositories", "pages"), f"These links are {NO_DETECTION}",
+            objects += links + [note("link", f"These links are {NO_DETECTION}",
                                      f"Repositories and pages named in the cases as context. They are {NO_DETECTION}.", links)]
         if addresses:
             objects += [marking, *addresses, note(
-                "email", ("email-addresses",), f"These e-mail addresses {WARNING}",
+                "email", f"These e-mail addresses {WARNING}",
                 "Addresses on commits that GitHub links to the owner of a lure repository. "
                 f"Each one {WARNING}. They are context and {NO_DETECTION}.", addresses)]
+        objects += history.revoked()
         digest = hashlib.sha256(json.dumps(objects, sort_keys=True).encode()).hexdigest()
         return feed.dump({"type": "bundle", "id": f"bundle--{uuid.uuid5(feed.NS, 'all|' + digest)}", "objects": objects})
 
-    def misp(self):
-        """path -> text of a MISP feed like the one in feed.py, with one event per type of indicator."""
-        def attribute_id(kind, value):
-            return str(uuid.uuid5(feed.NS, "|".join(("all-attribute", kind, value))))
-        files, manifest, hashes = {}, {}, []
-        org = {"name": "Groundwork", "uuid": str(uuid.uuid5(feed.NS, "org"))}
-        for name, changed in sorted(self.changed.items()):
-            key, stamp = str(uuid.uuid5(feed.NS, "all-event|" + name)), str(changed)
-            attributes = []
-            for row in self.groups[name]:
-                kind, value = row["type"], row["value"]
-                rows = self.found[kind, value]
-                old = self.feed.published(rows[0])
-                comment = "; ".join(filter(None, (row["role"], row["description"], row["warning"], f'Cases: {row["cases"]}')))
-                attributes.append({"uuid": attribute_id(kind, value), "type": old["type"], "category": old["category"], "value": value,
-                                   "to_ids": any(feed.marked(r) for r in rows), "deleted": False, "comment": safe(comment),
-                                   "timestamp": stamp, "distribution": "5"})
-                hashes.append(f"{hashlib.md5(value.encode(), usedforsecurity=False).hexdigest()},{key}")
-            attributes += [{"uuid": i, "type": "other", "category": "Other", "value": "deleted", "to_ids": False, "deleted": True,
-                            "comment": "Withdrawn", "timestamp": stamp, "distribution": "5"}
-                           for i in sorted(attribute_id(*pair) for pair in self.withdrawn[name])]
+    def misp(self, history):
+        """The MISP feed with one event per type of indicator."""
+        events = []
+        for name in sorted(history.events("all")):
+            attributes = history.attributes("all", name)
             day = min((r["recorded"] for r in self.groups[name] if r["recorded"]),
-                      default=f"{datetime.fromtimestamp(changed, timezone.utc):%Y-%m-%d}")
-            meta = {"info": f"Groundwork, all cases: {GROUPS[name]}", "date": day, "analysis": "2", "threat_level_id": "2",
-                    "timestamp": stamp, "Orgc": org, "Tag": [{"name": "tlp:clear", "colour": "#ffffff"}]}
-            manifest[key] = meta
-            files[f"{key}.json"] = feed.dump({"Event": {**meta, "uuid": key, "published": True, "publish_timestamp": stamp,
-                                                        "Attribute": attributes}})
-        files["manifest.json"] = feed.dump(manifest)
-        files["hashes.csv"] = "".join(f"{h}\n" for h in hashes)
-        return files
+                      default=feed.moment(max(int(a["timestamp"]) for a in attributes))[:10])
+            events.append((feed.key_of("all-event", name), f"Groundwork, all cases: {GROUPS[name]}", day, attributes))
+        return feed.misp_files(events)
