@@ -355,6 +355,32 @@ class FeedTest(unittest.TestCase):
         self.assertEqual([r["warning"] for r in self.table("feed/by-type/ip-addresses.csv")], ["not for detection"])
         self.assertIn("None of these are for detection. The warning column says so.", files["indicators.html"])
 
+    def packages(self):
+        """The objects of the package in both STIX files, with their public record in the case row."""
+        path = self.repo / "cases/one/indicators.csv"
+        path.write_text("".join(x.replace("2026-01-01,,", "2026-01-01,public_record=MAL-2026-1; first_release=2026-01-01,") if x.startswith("package,") else x
+                                for x in path.read_text().splitlines(True)))
+        return [next(o for o in json.loads(self.files()[f"feed/stix/{name}.json"])["objects"] if o.get("name") == "package pypi:some-tool")
+                for name in ("bundle", "all")]
+
+    def test_package_pattern_names_the_registry_and_no_version(self):
+        for item in self.packages():
+            self.assertEqual(item["pattern"], "[software:name = 'some-tool' AND software:x_registry = 'pypi']")
+            self.assertEqual((item["id"], item["created"], item["modified"]), (IDS[4], STIX["created"], feed.FORMAT_TIME))
+            self.assertEqual(item["external_references"], [{"source_name": "OSV", "external_id": "MAL-2026-1", "url": "https://osv.dev/vulnerability/MAL-2026-1"}])
+
+    def test_package_object_keeps_a_later_time_and_a_quoted_name(self):
+        row = {"value": "npm:@a/b'c", "details": "public_record=other"}
+        self.assertEqual(feed.package_object(row, {"modified": "2099-01-01T00:00:00.000Z"}),
+                         {"modified": "2099-01-01T00:00:00.000Z", "pattern": "[software:name = '@a/b\\'c' AND software:x_registry = 'npm']"})
+        self.assertEqual(feed.package_object({**row, "value": "no-registry"}, {"modified": "x"}), {"modified": "x"})
+
+    @unittest.skipUnless(importlib.util.find_spec("stix2"), "needs stix2")
+    def test_package_pattern_loads_with_the_stix2_library(self):
+        import stix2
+        for item in self.packages():
+            self.assertEqual(stix2.parse(item).pattern, "[software:name = 'some-tool' AND software:x_registry = 'pypi']")
+
     def test_warning_column_by_case(self):
         """It comes last, and each row has its own: a host can be for detection in one case and context in another."""
         self.second_case("domain,bad.example,same_page_host,operator,role,words,,2026-01-01,,readme,\n")

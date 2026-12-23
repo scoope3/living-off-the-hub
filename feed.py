@@ -15,6 +15,8 @@ import uuid
 from collections import Counter
 from datetime import datetime, timezone
 
+# When the form of what we send last changed. Raise it by hand with such a change, to a time later than any the live feeds have sent.
+FORMAT_TIME = "2026-12-23T01:40:00.000Z"
 NS = uuid.uuid5(uuid.NAMESPACE_URL, "https://scoope3.github.io/living-off-the-hub/")
 STIX_ID = re.compile(r"indicator--[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}")
 COLUMNS = ["type", "value", "role", "case", "scopes", "evidence_types", "recorded", "linked_to", "source", "details", "description"]
@@ -77,6 +79,19 @@ def in_stix(row):
 def warning(rows):
     """The warning beside one indicator, from its rows."""
     return WARNING if rows[0]["type"] == "email" else "" if any(in_stix(r) for r in rows) else NO_DETECTION
+
+
+def package_object(row, item):
+    """The published object of a package with its registry in the pattern, because other registries can hold an honest package of that name."""
+    def quoted(text):
+        return "'" + text.replace("\\", "\\\\").replace("'", "\\'") + "'"
+    if ":" not in row["value"]:
+        return item
+    registry, name = row["value"].split(":", 1)
+    item = {**item, "pattern": f"[software:name = {quoted(name)} AND software:x_registry = {quoted(registry)}]", "modified": max(item["modified"], FORMAT_TIME)}
+    if m := re.search(r"(?:^|; )public_record=(MAL-\d{4}-\d+)(?:;|$)", row["details"]):
+        item["external_references"] = [{"source_name": "OSV", "external_id": m[1], "url": f"https://osv.dev/vulnerability/{m[1]}"}]
+    return item
 
 
 def attribute_id(case, kind, value):
@@ -166,6 +181,9 @@ class Feed:
             if "malicious-activity" not in item["labels"]:  # first published as context: without the label, and with a sentence that says so
                 item["labels"] = ["malicious-activity", *item["labels"]]
                 item.pop("description", None)
+        for row in (r for r in self.rows if r["type"] == "package"):
+            name = f'package {row["value"]}'
+            self.stix_objects[name] = package_object(row, self.stix_objects[name])
         for path in sorted((cases / "feed").glob("*.misp.json")):
             for item in json.loads(path.read_text(encoding="utf-8"))["Event"]["Attribute"]:
                 self.misp_attributes[item["type"], item["value"]] = item
