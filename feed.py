@@ -40,6 +40,9 @@ DETECT = {"lure_repo", "lure_delivery_domain", "lure_page_host", "lure_page_site
           "loader_script_host", "installer_host", "remote_access_relay", "backdoor_c2", "stealer_c2", "stealer_config_c2", "third_party_c2", "dead_drop"}
 # Known evidence that marks nothing by itself. Groundwork marks a host that has only a sandbox_result; we do not, because METHOD.md does not explain it.
 CONTEXT = {"same_page_host", "decoded_server", "sandbox_result"}
+# The evidence that makes an indicator of another type malicious.
+OTHER = {"package": {"malicious_package"}, "contract_address": {"resolver_contract"}, "crypto_address": {"deployer_wallet"}, "sha256": {"file_hash"}}
+EMPTY_FILE = hashlib.sha256(b"").hexdigest()
 MISP_TYPES = {"email": "email-src", "ip": "ip-dst", "package": "other", "contract_address": "other", "crypto_address": "other",
               "asn": "AS", "publisher_account": "github-username"}
 
@@ -65,22 +68,29 @@ def last_change(repo, path):
 
 
 def evidence(row):
-    return set(row["evidence_types"].split(";"))
+    return {t.strip() for t in row["evidence_types"].split(";")} - {""}
 
 
 def marked(row):
-    """For detection: every file hash, and a host or a link by its evidence. The case row decides, because the day files are not written anew."""
-    return row["type"] == "sha256" or row["type"] in ("domain", "ip", "url") and bool(evidence(row) & DETECT)
+    """For detection: a file hash, a host or a link, by its evidence. The case row decides, because the day files are not written anew."""
+    if row["type"] == "sha256":
+        return bool(evidence(row) & OTHER["sha256"] and re.fullmatch("[0-9a-f]{64}", row["value"]) and row["value"] != EMPTY_FILE)
+    return row["type"] in ("domain", "ip", "url") and bool(evidence(row) & DETECT)
 
 
 def in_stix(row):
     """Malicious, so an indicator in the STIX files."""
-    return marked(row) or row["type"] in ("package", "contract_address", "crypto_address")
+    return marked(row) or row["type"] in ("package", "contract_address", "crypto_address") and bool(evidence(row) & OTHER[row["type"]])
 
 
 def warning(rows):
     """The warning beside one indicator, from its rows."""
     return WARNING if rows[0]["type"] == "email" else "" if any(in_stix(r) for r in rows) else NO_DETECTION
+
+
+def plain(word):
+    """A word of the data as it may stand in the public build log."""
+    return word if re.fullmatch("[a-z0-9_]{1,40}", word) else "(not a plain word)"
 
 
 def package_object(row, item):
@@ -91,7 +101,7 @@ def package_object(row, item):
         return item
     registry, name = row["value"].split(":", 1)
     item = {**item, "pattern": f"[software:name = {quoted(name)} AND software:x_registry = {quoted(registry)}]", "modified": max(item["modified"], FORMAT_TIME)}
-    if m := re.search(r"(?:^|; )public_record=(MAL-\d{4}-\d+)(?:;|$)", row["details"]):
+    if m := re.search(r"(?:^|; )public_record=(MAL-[0-9]{4}-[0-9]+)(?:;|$)", row["details"]):
         item["external_references"] = [{"source_name": "OSV", "external_id": m[1], "url": f"https://osv.dev/vulnerability/{m[1]}"}]
     return item
 
@@ -147,7 +157,7 @@ class Feed:
                     if row["type"] in TYPES:
                         self.rows.append({k: case if k == "case" else row[k] for k in COLUMNS})
                     else:  # left out and not a stop, so that what was withdrawn still leaves the feeds
-                        strange[ascii(row["type"])] += 1
+                        strange[plain(row["type"])] += 1
             files = path.parent / "files.csv"
             if files.is_file():
                 with files.open(encoding="utf-8", newline="") as f:
@@ -173,9 +183,12 @@ class Feed:
                 raise ValueError(f"case {row['case']} lists something that must not be blocked as a host")
             if row["type"] == "ip" and (not (ip := ipaddress.ip_address(row["value"])).is_global or ip.is_multicast):
                 raise ValueError(f"case {row['case']} lists an address that is not a public one")
-        unknown = Counter(t for r in self.rows if r["type"] in ("domain", "ip", "url") for t in evidence(r) - DETECT - CONTEXT)
+        judged = [r for r in self.rows if r["type"] in ("domain", "ip", "url") or r["type"] in OTHER]
+        unknown = Counter(plain(t) for r in judged for t in evidence(r) - CONTEXT - OTHER.get(r["type"], DETECT))
         for name, count in sorted(unknown.items()):
-            print(f"unknown evidence type {name!a} on {count} rows: it marks nothing for detection")
+            print(f"unknown evidence type {name} on {count} rows: it marks nothing for detection")
+        if bare := sum(not evidence(r) for r in judged):
+            print(f"no evidence type on {bare} rows: they are not for detection")
         self.stix_objects, self.misp_attributes = {}, {}
         for path in sorted((cases / "feed").glob("*.stix2.json")):
             for item in json.loads(path.read_text(encoding="utf-8"))["objects"]:
@@ -207,8 +220,8 @@ class Feed:
     def published(self, row):
         """The attribute Groundwork published for a row."""
         old = self.misp_attributes[MISP_TYPES.get(row["type"], row["type"]), row["value"]]
-        # MISP has the type github-username only in this category, and the day files name another one.
-        return {**old, "category": "Social network"} if old["type"] == "github-username" else old
+        # The day files call every account a GitHub user, also one of a package registry.
+        return {**old, "type": "other", "category": "Other"} if row["type"] == "publisher_account" else old
 
     def csv(self):
         out = io.StringIO()
@@ -266,11 +279,12 @@ class Feed:
             attributes = [{"uuid": str(uuid.uuid5(NS, f"link|{case}")), "type": "link", "category": "External analysis",
                            "value": case_url(case, "case-page"), "to_ids": False, "comment": "Case page", "timestamp": stamp,
                            "distribution": "5"}]
-            dates = []
+            dates, good = [], {(r["type"], r["value"]) for r in self.rows if r["case"] == case and marked(r)}
             for row in {(r["type"], r["value"]): r for r in self.rows if r["case"] == case}.values():
                 old = self.published(row)
                 attributes.append({"uuid": attribute_id(case, row["type"], row["value"]),
-                                   "type": old["type"], "category": old["category"], "value": row["value"], "to_ids": marked(row),
+                                   "type": old["type"], "category": old["category"], "value": row["value"],
+                                   "to_ids": (row["type"], row["value"]) in good,
                                    "deleted": False,  # said aloud, so that one that came back is live again in MISP
                                    "comment": "; ".join(filter(None, (row["role"], row["description"]))), "timestamp": stamp,
                                    "distribution": "5"})

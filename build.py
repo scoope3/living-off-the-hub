@@ -189,12 +189,12 @@ class Site:
         for name in rows:
             if quiet := sum(r["warning"] == master.NO_DETECTION for r in rows[name]):
                 text = ("None of these are for detection. The warning column says so." if quiet == len(rows[name]) else
-                        f"{quiet} of these {len(rows[name])} are not for detection. The warning column marks them.")
+                        f"{quiet} of these {len(rows[name])} {'is' if quiet == 1 else 'are'} not for detection. The warning column marks {'it' if quiet == 1 else 'them'}.")
                 notes[name] = " ".join(filter(None, (notes.get(name), text)))
         parts = (
             part("All indicators", f"Every current indicator once, {self.feed.count} in total.", (
-                way("CSV", "One list with the cases of each indicator. E-mail addresses may belong to victims, and some hosts are not for detection. The warning column marks them.", "feed/all.csv"),
-                way("STIX 2.1", "One bundle. E-mail addresses and hosts that are not for detection are in it as observables, without a detection pattern.", "feed/stix/all.json"),
+                way("CSV", "One list with the cases of each indicator. E-mail addresses may belong to victims, and some other indicators are not for detection. The warning column marks them.", "feed/all.csv"),
+                way("STIX 2.1", "One bundle. E-mail addresses, and hosts and links that are not for detection, are in it as observables, without a detection pattern.", "feed/stix/all.json"),
                 way("MISP", "A feed in MISP format, with one event for each type. Add this feed or the one by case to a MISP server, not both.",
                     "feed/all/misp/manifest.json", "feed/all/misp"),
                 way("Host list", "Domains and IP addresses marked for detection, one on each line.", "feed/hosts.txt"))),

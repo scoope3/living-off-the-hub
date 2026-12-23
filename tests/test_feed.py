@@ -22,10 +22,12 @@ import master  # noqa: E402
 HEAD = "type,value,evidence_types,scopes,role,description,linked_to,recorded,details,source,source_detail\n"
 ROWS = [("domain", "bad.example", "domain", True, ["malicious-activity"]), ("ip", "8.8.4.4", "ip-dst", False, ["x"]),
         ("email", "someone@example.org", "email-src", False, ["x"]), ("url", "https://github.com/a/<b>", "url", True, ["malicious-activity"]),
-        ("package", "pypi:some-tool", "other", False, ["malicious-activity"])]
-EVIDENCE = {"domain": "stealer_c2", "ip": "same_page_host", "email": "lure_commit_author", "url": "lure_repo", "package": "malicious_package"}
+        ("package", "pypi:some-tool", "other", False, ["malicious-activity"]),
+        ("contract_address", "0xc0", "other", False, ["malicious-activity"]), ("crypto_address", "0xa1", "other", False, ["malicious-activity"])]
+EVIDENCE = {"domain": "stealer_c2", "ip": "same_page_host", "email": "lure_commit_author", "url": "lure_repo", "package": "malicious_package",
+            "contract_address": "resolver_contract", "crypto_address": "deployer_wallet"}
 
-IDS = [f"indicator--{uuid.uuid5(feed.NS, str(i))}" for i in range(3)] + ["indicator--000000000028472594217799074", f"indicator--{uuid.uuid5(feed.NS, '4')}"]
+IDS = [f"indicator--{uuid.uuid5(feed.NS, str(i))}" for i in range(3)] + ["indicator--000000000028472594217799074", *(f"indicator--{uuid.uuid5(feed.NS, str(i))}" for i in (4, 5, 6))]
 
 STIX = {"spec_version": "2.1", "created": "2026-01-01T00:00:00.000Z", "modified": "2026-01-01T00:00:00.000Z",
         "valid_from": "2026-01-01T00:00:00.000Z", "pattern_type": "stix", "pattern": "[domain-name:value = 'pattern.example']"}
@@ -71,10 +73,11 @@ class FeedTest(unittest.TestCase):
         marks = {a["value"]: a["to_ids"] for a in event["Attribute"] if a["type"] != "link"}
         self.assertEqual(marks, {v: ids for _, v, _, ids, _ in ROWS})
         bundle = json.loads(files["feed/stix/bundle.json"])["objects"]
-        self.assertEqual({o["name"] for o in bundle}, {"Case one", "domain bad.example", "url https://github.com/a/<b>", "package pypi:some-tool"})
-        self.assertEqual(bundle[0]["object_refs"], sorted([IDS[0], f"indicator--{uuid.uuid5(feed.NS, IDS[3])}", IDS[4]]))
+        self.assertEqual({o["name"] for o in bundle}, {"Case one", "domain bad.example", "url https://github.com/a/<b>", "package pypi:some-tool",
+                                                      "contract_address 0xc0", "crypto_address 0xa1"})
+        self.assertEqual(bundle[0]["object_refs"], sorted([IDS[0], f"indicator--{uuid.uuid5(feed.NS, IDS[3])}", *IDS[4:]]))
         self.assertEqual(files["feed/hosts.txt"], "bad.example\n")
-        self.assertEqual(len(list(csv.DictReader(io.StringIO(files["feed/indicators.csv"])))), 5)
+        self.assertEqual(len(list(csv.DictReader(io.StringIO(files["feed/indicators.csv"])))), len(ROWS))
 
     def test_page_shows_no_indicator_and_has_no_search(self):
         files = self.files()
@@ -202,8 +205,10 @@ class FeedTest(unittest.TestCase):
                 (True, "same_page_host", False, ""), (True, "decoded_server", False, ""), (True, "decoded_server;same_page_host", False, ""),
                 (True, "same_page_host;sandbox_result", False, ""), (True, "sandbox_result", False, ""), (False, "stealer_c2", True, ""),
                 (False, "backdoor_c2;decoded_server", True, ""), (False, "third_party_c2", True, ""),
-                (True, "new_type", False, "unknown evidence type 'new_type' on 1 rows: it marks nothing for detection\n"),
-                (True, "new_type;stealer_c2", True, "unknown evidence type 'new_type' on 1 rows: it marks nothing for detection\n")):
+                (True, "same_page_host; stealer_c2 ;", True, ""), (True, "", False, "no evidence type on 1 rows: they are not for detection\n"),
+                (True, "##[error]x", False, "unknown evidence type (not a plain word) on 1 rows: it marks nothing for detection\n"),
+                (True, "new_type", False, "unknown evidence type new_type on 1 rows: it marks nothing for detection\n"),
+                (True, "new_type;stealer_c2", True, "unknown evidence type new_type on 1 rows: it marks nothing for detection\n")):
             for kind, value, seen_as in (("domain", "bad.example", "domain-name"), ("ip", "8.8.4.4", "ipv4-addr"), ("url", "https://github.com/a/<b>", "url")):
                 with self.subTest((first, now, kind)):
                     self.day_files(value, first)
@@ -224,6 +229,38 @@ class FeedTest(unittest.TestCase):
                         self.assertEqual([a["to_ids"] for x in events for a in x["Attribute"] if a["value"] == value], [wanted])
                     self.assertEqual([r["warning"] for r in csv.DictReader(io.StringIO(files["feed/all.csv"])) if r["value"] == value],
                                      ["" if wanted else "not for detection"])
+
+    def test_each_marking_evidence_type(self):
+        for kind in ("lure_repo", "lure_delivery_domain", "lure_page_host", "lure_page_site", "next_stage_host", "archive_path_host", "clickfix_page_host",
+                     "loader_script_host", "installer_host", "remote_access_relay", "backdoor_c2", "stealer_c2", "stealer_config_c2", "third_party_c2", "dead_drop"):
+            self.assertTrue(feed.marked({"type": "domain", "evidence_types": kind}), kind)
+
+    def test_evidence_decides_for_packages_contracts_and_wallets(self):
+        rows = self.repo / "cases/one/indicators.csv"
+        clean = rows.read_text()
+        for kind, value in (("package", "pypi:some-tool"), ("contract_address", "0xc0"), ("crypto_address", "0xa1")):
+            for now, said in (("same_page_host", ""), ("named_as_target", "unknown evidence type named_as_target on 1 rows: it marks nothing for detection\n")):
+                with self.subTest((kind, now)):
+                    rows.write_text(clean.replace(f"{value},{EVIDENCE[kind]},", f"{value},{now},"))
+                    with contextlib.redirect_stdout(io.StringIO()) as out:
+                        files = self.files()
+                    self.assertEqual(out.getvalue(), said)
+                    self.assertNotIn(f"{kind} {value}", files["feed/stix/bundle.json"] + files["feed/stix/all.json"])
+                    self.assertEqual([r["warning"] for r in csv.DictReader(io.StringIO(files["feed/all.csv"])) if r["value"] == value], ["not for detection"])
+
+    def test_what_is_no_hash_of_a_bad_file_is_unmarked(self):
+        row = {"type": "sha256", "value": "a" * 64, "evidence_types": "file_hash"}
+        self.assertTrue(feed.marked(row))
+        for change in ({"value": "nothash"}, {"value": feed.EMPTY_FILE}, {"evidence_types": "same_page_host"}):
+            self.assertFalse(feed.marked({**row, **change}), change)
+
+    def test_a_host_twice_in_a_case_has_one_answer(self):
+        rows = self.repo / "cases/one/indicators.csv"
+        rows.write_text(rows.read_text() + "domain,bad.example,decoded_server,operator,role,words,,2026-01-01,,readme,\n")
+        self.commit("2026-01-02T00:00:00Z")
+        for name, text in self.files().items():
+            if '"Event"' in text:
+                self.assertEqual({a["to_ids"] for a in json.loads(text)["Event"]["Attribute"] if a["value"] == "bad.example"} - {True}, set(), name)
 
     def test_every_file_hash_is_for_detection(self):
         """One is a row of the case, the other is only in its list of files, and the day files mark neither."""
@@ -281,7 +318,7 @@ class FeedTest(unittest.TestCase):
         self.commit("2026-01-02T00:00:00Z")
         files, rows = self.files(), self.table("feed/all.csv")
         keys = [(r["type"], r["value"]) for r in rows]
-        self.assertEqual((keys, len(keys)), (sorted(set(keys)), 6))
+        self.assertEqual((keys, len(keys)), (sorted(set(keys)), len(ROWS) + 1))
         bad = next(r for r in rows if r["value"] == "bad.example")
         self.assertEqual((bad["cases"], bad["role"], bad["recorded"]), ("one; two", "role; second role", "2025-12-01"))
         parts = {k: list(csv.DictReader(io.StringIO(v))) for k, v in files.items() if k.startswith("feed/by-type/")}
@@ -373,7 +410,8 @@ class FeedTest(unittest.TestCase):
     def test_warning_column(self):
         files = self.files()
         self.assertEqual({r["type"]: r["warning"] for r in self.table("feed/all.csv")},
-                         {"domain": "", "ip": "not for detection", "url": "", "email": "may belong to a victim", "package": ""})
+                         {"domain": "", "ip": "not for detection", "url": "", "email": "may belong to a victim", "package": "",
+                          "contract_address": "", "crypto_address": ""})
         self.assertEqual([r["warning"] for r in self.table("feed/by-type/ip-addresses.csv")], ["not for detection"])
         self.assertIn("None of these are for detection. The warning column says so.", files["indicators.html"])
 
@@ -396,6 +434,8 @@ class FeedTest(unittest.TestCase):
         self.assertEqual(feed.package_object(row, {"modified": "2099-01-01T00:00:00.000Z"}),
                          {"modified": "2099-01-01T00:00:00.000Z", "pattern": "[software:name = '@a/b\\'c' AND software:x_registry = 'npm']"})
         self.assertEqual(feed.package_object({**row, "value": "no-registry"}, {"modified": "x"}), {"modified": "x"})
+        odd = {"value": "npm:x", "details": "public_record=MAL-\uff12\uff10\uff12\uff16-1"}
+        self.assertNotIn("external_references", feed.package_object(odd, {"modified": "x"}))
 
     @unittest.skipUnless(importlib.util.find_spec("stix2"), "needs stix2")
     def test_package_pattern_loads_with_the_stix2_library(self):
@@ -406,7 +446,7 @@ class FeedTest(unittest.TestCase):
     def test_the_page_names_only_warnings_that_the_column_holds(self):
         files = self.files()
         text, = re.findall(r"One list with the cases of each indicator\. ([^<]*)", files["indicators.html"])
-        self.assertEqual(text, "E-mail addresses may belong to victims, and some hosts are not for detection. The warning column marks them.")
+        self.assertEqual(text, "E-mail addresses may belong to victims, and some other indicators are not for detection. The warning column marks them.")
         warnings = {r["type"]: r["warning"] for r in csv.DictReader(io.StringIO(files["feed/all.csv"]))}
         self.assertEqual((warnings["email"], warnings["ip"]), ("may belong to a victim", "not for detection"))
         self.assertEqual((warnings["url"], "repositor" in text.lower()), ("", False))
@@ -425,20 +465,20 @@ class FeedTest(unittest.TestCase):
         for folder in ("feed/misp/", "feed/all/misp/"):
             found = {a["value"]: (a["type"], a["category"], a["to_ids"]) for k, v in files.items() if k.startswith(folder) and '"Event"' in v
                      for a in json.loads(v)["Event"]["Attribute"]}
-            self.assertEqual((found["AS64500"], found["somebody"]), (("AS", "Network activity", False), ("github-username", "Social network", False)))
+            self.assertEqual((found["AS64500"], found["somebody"]), (("AS", "Network activity", False), ("other", "Other", False)))
         for value, name, title in (("AS64500", "autonomous-systems", "Autonomous systems"), ("somebody", "publisher-accounts", "Publisher accounts")):
             for path in ("feed/indicators.csv", "feed/all.csv", f"feed/by-type/{name}.csv"):
                 self.assertEqual([r["warning"] for r in csv.DictReader(io.StringIO(files[path])) if r["value"] == value], ["not for detection"])
             self.assertNotIn(value, files["feed/stix/bundle.json"] + files["feed/stix/all.json"] + files["feed/hosts.txt"])
             self.assertIn(f"{title} (1)", files["indicators.html"])
-        self.assertNotIn("Wallets", files["indicators.html"])
+        self.assertNotIn("File hashes", files["indicators.html"])
 
     def test_unknown_type_is_left_out_and_withdrawals_still_go_out(self):
         self.write([*ROWS[1:], ("strange", "odd-value", "", True, [])])
         self.commit("2099-01-01T00:00:00Z")
         with contextlib.redirect_stdout(io.StringIO()) as said:
             files = self.files()
-        self.assertEqual(said.getvalue(), "unknown indicator type 'strange' on 1 rows: left out of every file\n")
+        self.assertEqual(said.getvalue(), "unknown indicator type strange on 1 rows: left out of every file\n")
         for name, text in files.items():
             self.assertNotIn("odd-value", text, name)
             self.assertNotIn("bad.example", text, name)
@@ -454,7 +494,7 @@ class FeedTest(unittest.TestCase):
         self.assertEqual(text.split("\n", 1)[0], "type,value,role,case,scopes,evidence_types,recorded,linked_to,source,details,description,warning")
         self.assertEqual({(r["case"], r["type"]): r["warning"] for r in csv.DictReader(io.StringIO(text))},
                          {("one", "domain"): "", ("one", "ip"): "not for detection", ("one", "email"): "may belong to a victim", ("one", "url"): "",
-                          ("one", "package"): "", ("two", "domain"): "not for detection"})
+                          ("one", "package"): "", ("one", "contract_address"): "", ("one", "crypto_address"): "", ("two", "domain"): "not for detection"})
 
     def test_full_stix_has_no_pattern_for_addresses_and_unmarked_hosts(self):
         objects = json.loads(self.files()["feed/stix/all.json"])["objects"]
@@ -491,7 +531,8 @@ class FeedTest(unittest.TestCase):
         events = self.all_events(files)
         manifest = json.loads(files["feed/all/misp/manifest.json"])
         self.assertEqual({f"feed/all/misp/{k}.json" for k in manifest}, set(events))
-        self.assertEqual({x["info"].split(": ")[1] for x in events.values()}, {"Repositories", "Domains", "IP addresses", "E-mail addresses", "Packages"})
+        self.assertEqual({x["info"].split(": ")[1] for x in events.values()}, {"Repositories", "Domains", "IP addresses", "E-mail addresses", "Packages",
+                                                                             "Smart contracts", "Wallets"})
         marks = {a["value"]: a["to_ids"] for x in events.values() for a in x["Attribute"]}
         self.assertEqual(marks, {v: ids for _, v, _, ids, _ in ROWS})
         old = [json.loads(v)["Event"] for k, v in files.items() if k.startswith("feed/misp/") and '"Event"' in v]
@@ -532,7 +573,7 @@ class FeedTest(unittest.TestCase):
             bundle = stix2.parse(self.files()["feed/stix/all.json"])
             hosts = ["ipv4-addr"] if change.endswith(",stealer_c2,") else ["domain-name", "ipv4-addr"]
             self.assertEqual(sorted(o.type for o in bundle.objects),
-                             sorted(["email-addr", "marking-definition", "note", "note", *hosts, *["indicator"] * (4 - len(hosts))]))
+                             sorted(["email-addr", "marking-definition", "note", "note", *hosts, *["indicator"] * (6 - len(hosts))]))
             for o in bundle.objects:
                 if "value" in o:
                     self.assertEqual(type(o)(value=o.value).id, o.id)
