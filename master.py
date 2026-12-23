@@ -13,11 +13,10 @@ import uuid
 from datetime import datetime, timezone
 
 import feed
+from feed import NO_DETECTION, WARNING
 
 COLUMNS = ["type", "value", "role", "cases", "scopes", "evidence_types", "recorded", "linked_to", "source", "details", "description", "warning"]
 OWNER = ["owner_email", "owner_email_basis", "owner_email_warning"]  # only in the list of repositories
-WARNING = "may belong to a victim"
-NO_DETECTION = "not for detection"
 BAR = " | "  # between several links or addresses in one cell
 # The kinds of e-mail rows that name the owner of a repository, and why. Any other kind does not fill owner_email.
 # The first one that fits counts.
@@ -98,7 +97,7 @@ class Master:
             row["cases"] = "; ".join(sorted({r["case"] for r in rows}))
             row["linked_to"] = BAR.join(sorted({x for r in rows for x in r["linked_to"].split(BAR)} - {""}))
             row["recorded"] = min((r["recorded"] for r in rows if r["recorded"]), default="")
-            row["warning"] = WARNING if kind == "email" else NO_DETECTION if self.unmarked(kind, rows) else ""
+            row["warning"] = feed.warning(rows)
             name = group(kind, value)
             if name == "repositories":
                 found = {address: next((text for kind, text in BASIS.items() if kind in kinds), "")
@@ -119,10 +118,6 @@ class Master:
             self.changed[name] = max(self.changed.get(name, own), source.changed[case])
             if (kind, value) not in self.found:
                 self.withdrawn[name].add((kind, value))
-
-    @staticmethod
-    def unmarked(kind, rows):
-        return kind in ("domain", "ip", "url") and not any(feed.marked(r) for r in rows)
 
     @staticmethod
     def table(rows, columns):
@@ -160,15 +155,15 @@ class Master:
         for (kind, value), rows in self.found.items():
             if kind == "email":
                 addresses.append({**observable("email-addr", value), "object_marking_refs": [marking["id"]]})
-            elif self.unmarked(kind, rows) and kind == "url":
-                links.append(observable("url", value))
-            elif self.unmarked(kind, rows):
-                hosts.append(observable("domain-name" if kind == "domain" else f"ipv{ipaddress.ip_address(value).version}-addr", value))
-            else:
+            elif any(feed.in_stix(r) for r in rows):
                 item = self.feed.stix_objects[f"{kind} {value}"]
                 for text in item.values():
                     safe(str(text))
                 objects.append(item)
+            elif kind == "url":
+                links.append(observable("url", value))
+            else:
+                hosts.append(observable("domain-name" if kind == "domain" else f"ipv{ipaddress.ip_address(value).version}-addr", value))
         if hosts:
             objects += hosts + [note("host", ("domains", "ip-addresses"), f"These hosts are {NO_DETECTION}",
                                      f"Hosts named in the cases as context. They are {NO_DETECTION}.", hosts)]

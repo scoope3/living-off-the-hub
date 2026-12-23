@@ -355,6 +355,16 @@ class FeedTest(unittest.TestCase):
         self.assertEqual([r["warning"] for r in self.table("feed/by-type/ip-addresses.csv")], ["not for detection"])
         self.assertIn("None of these are for detection. The warning column says so.", files["indicators.html"])
 
+    def test_warning_column_by_case(self):
+        """It comes last, and each row has its own: a host can be for detection in one case and context in another."""
+        self.second_case("domain,bad.example,same_page_host,operator,role,words,,2026-01-01,,readme,\n")
+        self.commit("2026-01-02T00:00:00Z")
+        text = self.files()["feed/indicators.csv"]
+        self.assertEqual(text.split("\n", 1)[0], "type,value,role,case,scopes,evidence_types,recorded,linked_to,source,details,description,warning")
+        self.assertEqual({(r["case"], r["type"]): r["warning"] for r in csv.DictReader(io.StringIO(text))},
+                         {("one", "domain"): "", ("one", "ip"): "not for detection", ("one", "email"): "may belong to a victim", ("one", "url"): "",
+                          ("one", "package"): "", ("two", "domain"): "not for detection"})
+
     def test_full_stix_has_no_pattern_for_addresses_and_unmarked_hosts(self):
         objects = json.loads(self.files()["feed/stix/all.json"])["objects"]
         labels = {o["name"]: o["labels"] for o in objects if o["type"] == "indicator"}

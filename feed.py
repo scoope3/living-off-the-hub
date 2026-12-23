@@ -20,6 +20,8 @@ STIX_ID = re.compile(r"indicator--[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}")
 COLUMNS = ["type", "value", "role", "case", "scopes", "evidence_types", "recorded", "linked_to", "source", "details", "description"]
 TYPES = {"url": "Repository or page", "domain": "Domain", "ip": "IP address", "package": "Package",
          "contract_address": "Smart contract", "crypto_address": "Wallet", "sha256": "File hash", "email": "E-mail"}
+WARNING = "may belong to a victim"
+NO_DETECTION = "not for detection"
 HOST = re.compile(r"(?=.{4,253}$)([a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?\.)+[a-z][a-z0-9-]{1,62}")
 MAIL = re.compile(r"[\w.+-]+@(?:[a-z0-9-]+\.)+[a-z]{2,24}(?![\w-])", re.I)  # not name@1.2.3 of a package, not a /@user/ path
 # Services everybody uses. One of these as a bare host is a mistake in the source, and blocking it would hurt people.
@@ -70,6 +72,11 @@ def marked(row):
 def in_stix(row):
     """Malicious, so an indicator in the STIX files."""
     return marked(row) or row["type"] in ("sha256", "package", "contract_address", "crypto_address")
+
+
+def warning(rows):
+    """The warning beside one indicator, from its rows."""
+    return WARNING if rows[0]["type"] == "email" else "" if any(in_stix(r) for r in rows) else NO_DETECTION
 
 
 def attribute_id(case, kind, value):
@@ -179,9 +186,9 @@ class Feed:
 
     def csv(self):
         out = io.StringIO()
-        writer = csv.DictWriter(out, COLUMNS, lineterminator="\n")
+        writer = csv.DictWriter(out, [*COLUMNS, "warning"], lineterminator="\n")
         writer.writeheader()
-        writer.writerows(self.rows)
+        writer.writerows({**r, "warning": warning([r])} for r in self.rows)
         return out.getvalue()
 
     def hosts(self):
