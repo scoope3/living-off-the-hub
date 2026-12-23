@@ -9,7 +9,8 @@ github_feature:
 - readme
 feature_abused: The trust people place in source code they can read and in a tool that gives the right answers.
 target:
-- tool-setup
+- software-seekers
+
 - ai-tools
 repository_role: lure
 evidence_level: followed
@@ -22,34 +23,38 @@ route:
   where: elsewhere
 - step: Second program runs unseen
   where: device
-what_the_visitor_sees: A small helper for trading crypto, often one that plugs into an AI tool. It installs
-  from source, starts without an error and gives real results.
+what_the_visitor_sees: A small crypto tool, such as a trading bot or a helper that plugs into an AI tool.
+  It can be installed from its source code, and it seems to do its job.
 how_it_works:
-- The attacker publishes a tool that works, with normal setup steps and no download command in the README.
+- The attacker publishes a tool that seems to work. The README has normal setup steps and no PowerShell
+  download command.
 - A loader sits among the ordinary source files, such as the start-up file of a folder with a harmless name.
 - Starting the tool also starts the loader. It runs in the background while the tool does its job.
 - The loader fetches an encrypted or masked program from the attacker's server, unpacks it and starts it.
-- The second program can keep running after the tool is closed.
+- The loader can run as a separate process, which will probably keep running after the tool is closed.
 variants:
 - The helper installs a Windows program that replaces a copied wallet address with one of the attacker's.
 - The loader hands the decrypted program to a second hidden process and does not write that stage to disk.
-- The loader hides the name of its server, in a different way in each repository.
+- The loader hides the name of its server. Four loaders did this in four different ways.
+- Forks keep the loader online after the original repository is taken down.
 seen_in:
 - case: fake-mcp-servers-clipboard-wallet-swap
   source: case-page
   dates: Repository published 2026-12-18.
   shows: A helper for AI tools looks up airdrop points on the Lighter exchange, and two of its tools really
-    ask Lighter. One of its Python files downloads a masked Windows program that swaps copied wallet addresses.
+    ask Lighter. One of its Python files downloads a masked program for 64-bit Windows that swaps copied
+    wallet addresses.
     It fetches and installs that program again every 60 seconds.
 - case: fake-mcp-servers-clipboard-wallet-swap
   source: case-page
   dates: Read 2026-12-22.
   shows: Four repositories of the MIOU campaign carry a loader that starts with the main script. All four
-    lead to one server, under a name that each hides differently. StepSecurity and Corgea report that these
-    tools work as expected.
+    lead to one server, under a name that each hides differently. StepSecurity reports that MIOU's servers for AI tools
+    run normally while the loader works. OpenSourceMalware found that the advertised feature of one other
+    MIOU tool does nothing.
 detection:
   repository:
-  - look_for: The start-up file (__init__.py) of the tool's own folder, for code that reads a program from
+  - look_for: The start-up file (__init__.py) of the tool's own folder, for code that reads raw data from
       standard input.
     status: used in cases
     basis:
@@ -73,16 +78,21 @@ for_visitors:
   - The code contacts a server that has nothing to do with the service the tool is for.
   - Stars and a long commit history prove nothing.
   what_to_do:
-  - Take the computer off the network. Closing the tool or the AI assistant is not enough.
+  - If you installed such a tool, take the computer off the network. Closing the tool or the AI assistant
+    is not enough.
   - Treat every password, browser session and wallet on that computer as stolen, and replace them from a
     different device.
-  - Do not send crypto from that computer.
+  - Do not send crypto from that computer. Copying an address again is no check, because the program gives
+    the same wrong address each time.
 report_to:
 - GitHub, for the repository and for each fork that holds the loader.
 - The package store, if the tool is also published there.
 attack:
 - id: T1204.002
   name: 'User Execution: Malicious File'
+  check: checked
+- id: T1204.005
+  name: 'User Execution: Malicious Library'
   check: checked
 - id: T1105
   name: Ingress Tool Transfer
@@ -100,12 +110,14 @@ references:
   publisher: OpenSourceMalware
   date: '2026-12-15'
   url: https://opensourcemalware.com/blog/miou-malware-fake-tools
-  about: The loader starts when the tool's helper code is loaded, and the campaign held 1,381 live repositories.
+  about: The loader starts when the tool's helper code is loaded, and the campaign held 1,381 live repositories on 8 and
+    9 December.
 related: []
 limits:
-- We did not get MIOU's current program. Its server did not answer on 2026-12-22.
-- The programs were read and not run, so we did not see an address being swapped.
-- Who is behind either tool, and how many people lost money.
+- We did not get MIOU's current program. Its two download hosts returned only errors on 2026-12-22.
+- The swapping was read in the airdrop helper's program and not seen happening.
+- Whether the airdrop helper and MIOU have the same operator. They are probably separate.
+- Who is behind them, and how many people lost money.
 status: draft
 created: '2026-12-22'
 updated: '2026-12-22'

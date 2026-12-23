@@ -14,7 +14,7 @@ target:
 repository_role: lure
 evidence_level: seen
 route:
-- step: Repository with a link
+- step: Lure repository
   where: github
 - step: github[.]io page of the same account
   where: github
@@ -22,8 +22,8 @@ route:
   where: elsewhere
 - step: What it delivers was not seen
   where: unknown
-what_the_visitor_sees: A repository that appears to offer paid software or a game trainer. Its link opens
-  a web page on a github[.]io address. That page offers a download from another host, or shows a screen
+what_the_visitor_sees: A repository that appears to offer paid software or a game trainer. It has a web page on a github[.]io address.
+  That page offers a download from another host, or shows a screen
   that asks the visitor to copy a PowerShell command.
 how_it_works:
 - The attacker publishes a repository that seems to offer a program.
@@ -43,22 +43,23 @@ seen_in:
   dates: Counted 2026-12-22.
   shows: The Pages sites of 998 repositories open a page on verify-unlock[.]cc (604), bot-protect[.]cc
     (305) or verify-node[.]cc (89). All three names were registered in December 2026.
+    Two of them, verify-unlock[.]cc and verify-node[.]cc, shared a server and the same human check. bot-protect[.]cc
+    used a different server and template.
 - case: github-lure-page-hops
   source: case-page
   dates: 2026-11-26 to 2026-11-29.
-  shows: Twelve repositories link to a Pages site that sets activation-gateway[.]com or activation-gateway[.]cc
-    as its download address. Two such sites had changed
-    to a new host.
+  shows: Twelve repositories each link to a Pages site on their own account. These sites set activation-gateway[.]com
+    or activation-gateway[.]cc as the download address. Two sites of this kind had earlier pointed to activation-suite[.]xyz
+    and unlock-tool[.]cc, up to three days before.
 - case: windows-defender-cc-lure-repos
   source: case-page
   dates: Case published 2026-11-20.
   shows: A few repositories of this case carry no command and point to the owner's GitHub Pages site.
-    Where some of them lead is not known.
+    For some of them, where that site leads is not known.
 - case: fake-desktop-app-share-links
   source: case-page
   dates: '2026-12-07'
-  shows: Five share links led to one GitHub Pages site with fake download pages. The download button
-    was not pressed.
+  shows: Five share links led to one GitHub Pages site with fake download pages.
 detection:
   repository: []
   account: []
@@ -124,8 +125,8 @@ related:
 - link-laundering
 - hot-swap
 limits:
-- We did not get the final command from the three December hosts, or what the two activation-gateway hosts
-  deliver.
+- The command behind the three December hosts.
+- What the two activation-gateway hosts deliver.
 - Whether one operator runs all of these repositories.
 - How many people followed the links.
 status: draft
