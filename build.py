@@ -273,24 +273,17 @@ class Site:
         def link(path, text):
             return f'<a href="{repo}/{path}" rel="noopener noreferrer">{text}</a>'
 
-        def way(title, text, form, action):
-            return f'<li><h2>{title}</h2><div><p>{text}</p><p>{link(f"issues/new?template={form}.yml", action)}</p></div></li>'
+        def way(title, text, form):
+            return f'<li><h2>{link(f"issues/new?template={form}.yml", title)}</h2><p>{text}</p></li>'
         ways = (
-            way("Technique", "A way of abusing GitHub that is not listed yet. It needs a public report or a Groundwork case as its source.",
-                "technique", "Open the technique form"),
-            way("Detection rule", "A new Sigma rule for a technique with a Groundwork case, or a better version of a rule. A rule is shown here only after it has been tested on recorded events.", "rule", "Open the rule form"),
-            way("Correction", "A mistake in a text, a link or an ATT&amp;CK number.", "correction", "Open the correction form"),
-            way("False positive", "A rule, a check or an indicator that matches something harmless.", "correction", "Open the false positive form"))
+            way("Technique", "A way of abusing GitHub that is not listed yet, with a public report or a Groundwork case as its source.", "technique"),
+            way("Detection rule", "A Sigma rule for a technique with a Groundwork case. It is shown here after it has been tested on recorded events.", "rule"),
+            way("Correction", "A mistake in a text or a link, or a rule or an indicator that matches something harmless.", "correction"))
         private = f'<a href="{repo}/security/advisories/new" rel="noopener noreferrer">private report</a>'
         body = f"""<div class="intro"><h1>Contribute</h1>
-<p>Send a technique, a detection rule, a correction or a false positive with a form on GitHub. You need a GitHub account, and everything in a form is public.</p></div>
+<p>Send a technique, a detection rule or a correction with a form on GitHub.</p></div>
 <ul class="feeds" aria-label="What to send">{"".join(ways)}</ul>
 <div class="prose">
-<section><h2>Leave out</h2>
-<ul><li>Live addresses. Write example[.]com. Only the link to a public report stays as it is.</li>
-<li>Commands that can be run. Describe what they do.</li>
-<li>Files, samples and stolen data.</li>
-<li>Names, account names and e-mail addresses of possible victims. If a correction is about one of these, send it as a {private}.</li></ul></section>
 <section><h2>Pull requests</h2>
 <ol><li>For a technique, copy the {link("blob/main/templates/technique.yaml", "template")} into techniques/ and fill it in. For a rule, add a Sigma file to rules/.</li>
 <li>Run check.py. It names what is missing or not allowed.</li>
@@ -303,7 +296,7 @@ class Site:
 <section><h2>Abuse and vulnerabilities</h2>
 <p>Don't post these here. <a href="https://docs.github.com/en/communities/maintaining-your-safety-on-github/reporting-abuse-or-spam" rel="noopener noreferrer">Report a malicious repository or account</a> to GitHub, and send a vulnerability in GitHub to its <a href="https://bounty.github.com/" rel="noopener noreferrer">bug bounty program</a>. Send a vulnerability in LOLHub itself as a {private}.</p></section>
 </div>"""
-        return self.page(f"Contribute | {self.name}", "How to send a technique, a detection rule, a correction or a false positive.", body, current="contribute")
+        return self.page(f"Contribute | {self.name}", "How to send a technique, a detection rule or a correction.", body, current="contribute")
 
     def indicators(self):
         """The four formats of the one list, and nothing else. The files by type and by case and the CSV files keep their addresses, and are not listed."""

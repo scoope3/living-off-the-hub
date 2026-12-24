@@ -212,9 +212,9 @@ class Contribute(unittest.TestCase):
         page, repo = files["contribute.html"].decode(), library.load(ROOT)[0]["repository_url"]
         self.assertIn(LABEL, page)
         paths = re.findall(re.escape(repo) + r'/([^"]+)"', page)
-        self.assertEqual(paths.count("security/advisories/new"), 2)
+        self.assertEqual(paths.count("security/advisories/new"), 1)
         paths = [p for p in paths if p != "security/advisories/new"]
-        self.assertEqual(len(paths), 6)
+        self.assertEqual(len(paths), 5)
         for path in paths:
             form = path.removeprefix("issues/new?template=")
             self.assertTrue((ROOT / ".github/ISSUE_TEMPLATE" / form if form != path else ROOT / path.removeprefix("blob/main/")).is_file(), path)
