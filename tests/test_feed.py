@@ -139,9 +139,9 @@ class FeedTest(unittest.TestCase):
 
     def test_every_technique_is_listed_once_under_its_first_stage(self):
         page = self.files()["index.html"]
-        ids = [x["id"] for x in build.Site(ROOT).entries]
+        ids = [x["id"] for x in build.Site(ROOT, entries_out=BAD.entries).entries]
         self.assertEqual(sorted(re.findall(r'href="techniques/([^"]+)\.html"', page)), sorted(ids))
-        order = list(build.library.closed_list(build.Site(ROOT).schema, "stage"))
+        order = list(build.library.closed_list(build.Site(ROOT, entries_out=BAD.entries).schema, "stage"))
         shown = re.findall(r'class="stage at-([a-z-]+)"', page)
         self.assertEqual(shown, [s for s in order if s in shown])
 

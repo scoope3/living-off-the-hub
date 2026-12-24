@@ -11,7 +11,7 @@ name: FILL IN a short name
 aliases: []
 summary: FILL IN what the attacker does, in one or two sentences
 
-# The ATT&CK tactic, one or more: resource-development, initial-access, execution, stealth
+# The ATT&CK tactic that fits the effect best, one or more: resource-development, initial-access, execution, stealth
 stage:
 - FILL IN
 # One or more: readme, releases, pages, stars, accounts, forks, commits, not-stated

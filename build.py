@@ -90,8 +90,8 @@ class Site:
 <a class="skip" href="#main">Skip to content</a>
 <header class="top wrap">
 <a class="brand" href="{up}index.html">{HOOK}<span>{brand}</span></a>
-<button class="theme" type="button" hidden>Light mode</button>
 <nav aria-label="Main">{nav("index.html", "Techniques", "index")}{nav("coverage.html", "Detection", "coverage") if self.detections else ""}{nav("indicators.html", "Feeds", "indicators") if self.feed else ""}{nav("contribute.html", "Contribute", "contribute")}{nav("about.html", "About", "about")}</nav>
+<button class="theme" type="button" hidden>Light mode</button>
 </header>
 <main id="main" class="wrap" tabindex="-1">
 {body}
