@@ -81,6 +81,12 @@ for_visitors:
   - If you ran one, take the computer off the network. Treat every password, browser session and wallet
     on it as stolen, and replace them from a different device.
   - If you forked such a tool yourself, delete your fork.
+prevention:
+- kind: block
+  advice: Block the servers of the loaders, because a block on the original repository does not
+    cover its forks.
+  basis:
+  - fake-mcp-servers-clipboard-wallet-swap
 report_to:
 - Report each fork to GitHub by its own address, because a report about the original alone can leave the
   forks online.

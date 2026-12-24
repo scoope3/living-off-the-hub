@@ -102,6 +102,20 @@ for_visitors:
     a different device.
   - Don't send crypto from that computer, and don't copy an address again as a check, because the program
     gives you the same wrong address each time.
+prevention:
+- kind: block
+  advice: Block the hosts of the loaders, which are named under Detection.
+  basis:
+  - fake-mcp-servers-clipboard-wallet-swap
+- kind: allow-list
+  advice: Allow a helper for an AI tool only after someone has read its code, including the
+    start-up file of its own folder.
+  basis:
+  - fake-mcp-servers-clipboard-wallet-swap
+- kind: switch on
+  advice: Switch on logs of changes to the registry class keys of each user.
+  basis:
+  - fake-mcp-servers-clipboard-wallet-swap
 report_to:
 - Report the repository to GitHub, and do the same for each fork that holds the loader.
 - If the tool is also published in a package store, report it there too.

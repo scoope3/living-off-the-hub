@@ -1,0 +1,27 @@
+title: Microsoft Defender Exclusion for a Temporary Folder
+id: d3b7e915-84c2-4f60-a1d8-5e92c06b3f7a
+status: experimental
+description: |
+    A folder or file under a temporary folder is added to the paths that Microsoft Defender does not scan.
+    A script behind pasted README commands does this for a folder of its own when it has administrator rights.
+author: LOLHub
+date: 2026-12-23
+license: CC-BY-4.0
+tags:
+    - attack.defense-impairment
+    - attack.t1685
+logsource:
+    product: windows
+    category: registry_set
+    definition: Registry logging must cover the Microsoft Defender exclusions
+detection:
+    selection_list:
+        TargetObject|contains: '\Windows Defender\Exclusions\Paths\'
+    selection_folder:
+        TargetObject|contains:
+            - '\AppData\Local\Temp\'
+            - '\Windows\Temp\'
+    condition: all of selection_*
+falsepositives:
+    - Administrators and software installers that exclude a temporary folder on purpose
+level: medium

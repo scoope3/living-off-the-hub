@@ -374,6 +374,39 @@
       "minItems": 1,
       "uniqueItems": true
     },
+    "prevention": {
+      "type": "array",
+      "description": "What an organisation can block, allow or switch on. Optional, and only what a published case supports.",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "kind",
+          "advice",
+          "basis"
+        ],
+        "properties": {
+          "kind": {
+            "$ref": "#/$defs/prevention_kind"
+          },
+          "advice": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 200
+          },
+          "basis": {
+            "type": "array",
+            "items": {
+              "$ref": "#/$defs/basis"
+            },
+            "minItems": 1,
+            "uniqueItems": true
+          }
+        }
+      },
+      "minItems": 1,
+      "uniqueItems": true
+    },
     "related": {
       "type": "array",
       "items": {
@@ -662,6 +695,25 @@
           "uniqueItems": true
         }
       }
+    },
+    "prevention_kind": {
+      "oneOf": [
+        {
+          "const": "block",
+          "title": "Block",
+          "description": "Something to block."
+        },
+        {
+          "const": "allow-list",
+          "title": "Allow-list",
+          "description": "What may be allowed, and what is no reason to allow something."
+        },
+        {
+          "const": "switch on",
+          "title": "Switch on",
+          "description": "A log or a setting to switch on."
+        }
+      ]
     },
     "sigma_rule": {
       "type": "object",

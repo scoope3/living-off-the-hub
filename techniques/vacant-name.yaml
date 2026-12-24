@@ -99,6 +99,18 @@ for_visitors:
   - If a wallet key was among them, move the funds to a new wallet before anything else.
   - Remove the name from the settings of your AI tool.
   - If you maintain a project, register the package name before your instructions use it.
+prevention:
+- kind: block
+  advice: Block the package names weex-mcp and mcp-aevo-server.
+  basis:
+  - mcp-aevo-server-unclaimed-name
+  - weex-mcp-unclaimed-name
+- kind: allow-list
+  advice: Allow a package only after someone has checked its publisher and its upload date in the
+    package store.
+  basis:
+  - mcp-aevo-server-unclaimed-name
+  - weex-mcp-unclaimed-name
 report_to:
 - Report the package to the package store, through its own way of reporting malware.
 - Tell the maintainer of the project whose instructions name the package, so that the line can be fixed.

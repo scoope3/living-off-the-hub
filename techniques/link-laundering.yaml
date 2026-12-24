@@ -85,6 +85,11 @@ detection:
     status: seen in cases
     basis:
     - fake-desktop-app-share-links
+rules:
+- name: link-laundering-installer-brings-node
+  about: This rule catches an MSI installer that writes the Node.js program outside its normal
+    folder, which some honest programs do too, and it needs logging of new files switched on, for
+    example in Sysmon (event 11).
 honest_lookalikes:
 - Share links, publishing pages, cloud workers and GitLab all have honest uses, so don't block the services
   as a whole.
@@ -101,6 +106,21 @@ for_visitors:
   - If you only downloaded the ZIP file, delete it without opening it.
   - If you ran the installer, assume that saved passwords, browser sessions, wallets and developer keys
     may have been taken, and replace them from a different device.
+prevention:
+- kind: block
+  advice: Block the hosts in the feeds, and leave the sharing and publishing services as a whole
+    open.
+  basis:
+  - fake-desktop-app-share-links
+  - windows-defender-cc-lure-repos
+- kind: allow-list
+  advice: Allow Node.js only where it was installed on purpose.
+  basis:
+  - fake-desktop-app-share-links
+- kind: switch on
+  advice: Switch on logs for new files, and watch the exclusion list of Microsoft Defender.
+  basis:
+  - fake-desktop-app-share-links
 report_to:
 - Report the repository to GitHub, and report the single page, link or file to each service on the route.
 attack:
