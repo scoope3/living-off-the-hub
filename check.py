@@ -4,6 +4,9 @@
     python3 check.py                          checks the entries
     python3 check.py --cases ../groundwork    also checks case links and account names
     python3 check.py --pull-request           also checks the samples of the rules and the template
+    python3 check.py --left-out               says only whether the website would be built without some file
+
+The website build only warns about a name from the cases, or about `related` in one direction. Here both are problems.
 """
 import argparse
 import ast
@@ -71,6 +74,21 @@ FOREIGN = re.compile("[^\n -~\u201c\u201d\u2013\u2014]")    # plain ASCII and tw
 COMMON_NAMES = set("""account accounts android app apps client code demo docs documentation download downloads example file files free game games git
     github gitlab index installer link links linux macos main node package packages page pages program programs project python readme release releases
     repo repository script scripts server setup site software test tests tool tools web website windows""".split())
+
+
+LEFT_OUT = 3     # the exit code of --left-out when an entry or a rule is left out; the workflow knows it
+
+
+class Warned(str):
+    """A problem that the website build only warns about."""
+
+
+def name_problems(where, text, name_rx, case_rx):
+    """A name from the private notes, or from the cases. Anybody can choose the name of a lure repository, so the second only warns."""
+    for rx, kind in ((name_rx, str), (case_rx, Warned)):
+        if rx and (m := rx.search(text)):
+            yield kind(f"[name] {where}: {m.group()!r} is an account, repository or person name")
+            return
 
 
 def form_problems(where, text):
@@ -153,7 +171,7 @@ def pattern_problems(where, field, text, config):
         try:
             re.compile(text)
             if patterns.unsafe(text):
-                yield f"[rule] {where}: repeats a part that repeats itself, which can take minutes on a short text"
+                yield f"[rule] {where}: repeats a part that repeats itself, or holds too many repeats side by side, which can take minutes on a short text"
         except (re.error, OverflowError, RecursionError):
             yield f"[rule] {where}: is not a pattern that can be read"
 
@@ -204,7 +222,7 @@ def detection_problems(detection, config):
 RULE_TEXT = 500          # characters in one text of a rule file
 
 
-def rule_problems(path, config, schema, name_rx=None):
+def rule_problems(path, config, schema, name_rx=None, case_rx=None):
     """Everything wrong with one file in rules/, and its id."""
     if path.is_symlink() or not path.is_file() or not RULE_FILE.fullmatch(path.name):
         return ["[rule] only files named like some-name.yml belong in rules/"], None
@@ -235,8 +253,7 @@ def rule_problems(path, config, schema, name_rx=None):
     for where, text in library.strings(rule):
         if re.search(r"[^\n -~]", text):
             problems.append(f"[rule] {where}: holds a hidden or foreign sign")
-        if name_rx and (m := name_rx.search(text)):
-            problems.append(f"[name] {where}: {m.group()!r} is an account, repository or person name")
+        problems += name_problems(where, text, name_rx, case_rx)
         if len(text) > RULE_TEXT:          # before the patterns below: a long text can cost them minutes, and with them the hourly build
             problems.append(f"[rule] {where}: longer than {RULE_TEXT} characters")
             continue
@@ -268,15 +285,18 @@ class Found(typing.NamedTuple):
     entries: dict     # file in techniques/ -> what is wrong with it: the build leaves it out
     rules: dict       # file in rules/ -> what is wrong with it: the build leaves it out
     count: int        # number of entries
+    warnings: typing.Sequence = ()    # lines that the build only prints; run() counts them as problems
 
 
 def run(root, cases=None):
-    problems, bad_rules, count = examine(root, cases)
-    return problems + rule_messages(bad_rules), count
+    """Every problem, as a pull request is checked."""
+    found = findings(root, cases)
+    return found.problems + entry_messages(found.entries) + rule_messages(found.rules) + list(found.warnings), found.count
 
 
 def examine(root, cases=None):
-    """What is wrong with the library and its entries, what is wrong with single files in rules/, and the number of entries."""
+    """What is wrong with the library and its entries, what is wrong with single files in rules/, and the number of entries.
+    Warnings are not in it."""
     found = findings(root, cases)
     return found.problems + entry_messages(found.entries), found.rules, found.count
 
@@ -300,7 +320,7 @@ def is_missing(cases, key):
     return "" if (cases / name).is_file() else name
 
 
-def entry_problems(path, config, schema, name_rx, rules, cases):
+def entry_problems(path, config, schema, name_rx, case_rx, rules, cases):
     """Everything wrong with one file in techniques/, except how it fits the other entries. Also the entry, if its fields are in order."""
     if path.is_symlink() or not path.is_file() or not ENTRY_FILE.fullmatch(path.name):
         return ["[file] only files named like some-name.yaml belong in techniques/"], None
@@ -316,8 +336,7 @@ def entry_problems(path, config, schema, name_rx, rules, cases):
         return problems, None
     for where, text in library.strings(entry):
         problems += list(form_problems(where, text)) or text_problems(where, text, config)
-        if name_rx and (m := name_rx.search(text)):
-            problems.append(f"[name] {where}: {m.group()!r} is an account, repository or person name")
+        problems += name_problems(where, text, name_rx, case_rx)
     if shape:
         return problems, None
     if path.stem != entry["id"]:
@@ -366,7 +385,7 @@ def findings(root, cases=None):
     if set(library.closed_list(schema, "basis")) - {"corrections-log"} != set(config["cases"]):
         problems.append("[schema] the cases in config.yaml and schema.json differ")
 
-    names = set()
+    names, found = set(), set()
     notes = root / "internal" / "names.txt"
     if notes.is_file():
         names.update(notes.read_text(encoding="utf-8").split())
@@ -374,18 +393,23 @@ def findings(root, cases=None):
         found = case_names(cases)
         if not found:
             problems.append(f"[case link] no indicator files found under {cases}")
-        names |= found
-    name_rx = names_pattern(names)
+    name_rx, case_rx = names_pattern(names), names_pattern(found) if cases else None
+    warnings = []
+
+    def blocking(name, found, lines):
+        """The problems of one file that leave it out. Its warnings are set aside, written by rule_messages() or entry_messages()."""
+        warnings.extend(lines({name: [message for message in found if isinstance(message, Warned)]}))
+        return [message for message in found if not isinstance(message, Warned)]
 
     rules, rule_ids = {}, {}
     if (root / "rules").is_dir():
         rules = {path.name: path for path in sorted((root / "rules").iterdir())}
     for path in rules.values():
         try:
-            found, key = rule_problems(path, config, schema, name_rx)
+            found, key = rule_problems(path, config, schema, name_rx, case_rx)
         except Exception as error:    # the check of one rule must not hold back everything else
             found, key = [f"[rule] {type(error).__name__}: could not be checked"], None
-        if found:
+        if found := blocking(path.name, found, rule_messages):
             bad_rules[path.name] = found
         if isinstance(key, str):
             rule_ids.setdefault(key, []).append(path.name)
@@ -396,10 +420,10 @@ def findings(root, cases=None):
     good = {}
     for path in paths:
         try:
-            found, entry = entry_problems(path, config, schema, name_rx, rules, cases)
+            found, entry = entry_problems(path, config, schema, name_rx, case_rx, rules, cases)
         except Exception as error:    # nor the check of one entry
             found, entry = [f"[file] {type(error).__name__}: could not be checked"], None
-        if found:
+        if found := blocking(path.name, found, entry_messages):
             bad_entries[path.name] = found
         if entry is not None:
             good[path.stem] = entry
@@ -409,12 +433,12 @@ def findings(root, cases=None):
             if other == key or other not in stems:
                 bad_entries.setdefault(f"{key}.yaml", []).append(f"[related] {other!r} is not the id of another entry")
             elif other in good and key not in good[other]["related"]:
-                bad_entries.setdefault(f"{key}.yaml", []).append(f"[related] {other!r} does not point back")
+                warnings.append(f"[related] {key}.yaml names {other!r}, and {other}.yaml does not name {key!r}")
     used = {rule["name"] for entry in good.values() if not library.from_report(entry) for rule in entry.get("rules", [])}
     for name, path in rules.items():
         if path.stem not in used:
             bad_rules.setdefault(name, []).append("[rule] no entry shows this rule")
-    return Found(problems, dict(sorted(bad_entries.items())), bad_rules, len(paths))
+    return Found(problems, dict(sorted(bad_entries.items())), bad_rules, len(paths), warnings)
 
 
 # --- files that only a pull request is checked for: none of them is published, so a problem there never holds back the website
@@ -491,8 +515,12 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument("--cases", type=pathlib.Path, help="local checkout of the case repository")
     parser.add_argument("--pull-request", action="store_true", help="also check tests/samples/ and templates/")
+    parser.add_argument("--left-out", action="store_true", help=f"only say whether a file is left out: exit code {LEFT_OUT} if so")
     parser.add_argument("--root", type=pathlib.Path, default=library.ROOT, help=argparse.SUPPRESS)
     args = parser.parse_args()
+    if args.left_out:
+        found = findings(args.root, args.cases)
+        return LEFT_OUT if found.entries or found.rules else 0
     problems, count = run(args.root, args.cases)
     if args.pull_request:
         problems += pull_request_problems(args.root, args.cases)

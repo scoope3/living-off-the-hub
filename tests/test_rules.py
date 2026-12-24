@@ -152,6 +152,17 @@ FAULTS = {
 }
 
 
+def mutual(root):
+    """Drop every `related` that points one way only, so that a copy starts without that warning whatever the entries here hold."""
+    paths = {path.stem: path for path in (root / "techniques").glob("*.yaml")}
+    related = {key: library.read_yaml(path)["related"] for key, path in paths.items()}
+    for key, path in paths.items():
+        kept = [other for other in related[key] if key in related.get(other, [])]
+        if kept != related[key]:
+            text = re.sub(r"(?m)^related:.*\n(?:- .*\n)*", f"related: {json.dumps(kept)}\n", path.read_text(encoding="utf-8"))
+            path.write_text(text, encoding="utf-8")
+
+
 class Rules(unittest.TestCase):
     def setUp(self):
         tmp = tempfile.TemporaryDirectory()
@@ -168,6 +179,7 @@ class Rules(unittest.TestCase):
         """A copy of the library in which one entry shows the sample rule and no other rule exists."""
         root = self.tmp / "copy"
         shutil.copytree(ROOT, root, ignore=shutil.ignore_patterns(".git", "internal", "__pycache__"))
+        mutual(root)
         add_rule(root, about, rule)
         return root
 
@@ -291,16 +303,17 @@ class Rules(unittest.TestCase):
         return cases
 
     def test_a_bad_rule_is_left_out_and_the_rest_is_published(self):
-        """The name of a new lure repository can turn a good rule into a bad one, without any change here."""
         root = self.copy()
         text = (root / "rules/sample-rule.yml").read_text().replace("11111111", "22222222").replace("'PLANT'", "'some words'")
         (root / "rules/good-rule.yml").write_text(text)
         with (root / "techniques/hot-swap.yaml").open("a", encoding="utf-8") as f:
             f.write("- name: good-rule\n  about: Another sentence.\n")
-        cases = self.cases("PLANT")
+        rule = root / "rules/sample-rule.yml"
+        rule.write_text(rule.read_text().replace("A line for the tests.", "See bad-host.cc now."))
+        cases = self.cases("thing")
         code, printed, out = self.build(root, cases)
         self.assertEqual(code, build.RULES_LEFT_OUT, printed)
-        self.assertIn("rules/sample-rule.yml: [name]", printed)
+        self.assertIn("rules/sample-rule.yml: [live address]", printed)
         self.assertNotIn("rules/good-rule.yml", printed)
         self.assertEqual([p.name for p in (out / "rules").iterdir()], ["good-rule.yml"])
         for path in out.rglob("*"):

@@ -270,7 +270,7 @@ class Contribute(unittest.TestCase):
                     if step.get("uses", "").startswith("actions/checkout@"):
                         self.assertIs(step["with"]["persist-credentials"], False)
         self.assertEqual(expressions, {"github.ref", "steps.site.outputs.rules", "steps.deployment.outputs.page_url",
-                                       "!cancelled() && needs.build.outputs.rules == 'left-out'"})
+                                       "steps.tests.outputs.tests", "!cancelled() && (needs.build.outputs.rules != '' || needs.build.outputs.tests != '')"})
         jobs = library.read_yaml(folder / "website.yml")["jobs"]
         self.assertEqual(jobs["publish"]["if"], "github.ref == 'refs/heads/main' && github.event_name != 'pull_request'")
         self.assertEqual(jobs["publish"]["environment"]["name"], "github-pages")
@@ -282,18 +282,35 @@ class Contribute(unittest.TestCase):
         self.assertNotIn("if", tests)
 
     def test_failing_tests_stop_everything_but_a_build_that_leaves_an_entry_out(self):
-        """The step of the workflow, run with a stand-in for Python: (event, tests pass, check passes, tests of the feeds pass) -> step passes."""
+        """The step of the workflow, run with a stand-in for Python: (event, tests pass, exit code of --left-out, tests of the feeds pass)
+        -> the step passes, the tests of the feeds decided. A bad sample or a crash of the check is no reason to use them."""
         steps = library.read_yaml(ROOT / ".github/workflows/website.yml")["jobs"]["build"]["steps"]
         script, = [s["run"] for s in steps if "unittest" in s.get("run", "")]
-        python = self.root / "python"
-        python.write_text('#!/bin/sh\ncase "$*" in *test_feed.py) exit $FEED;; *unittest*) exit $TESTS;; check.py\\ --pull-request) exit $CHECK;; esac\nexit 9\n')
+        python, output = self.root / "python", self.root / "output"
+        python.write_text('#!/bin/sh\ncase "$*" in *test_feed.py) exit $FEED;; *unittest*) exit $TESTS;; check.py\\ --left-out) exit $LEFT;; '
+                          'check.py\\ --pull-request) exit 1;; esac\nexit 9\n')
         python.chmod(0o755)
-        for event, tests, checked, feeds, passes in (("schedule", 0, 1, 1, True), ("pull_request", 0, 0, 0, True), ("pull_request", 1, 1, 0, False),
-                                                     ("schedule", 1, 0, 0, False), ("schedule", 1, 1, 0, True), ("push", 1, 1, 1, False)):
-            with self.subTest(event=event, tests=tests, checked=checked, feeds=feeds):
-                env = {"PATH": f"{self.root}{os.pathsep}/usr/bin:/bin", "GITHUB_EVENT_NAME": event, "TESTS": str(tests), "CHECK": str(checked), "FEED": str(feeds)}
+        for event, tests, left, feeds, passes, fallback in (
+                ("schedule", 0, 3, 1, True, False), ("pull_request", 0, 0, 0, True, False), ("pull_request", 1, 3, 0, False, False),
+                ("schedule", 1, 0, 0, False, False), ("schedule", 1, 1, 0, False, False), ("schedule", 1, 3, 0, True, True),
+                ("push", 1, 3, 1, False, True)):
+            with self.subTest(event=event, tests=tests, left=left, feeds=feeds):
+                output.write_text("")
+                env = {"PATH": f"{self.root}{os.pathsep}/usr/bin:/bin", "GITHUB_EVENT_NAME": event, "GITHUB_OUTPUT": str(output),
+                       "TESTS": str(tests), "LEFT": str(left), "FEED": str(feeds)}
                 result = subprocess.run(["bash", "-e", "-c", script], env=env, capture_output=True)
                 self.assertEqual(result.returncode == 0, passes)
+                self.assertEqual(output.read_text(), "tests=feeds-only\n" if fallback else "")
+
+    def test_only_a_file_that_is_left_out_counts_as_left_out(self):
+        command = [sys.executable, str(ROOT / "check.py"), "--left-out", "--root", str(self.root)]
+        code = lambda: subprocess.run(command, capture_output=True).returncode
+        self.assertEqual(code(), 0)
+        with (self.root / "tests/samples/link-laundering-installer-brings-node.yaml").open("a") as f:
+            f.write("- {Image: 'evil.com'}\n")
+        self.assertEqual(code(), 0)
+        self.save(name="other.yml")
+        self.assertEqual(code(), check.LEFT_OUT)
 
     # --- what only a pull request is checked for
 
@@ -383,9 +400,11 @@ class Contribute(unittest.TestCase):
 
     def test_patterns_that_repeat_a_repeated_part(self):
         for text in (r"(\w+\s?)+", r"(\w+\s?)+$-p", r"(a|a)+", r"(\w+\d-?)+", r"(a*)*", r"((a+))+", r"(\w+\w+-)+", r"(?:a|aa)+x", r"(\w+){2,9}", r"(x(a+)+)?",
-                     r"(?=(a+)+)b", r"(a+?)+", r"(\w+|\d-)+"):
+                     r"(?=(a+)+)b", r"(a+?)+", r"(\w+|\d-)+", r"(?:ab|a|b)+", r"(?:a{2}b|aab)+", r"(?:a{0}b|b)+", r"(?:\s*-?\w+)*",
+                     r"\w*" * 8, "a?" * 24, "a?" * 24 + "a" * 24, r"(?:\w*)?" * 8, r".*a" * 6):
             self.assertTrue(patterns.unsafe(text), text)
-        for text in (r"\w+\s?", r"(ab)+", r"(?:a|b)+", r"(?:-[a-z]+[\s:]+|alias\s+|cmdlet\s+)*", r"\s*\(+", r"(?:a+)?", r"a{3}(b|c)"):
+        for text in (r"\w+\s?", r"(ab)+", r"(?:a|b)+", r"(?:-[a-z]+[\s:]+|alias\s+|cmdlet\s+)*", r"\s*\(+", r"(?:a+)?", r"a{3}(b|c)", r"(?:gcm|gal)+", r"(?:\s*-\w+)*", r"(?:a{2}b|aac)+",
+                     r"\w*-" * 8, r"\s+\S+" * 8, r".*one.*two.*"):
             self.assertFalse(patterns.unsafe(text), text)
 
     def test_the_check_ends_with_plain_words(self):
@@ -442,6 +461,7 @@ class LeftOut(test_rules.Rules):
         self.root = self.tmp / "library"
         shutil.copytree(ROOT, self.root, ignore=shutil.ignore_patterns(".git", "internal", "__pycache__"))
         test_rules.add_rule(self.root, rule=test_rules.RULE.replace("PLANT", "some words"))
+        test_rules.mutual(self.root)
 
     def built(self, cases):
         code, printed, out = self.build(self.root, cases)
@@ -458,13 +478,48 @@ class LeftOut(test_rules.Rules):
         self.assertIn("techniques/readme-paste-trap.html", files)
         self.assertEqual(check.examine(self.root, self.tmp / "cases-repo")[0], [])
 
-    def test_a_name_that_some_entries_hold(self):
-        cases = self.cases("zebra")
+    def command(self, *more):
+        return subprocess.run([sys.executable, str(ROOT / "check.py"), "--root", str(self.root), *more], capture_output=True, text=True)
+
+    def test_a_name_from_the_cases_only_warns_in_the_build(self):
+        """Anybody can choose the name of a lure repository, so it must not take a page or a rule off the site."""
         path = self.root / "techniques/hot-swap.yaml"
         path.write_text(path.read_text(encoding="utf-8").replace("limits:\n", "limits:\n- It may use a zebra.\n"), encoding="utf-8")
+        cases = self.cases("zebra")
         code, printed, files = self.built(cases)
-        self.assertEqual(code, build.RULES_LEFT_OUT)
+        self.assertEqual(code, build.WARNED, printed)
         self.assertIn("hot-swap.yaml: [name] limits[1]: 'zebra' is an account", printed)
+        self.assertIn("techniques/hot-swap.html", files)
+        self.assertIn(b"some-owner/zebra", files["feed/indicators.csv"])
+        for more in ((), ("--pull-request",)):    # a pull request is refused as before
+            result = self.command("--cases", str(cases), *more)
+            self.assertEqual(result.returncode, 1, result.stdout + result.stderr)
+            self.assertIn("hot-swap.yaml: [name] limits[1]: 'zebra'", result.stdout)
+
+    def test_a_name_from_the_cases_keeps_a_rule(self):
+        root, self.root = self.root, self.copy()
+        cases = self.cases("PLANT")
+        code, printed, files = self.built(cases)
+        self.assertEqual(code, build.WARNED, printed)
+        self.assertIn("rules/sample-rule.yml: [name]", printed)
+        self.assertIn("rules/sample-rule.yml", files)
+        self.assertEqual(self.command("--cases", str(cases)).returncode, 1)
+
+    def test_a_name_in_the_private_notes_still_leaves_the_entry_out(self):
+        (self.root / "internal").mkdir()
+        (self.root / "internal/names.txt").write_text("zebra\n")
+        path = self.root / "techniques/hot-swap.yaml"
+        path.write_text(path.read_text(encoding="utf-8").replace("limits:\n", "limits:\n- It may use a zebra.\n"), encoding="utf-8")
+        code, printed, files = self.built(self.cases("zebra"))
+        self.assertEqual(code, build.RULES_LEFT_OUT, printed)
+        self.assertNotIn("techniques/hot-swap.html", files)
+
+    def test_a_live_host_beside_a_name_from_the_cases_leaves_the_entry_out(self):
+        path = self.root / "techniques/hot-swap.yaml"
+        path.write_text(path.read_text(encoding="utf-8").replace("limits:\n", "limits:\n- A zebra at bad-host.cc now.\n"), encoding="utf-8")
+        cases = self.cases("zebra")
+        code, printed, files = self.built(cases)
+        self.assertEqual(code, build.RULES_LEFT_OUT, printed)
         self.assertNotIn("techniques/hot-swap.html", files)
         self.assertIn(b"some-owner/zebra", files["feed/indicators.csv"])
         entries = json.loads(files["entries.json"])["entries"]
@@ -472,6 +527,22 @@ class LeftOut(test_rules.Rules):
         self.assertNotIn("hot-swap", {key for x in entries for key in x["related"]})
         for name, data in files.items():
             self.assertNotIn(b"hot-swap", data, name)
+
+    def test_related_in_one_direction_drops_no_entry(self):
+        cases = self.cases("thing")
+        for key, related in (("hot-swap", []), ("star-stuffing", ["hot-swap"])):
+            path = self.root / f"techniques/{key}.yaml"
+            path.write_text(yaml.safe_dump({**library.read_yaml(path), "related": related}, sort_keys=False), encoding="utf-8")
+        test_rules.mutual(self.root)    # what the other entries had with these two
+        path = self.root / "techniques/star-stuffing.yaml"
+        path.write_text(yaml.safe_dump({**library.read_yaml(path), "related": ["hot-swap"]}, sort_keys=False), encoding="utf-8")
+        code, printed, files = self.built(cases)
+        self.assertEqual(code, build.WARNED, printed)
+        self.assertIn("[related] star-stuffing.yaml names 'hot-swap', and hot-swap.yaml does not name 'star-stuffing'", printed)
+        self.assertIn("techniques/star-stuffing.html", files)
+        self.assertIn("techniques/hot-swap.html", files)
+        self.assertEqual(self.command().returncode, 1)
+        self.assertEqual(self.command("--left-out").returncode, 0)
 
     def test_a_bad_entry_changes_nothing_in_the_feeds_and_rules(self):
         cases = self.cases("thing")
@@ -484,7 +555,7 @@ class LeftOut(test_rules.Rules):
         path, link = self.root / f"techniques/{SAMPLE}.yaml", self.root / "techniques/link.yaml"
         (self.root / "rules/canary-rule.yml").write_text(test_rules.RULE.replace("11111111", "22222222"))
         for label, data in {"broken": "a: [", "address": text(name="See evil.com"), "rule": text(rules=[rule]), "case claimed": text(evidence_level="followed"),
-                            "alias": "a: &a [x]\nb: *a\n", "other id": text(id="hot-swap"), "relation": text(related=["hot-swap"]), "draft": text(status="draft"),
+                            "alias": "a: &a [x]\nb: *a\n", "other id": text(id="hot-swap"), "relation": text(related=["no-such-entry"]), "draft": text(status="draft"),
                             "deep": "a: " + "[" * 30000, "large": text() + "#" * 40000}.items():
             with self.subTest(label):
                 path.write_text(data)

@@ -19,6 +19,7 @@ import library
 import master
 
 RULES_LEFT_OUT = 3    # the exit code when the site was written without some of the entries or rules; the workflow knows it too
+WARNED = 4            # the exit code when the site was written whole, and a check warned; the workflow knows it too
 SLOT_ORDER = ["repository", "account", "package_registry", "network", "endpoint"]
 
 # The log that a rule needs, by the category in its logsource.
@@ -386,6 +387,8 @@ def run():
     found = check.findings(library.ROOT, args.cases)
     if any(found[:3]):
         print("\n".join(found.problems + check.entry_messages(found.entries) + check.rule_messages(found.rules)))
+    if found.warnings:
+        print("\n".join(["Warnings, which leave nothing out:", *found.warnings]))
     if found.problems:
         print("Nothing was written. Fix this and run it again.")
         return 1
@@ -399,7 +402,7 @@ def run():
     if found.entries or found.rules:
         print("The entries and rules named above were left out.")
         return RULES_LEFT_OUT
-    return 0
+    return WARNED if found.warnings else 0
 
 
 def main():

@@ -90,9 +90,10 @@ class Faults(unittest.TestCase):
         self.assertEqual(jobs["publish"]["needs"], "build")
         # A rule that was left out fails the run after the site is published, and has no say in the publishing.
         self.assertIn(f'"$code" -eq {build.RULES_LEFT_OUT} ', [s for s in jobs["build"]["steps"] if s.get("id") == "site"][0]["run"])
-        self.assertEqual(jobs["build"]["outputs"], {"rules": "${{ steps.site.outputs.rules }}"})
+        self.assertIn(f'"$code" -eq {build.WARNED} ', [s for s in jobs["build"]["steps"] if s.get("id") == "site"][0]["run"])
+        self.assertEqual(jobs["build"]["outputs"], {"rules": "${{ steps.site.outputs.rules }}", "tests": "${{ steps.tests.outputs.tests }}"})
         self.assertEqual(jobs["rules"]["needs"], ["build", "publish"])
-        self.assertEqual(jobs["rules"]["if"], "${{ !cancelled() && needs.build.outputs.rules == 'left-out' }}")
+        self.assertEqual(jobs["rules"]["if"], "${{ !cancelled() && (needs.build.outputs.rules != '' || needs.build.outputs.tests != '') }}")
         self.assertIn("exit 1", jobs["rules"]["steps"][0]["run"])
         self.assertEqual({name for name in jobs if "permissions" in jobs[name]}, {"publish"})
         self.assertNotIn("requirements-test.txt", (ROOT / ".github/workflows/website.yml").read_text())

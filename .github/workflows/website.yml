@@ -18,6 +18,7 @@ jobs:
     timeout-minutes: 10
     outputs:
       rules: ${{ steps.site.outputs.rules }}
+      tests: ${{ steps.tests.outputs.tests }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -40,11 +41,16 @@ jobs:
         if: github.event_name == 'pull_request'
         run: python check.py --pull-request --cases ../groundwork
         working-directory: library
-      # On the main branch a file that fails the check may not stop the feeds: a bad entry is left out below, and samples are not published.
-      # The tests for that file then fail too, and the tests of the feeds decide.
-      - run: |
+      # On the main branch an entry or a rule that fails the check may not stop the feeds: it is left out below. The tests for that file
+      # then fail too. Only then do the tests of the feeds decide, and the run turns red.
+      - id: tests
+        run: |
           python -m unittest discover tests && exit 0
-          if [ "$GITHUB_EVENT_NAME" = pull_request ] || python check.py --pull-request; then exit 1; fi
+          if [ "$GITHUB_EVENT_NAME" = pull_request ]; then exit 1; fi
+          code=0
+          python check.py --left-out || code=$?
+          if [ "$code" -ne 3 ]; then exit 1; fi
+          echo "tests=feeds-only" >> "$GITHUB_OUTPUT"
           python -m unittest discover tests -p test_feed.py
         working-directory: library
       - id: site
@@ -52,6 +58,7 @@ jobs:
           code=0
           python build.py --cases ../groundwork --out ../_site || code=$?
           if [ "$code" -eq 3 ]; then echo "rules=left-out" >> "$GITHUB_OUTPUT"
+          elif [ "$code" -eq 4 ]; then echo "rules=warned" >> "$GITHUB_OUTPUT"
           elif [ "$code" -ne 0 ]; then exit "$code"; fi
         working-directory: library
       - uses: actions/upload-pages-artifact@184611a949513b20f61dfa428290541c8711cfdf # v5.0.1
@@ -71,13 +78,13 @@ jobs:
     steps:
       - id: deployment
         uses: actions/deploy-pages@368f82528645a54fb793d4d04e342629a3f51346 # v5.0.1
-  # An entry or a rule with a problem is not published, and it does not hold back the pages and the feeds. This job then fails after them.
+  # A problem with an entry or a rule does not hold back the pages and the feeds. This job then fails after them.
   rules:
-    if: ${{ !cancelled() && needs.build.outputs.rules == 'left-out' }}
+    if: ${{ !cancelled() && (needs.build.outputs.rules != '' || needs.build.outputs.tests != '') }}
     needs: [build, publish]
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:
       - run: |
-          echo "::error::An entry or a detection rule was left off the website. The log of the build names it."
+          echo "::error::An entry or a detection rule was left off the website, or a check warned. The log of the build names it."
           exit 1
