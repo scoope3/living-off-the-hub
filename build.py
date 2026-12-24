@@ -389,7 +389,7 @@ def run():
         print("\n".join(found.problems + check.entry_messages(found.entries) + check.rule_messages(found.rules)))
     if found.warnings:
         print("\n".join(["Warnings, which leave nothing out:", *found.warnings]))
-    if found.problems:
+    if found.problems or check.crashed(found):
         print("Nothing was written. Fix this and run it again.")
         return 1
     files = render(library.ROOT, args.cases, found.rules, found.entries)

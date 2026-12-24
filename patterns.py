@@ -18,14 +18,15 @@ REPEATS = (codes.MAX_REPEAT, codes.MIN_REPEAT, codes.POSSESSIVE_REPEAT)
 CHOICES = 32            # alternatives of one repeated part that are followed
 LONG = 100              # the signs of a short text: no repeat can take more of them
 STEPS = 40_000_000      # steps through such a text, about half a second
-ROWS = 64               # rows of repeats that are followed on their own
+ROWS = 64               # rows of repeats that are followed
 NESTED = "repeats a part that repeats itself, which can take minutes on a short text"
 CROWDED = ("holds several repeats that can share one text in many ways, which can take very long on a long text. "
            "To look for several words, list them under contains|all")
+UNCLEAR = "holds a part that this check cannot follow. Write it more simply"
 
 
 class Unclear(Exception):
-    """A repeated part that this check cannot follow. It counts as unsafe."""
+    """A part that this check cannot follow. It counts as unsafe."""
 
 
 def signs(op, value):
@@ -89,11 +90,13 @@ def starts(elements):
 
 
 def apart(one, other):
-    """Whether no text can begin both of two alternatives."""
+    """Whether no text can begin both of two alternatives. Behind an element that varies and that both can begin with, this is not followed."""
     for i, (a, b) in enumerate(zip(one, other)):
         if a[1] or b[1]:
             (here, empty), (there, also_empty) = starts(one[i:]), starts(other[i:])
-            return not (empty or also_empty or here & there)
+            if empty or also_empty or here & there:
+                raise Unclear
+            return True
         if not a[0] & b[0]:
             return True
     return False
@@ -101,11 +104,8 @@ def apart(one, other):
 
 def one_way(body):
     """Whether a text can be split over the rounds of a repeated part in one way only."""
-    try:
-        choices = sequences(body)
-    except Unclear:
-        return False
-    if any(starts(choice)[1] for choice in choices) or not all(apart(*pair) for pair in itertools.combinations(choices, 2)):
+    choices = sequences(body)
+    if any(starts(choice)[1] for choice in choices):
         return False
     rounds = set().union(*(starts(choice)[0] for choice in choices))
     for choice in choices:
@@ -113,7 +113,7 @@ def one_way(body):
             after, ends = starts(choice[i + 1:])
             if varies and here & (after | rounds if ends else after):
                 return False
-    return True
+    return all(apart(*pair) for pair in itertools.combinations(choices, 2))
 
 
 def simple(tree):
@@ -196,8 +196,6 @@ def before(tree, rest):
             rest = rest if rest.word or rest.first else rest.open()
         elif op in (codes.LITERAL, codes.NOT_LITERAL, codes.ANY, codes.IN):
             rest = rest._replace(word=(every_sign([(op, value)]), *rest.word)[:LONG])
-        else:
-            rest = rest.open()
     return rest
 
 
@@ -224,15 +222,11 @@ def longer(rows, between, most):
 
 
 def few(rows):
-    """The rows without those that hold nothing new. Of too many, the worst of each length stays, and can meet the signs of all."""
+    """The rows without those that are there twice. Too many are not followed."""
     rows = tuple(dict.fromkeys(rows))
-    if len(rows) <= ROWS:
-        return rows
-    every = frozenset().union(*(signs for row, _ in rows for part in row for signs in part))
-    worst = {}
-    for row in sorted(rows, key=steps):
-        worst[len(row[0])] = row
-    return tuple((tuple(tuple(signs | every for signs in part) for part in row), times) for row, times in worst.values())
+    if len(rows) > ROWS:
+        raise Unclear
+    return rows
 
 
 def either(rests):
@@ -246,26 +240,21 @@ def either(rests):
 @functools.lru_cache(maxsize=4096)
 def meet(one, other):
     """Whether one text can hold the places of two repeats again and again."""
-    length = math.lcm(len(one), len(other))
-    return any(all(one[i % len(one)] & other[(i + shift) % len(other)] for i in range(length)) for shift in range(len(other)))
+    return all(one[i % len(one)] & other[i % len(other)] for i in range(math.lcm(len(one), len(other))))
 
 
 @functools.lru_cache(maxsize=4096)
 def shared(parts):
     """About how many steps repeats take that follow each other in a short text. Those that can meet share the same places in order, the others
-    each need a piece of the text. What stands behind a repeat only once also takes its piece."""
-    left, parts, groups = LONG, sorted(parts, key=len), []
-    while len(parts[-1]) * len(parts) > left:
-        left -= len(parts.pop())
-        if left <= 0 or not parts:
-            return 1
-    for part in sorted(parts, key=lambda part: sum(map(len, part)) / len(part)):    # the pickiest first
+    each need a piece of the text."""
+    groups = []
+    for part in parts:
         met = [group for group in groups if all(meet(part, other) for other in group)]
         if met:
             max(met, key=len).append(part)
         else:
             groups.append([part])
-    return math.prod(left / len(part) / len(parts) for part in parts) * math.prod(len(g) ** len(g) / math.factorial(len(g)) for g in groups)
+    return math.prod(LONG / len(part) / len(parts) for part in parts) * math.prod(len(g) ** len(g) / math.factorial(len(g)) for g in groups)
 
 
 def steps(row):
@@ -274,10 +263,9 @@ def steps(row):
     parts, times = row
     most = times
     for end in range(1, len(parts) + 1):
-        for start in range(end):
-            most = max(most, times * shared(parts[start:end]))
-            if most > STEPS:
-                return most
+        most = max(most, times * shared(parts[:end]))
+        if most > STEPS:
+            break
     return most
 
 
@@ -295,9 +283,11 @@ def crowded(tree):
 def unsafe(text):
     """What is wrong with a pattern, or nothing."""
     tree = parser.parse(text)
-    if nested(tree):
-        return NESTED
     try:
-        return CROWDED if tree.state.flags & re.ASCII or crowded(tree) else ""
+        if nested(tree):
+            return NESTED
+        if tree.state.flags & re.ASCII:
+            raise Unclear
+        return CROWDED if crowded(tree) else ""
     except Unclear:
-        return CROWDED
+        return UNCLEAR

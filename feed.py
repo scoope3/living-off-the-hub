@@ -33,6 +33,7 @@ FILE = "File named in the case"  # the description of a hash that is only in the
 BAR = " | "  # between several links, addresses or descriptions in one cell
 HOST = re.compile(r"(?=.{4,253}$)([a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?\.)+[a-z][a-z0-9-]{1,62}")
 MAIL = re.compile(r"[\w.+-]+@(?:[a-z0-9-]+\.)+[a-z]{2,24}(?![\w-])", re.I)  # not name@1.2.3 of a package, not a /@user/ path
+USERINFO = re.compile(r"((?<![^\s'\"(])[a-z][a-z0-9+.-]*://[^/?#\\\s]*)@", re.I)  # of a link: up to the last @ before its host
 # Services everybody uses. One of these as a bare host is a mistake in the source, and blocking it would hurt people.
 SHARED = {"github.com", "github.io", "githubusercontent.com", "raw.githubusercontent.com", "gitlab.com", "google.com", "share.google",
           "telegra.ph", "t.me", "telegram.org", "mediafire.com", "dropbox.com", "discord.com", "cloudflare.com", "workers.dev",
@@ -102,13 +103,19 @@ def runs(text):
     return unicodedata.normalize("NFKC", text).lstrip()[:1] in tuple("=+-@")
 
 
+def holds_mail(text):
+    """Whether a text holds an e-mail address. A lure link can name a brand before its host, as in https://brand.example@evil.example/x, and that
+    is none. What stands before the host is searched on its own."""
+    return bool(MAIL.search(USERINFO.sub(r"\1 ", text)))
+
+
 def safe(text, address=False, package=False):
     """The checks of a cell on finished text, because joined cells and copied objects are new text."""
     if any(unicodedata.category(c) in ("Cc", "Cf", "Zl", "Zp") for c in text):
         raise ValueError("a cell of the full list holds a control character")
     if not package and runs(text):
         raise ValueError("a cell of the full list could run in a spreadsheet")
-    if not address and MAIL.search(text):
+    if not address and holds_mail(text):
         raise ValueError("a cell of the full list holds an e-mail address in the wrong place")
     return text
 
@@ -229,7 +236,7 @@ class Feed:
         # A stranger can choose an e-mail address or another cell that a spreadsheet could run. It must not stop the feeds, so it is left out here,
         # where the history is read too: a row with such a value, and any other such cell alone.
         whole = [r for r in self.rows if r["type"] == "package" or not runs(r["value"])]
-        self.unsafe = {"rows": len(self.rows) - len(whole), "cells": 0}
+        self.unsafe = {"rows": len(self.rows) - len(whole), "cells": 0, "links": 0}
         self.rows = whole
         for row in self.rows:
             for key in COLUMNS:
@@ -240,8 +247,11 @@ class Feed:
         listed = {r["value"] for r in self.rows}
         for row in self.rows:
             links = row["linked_to"].split(BAR)
-            kept = [x for x in links if x in listed and not runs(x) or not x]
+            kept = sorted((x for x in links if x in listed or not x), key=runs)  # a package can be named @scope/name, but may not come first
             self.dropped += len(links) - len(kept)
+            if runs(kept[0] if kept else ""):
+                self.unsafe["links"] += len(kept)
+                kept = []
             row["linked_to"] = BAR.join(kept)
         self.stix_objects, self.misp_attributes = {}, {}
         for path in sorted(files):
@@ -257,7 +267,7 @@ class Feed:
             print(f"unknown indicator type {name} on {count} rows: left out of every file")
         for name, count in self.unsafe.items():
             if count:
-                print(f"{count} {name} that could run in a spreadsheet: left out of every file")
+                print(f"::warning::{count} {name} that could run in a spreadsheet: left out of every file")  # GitHub shows it on the page of the run
         if not self.rows:
             raise ValueError("the case repository holds no indicators")
         for row in self.rows:
@@ -267,7 +277,8 @@ class Feed:
                 scoped_package = key == "value" and row["type"] == "package"
                 if not scoped_package and unicodedata.normalize("NFKC", cell).lstrip()[:1] in tuple("=+-@"):
                     raise ValueError(f"a cell of case {row['case']} could run in a spreadsheet")
-                if MAIL.search(cell) and (key != "value" or row["type"] != "email"):
+                link = key == "linked_to" or (key, row["type"]) == ("value", "url")
+                if (holds_mail(cell) if link else MAIL.search(cell)) and (key, row["type"]) != ("value", "email"):
                     raise ValueError(f"a cell of case {row['case']} holds an e-mail address in the wrong place")
             if row["type"] == "domain" and (not HOST.fullmatch(row["value"]) or row["value"].removeprefix("www.") in SHARED):
                 raise ValueError(f"case {row['case']} lists something that must not be blocked as a host")

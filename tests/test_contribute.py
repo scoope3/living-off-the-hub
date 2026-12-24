@@ -110,8 +110,9 @@ class Contribute(unittest.TestCase):
         test_rules.add_rule(self.root)
         for folder in ("techniques", "rules"):
             (self.root / folder / "a\n::error::b.yaml").write_text("id: [")
+        self.save({**self.entry, "a\n::error::b": "See evil.com", "\ud800": "See evil.com"})    # the name of a field is in the message too
         for text in check.run(self.root)[0]:
-            self.assertNotIn("\n", text)
+            self.assertTrue(text.isprintable(), ascii(text))
 
     # --- what an entry rests on
 
@@ -281,6 +282,12 @@ class Contribute(unittest.TestCase):
         step, tests = [s for s in steps if "check.py" in s.get("run", "")]
         self.assertEqual((step["if"], step["run"]), ("github.event_name == 'pull_request'", "python check.py --pull-request --cases ../groundwork"))
         self.assertNotIn("if", tests)
+        # One message for a file that is left out, and one for a check that only warned.
+        left, warned = jobs["rules"]["steps"]
+        self.assertEqual((left["if"], warned["if"]), ("needs.build.outputs.rules != 'warned' || needs.build.outputs.tests != ''", "needs.build.outputs.rules == 'warned'"))
+        for step, words in ((left, "was left off the website"), (warned, "Nothing was left off the website, but a check warned")):
+            self.assertIn(words, step["run"])
+            self.assertTrue(step["run"].endswith("exit 1\n"))
 
     def test_failing_tests_stop_everything_but_a_build_that_leaves_an_entry_out(self):
         """The step of the workflow, run with a stand-in for Python: (event, tests pass, exit code of --left-out, tests of the feeds pass)
@@ -307,13 +314,15 @@ class Contribute(unittest.TestCase):
         command = [sys.executable, str(ROOT / "check.py"), "--left-out", "--root", str(self.root)]
         code = lambda: subprocess.run(command, capture_output=True).returncode
         self.assertEqual(code(), 0)
-        with (self.root / "tests/samples/link-laundering-installer-brings-node.yaml").open("a") as f:
+        test_rules.add_rule(self.root)
+        with (self.root / "tests/samples/sample-rule.yaml").open("a") as f:
             f.write("- {Image: 'evil.com'}\n")
         self.assertEqual(code(), 0)
         self.save(name="other.yml")
         self.assertEqual(code(), check.LEFT_OUT)
 
     def test_a_check_that_could_not_run_does_not_count_as_left_out(self):
+        test_rules.add_rule(self.root)
         self.save(name="other.yml")    # a file that is left out
         for name, old, new in (("check.py", "def evidence_problems(entry):\n", "def evidence_problems(entry):\n    undefined_name\n"),
                                ("check.py", "def detection_problems(detection, config):\n", "def detection_problems(detection, config):\n    undefined_name\n"),
@@ -426,6 +435,20 @@ class Contribute(unittest.TestCase):
                      r"(?:[^\u2013]+\u2013)+$", r"\s[-\u2013\u2014]\w+\s"):
             self.assertFalse(patterns.unsafe(text), text)
 
+    def test_a_refused_pattern_gets_the_reason_that_fits(self):
+        for reason, texts in {
+                patterns.NESTED: (r"(\w+\s?)+", r"(a|a)+", r"(\w+){2,9}"),
+                patterns.CROWDED: (r"\w*\w*\w*\w*!", r"(?:\w*|-*)a" * 6 + "!", r"\w*" * 5 + "$", r"(x)?(?(1)\w*\w*\w*\w*|a)!", r"\w*\w*\w*\w*+!",
+                                   r"\w*\w*" + r"(?:a.|.a)" * 8 + "!"),
+                patterns.UNCLEAR: (r"(?:\s+-(?:nop|noni|sta))+", r"(?:\w+(?:\.\w+)?\\)+", r"(?:\bfoo\s+)+", r"(.)\1{5,}", r"(?a)\w+", r"(?a:\w)+", r"x(?a:\w)y",
+                                   r"(?:\u0142+\u0144)+", r"(?=\w*\w*\w*\w*!)a", r"(?:a*|b*)" * 8)}.items():
+            for text in texts:
+                with self.subTest(text):
+                    self.assertEqual(patterns.unsafe(text), reason)
+        for text in (r"\w*\w*", r"(x)?(?(1)\w*|-*)", r"(?=\w*!)a"):
+            self.assertEqual(patterns.unsafe(text), "", text)
+        self.assertEqual(patterns.before(patterns.parser.parse("$"), patterns.Rest()).first, {"\n"})    # only a line break can follow it
+
     def test_the_check_ends_with_plain_words(self):
         self.entry["name"] = "See bad-host.cc"
         self.save()
@@ -529,10 +552,15 @@ class LeftOut(test_rules.Rules):
         path.write_text(path.read_text(encoding="utf-8").replace(old, new.format(text), 1), encoding="utf-8")
 
     def commit(self, day, place=None):
-        """The library, or the cases, as they are now, committed on a day long before or after the first commit of the cases."""
+        """The library, or the cases, as they are now, committed on a day long before or after the first commit of the cases, or at a time of it."""
         git = ["git", "-C", str(place or self.root), "-c", "user.name=t", "-c", "user.email=t@example.org", "-c", "commit.gpgsign=false"]
         for command in (["init", "-q"], ["add", "-A"], ["commit", "-qm", "x", "--allow-empty"]):
-            subprocess.run(git + command, check=True, capture_output=True, env={**os.environ, "GIT_COMMITTER_DATE": f"{day}T00:00:00Z"})
+            subprocess.run(git + command, check=True, capture_output=True, env={**os.environ, "GIT_COMMITTER_DATE": day if "T" in day else f"{day}T00:00:00Z"})
+
+    def git(self, place, *args):
+        env = {**os.environ, "GIT_COMMITTER_DATE": "2090-06-01T00:00:00Z"}
+        subprocess.run(["git", "-C", str(place), "-c", "user.name=t", "-c", "user.email=t@example.org", "-c", "commit.gpgsign=false", *args],
+                       check=True, capture_output=True, env=env)
 
     def is_out(self, cases, name="techniques/hot-swap.html"):
         code, printed, files = self.built(cases)
@@ -556,6 +584,59 @@ class LeftOut(test_rules.Rules):
         self.commit("2090-01-03")
         self.assertTrue(self.is_out(cases))
         self.assertEqual(self.command("--cases", str(cases)).returncode, 1)
+
+    def add_owner(self, cases, name, day):
+        path = cases / "cases/weex-mcp-unclaimed-name/indicators.csv"
+        path.write_text(path.read_text() + f"publisher_account,github.com/{name},,operator,role,words,,2026-12-01,,,\n")
+        self.commit(day, cases)
+
+    def test_a_draft_from_just_before_the_case_leaves_the_entry_out(self):
+        """A commit can be made before the cases have the owner and reach the main branch after it."""
+        for draft, out in (("2090-01-02T11:00:00Z", True), ("2089-12-31T12:00:00Z", False)):
+            with self.subTest(draft):
+                shutil.rmtree(self.tmp / "cases-repo", ignore_errors=True)
+                shutil.rmtree(self.root / ".git", ignore_errors=True)
+                self.say("Seen with a zebra.") if out else None
+                self.commit(draft)
+                cases = self.cases("thing")
+                self.add_owner(cases, "zebra", "2090-01-02T12:00:00Z")
+                found = check.findings(self.root, cases)
+                self.assertEqual(("hot-swap.yaml" in found.entries, bool(found.warnings)), (out, not out))
+
+    def test_a_draft_counts_from_its_merge(self):
+        self.commit("2020-01-01")
+        self.git(self.root, "checkout", "-qb", "side")
+        self.say("Seen with a zebra.")
+        self.commit("2020-01-02")
+        cases = self.cases("thing", owner="zebra")
+        self.git(self.root, "checkout", "-q", "-")
+        self.git(self.root, "merge", "-q", "--no-ff", "-m", "x", "side")
+        self.assertIn("hot-swap.yaml", check.findings(self.root, cases).entries)
+
+    def test_a_side_branch_of_the_cases_hides_no_owner(self):
+        cases = self.cases("thing")
+        self.git(cases, "branch", "side")
+        self.add_owner(cases, "zebra", "2090-01-01")
+        self.git(cases, "checkout", "-q", "side")
+        (cases / "CHANGELOG.md").write_text("y")
+        self.commit("2090-01-05", cases)
+        self.git(cases, "checkout", "-q", "-")
+        self.git(cases, "merge", "-q", "--no-ff", "-m", "x", "side")
+        self.say("Seen with a zebra.")
+        self.commit("2090-01-10")
+        self.assertIn("hot-swap.yaml", check.findings(self.root, cases).entries)
+
+    def test_a_version_that_could_not_be_read_ends_the_time_of_a_name(self):
+        path = self.root / "techniques/hot-swap.yaml"
+        self.say("Seen with a zebra.")
+        text = path.read_text(encoding="utf-8")
+        self.commit("2020-01-01")
+        path.write_text("[")
+        self.commit("2020-01-02")
+        cases = self.cases("thing", owner="zebra")
+        path.write_text(text, encoding="utf-8")
+        self.commit("2090-01-01")
+        self.assertIn("hot-swap.yaml", check.findings(self.root, cases).entries)
 
     def test_an_owner_who_takes_a_word_of_a_page_only_warns(self):
         """A stranger chooses the name of an account, so it must not take off a page that held the word before."""
@@ -586,6 +667,7 @@ class LeftOut(test_rules.Rules):
         self.commit("2090-01-01")
         found = check.findings(self.root, cases)
         self.assertEqual(found.entries, {"hot-swap.yaml": ["[name] limits[1]: 'okapi' is an account, repository or person name"]})
+        self.assertIn("okapi@example.org", check.Listed(cases).owners)
 
     def test_without_the_history_an_owner_leaves_the_entry_out(self):
         self.say("It may use a zebra.")
@@ -593,6 +675,9 @@ class LeftOut(test_rules.Rules):
         self.assertTrue(self.is_out(cases))
         self.commit("2020-01-01")
         self.assertFalse(self.is_out(cases))
+        self.commit("2080-01-01", cases)
+        subprocess.run(["git", "clone", "-q", "--depth", "1", f"file://{cases}", str(self.tmp / "shallow-cases")], check=True)
+        self.assertIn("hot-swap.yaml", check.findings(self.root, self.tmp / "shallow-cases").entries)
         self.commit("2020-01-02")
         whole, self.root = self.root, self.tmp / "shallow"
         subprocess.run(["git", "clone", "-q", "--depth", "1", f"file://{whole}", str(self.root)], check=True)
@@ -664,7 +749,9 @@ class LeftOut(test_rules.Rules):
         (self.root / "rules/canary-rule.yml").write_text(test_rules.RULE.replace("11111111", "22222222"))
         for label, data in {"broken": "a: [", "address": text(name="See evil.com"), "rule": text(rules=[rule]), "case claimed": text(evidence_level="followed"),
                             "alias": "a: &a [x]\nb: *a\n", "other id": text(id="hot-swap"), "relation": text(related=["no-such-entry"]), "draft": text(status="draft"),
-                            "deep": "a: " + "[" * 30000, "large": text() + "#" * 40000}.items():
+                            "unreadable address": text(references=[{**entry["references"][0], "url": "https://evil[.]example/a"}]), "long id": text(id="a" * 900),
+                            "field with a number and a text as names": text(aliases=[{1: "a", "b": "c"}]), "bytes": text(aliases=[b"a"]),
+                            "very long number": text().replace(f"id: {SAMPLE}", "id: 0x" + "f" * 4000), "deep": "a: " + "[" * 30000, "large": text() + "#" * 40000}.items():
             with self.subTest(label):
                 path.write_text(data)
                 link.unlink(missing_ok=True)
@@ -679,6 +766,7 @@ class LeftOut(test_rules.Rules):
         cases = self.cases("thing")
         clean = self.built(cases)[2]
         first, *others = sorted((self.root / "techniques").iterdir())
+        texts = {path: path.read_text(encoding="utf-8") for path in others}
         for path in others:
             path.write_text("[")
         code, _, files = self.built(cases)
@@ -696,6 +784,13 @@ class LeftOut(test_rules.Rules):
             code, printed, files = self.built(cases)
         self.assertEqual((code, files), (1, {}))
         self.assertIn("NameError: could not be checked", printed)
+        real = check.evidence_problems
+        with mock.patch.object(check, "evidence_problems", side_effect=lambda entry: {}["x"] if entry["id"] == first.stem else real(entry)):
+            for path, text in texts.items():
+                path.write_text(text, encoding="utf-8")
+            code, printed, files = self.built(cases)    # the check of one entry failed, and the others are in order
+        self.assertEqual((code, files), (1, {}))
+        self.assertIn("KeyError: could not be checked", printed)
 
     def test_a_link_in_the_site_folder_stops_the_build(self):
         icon = self.root / "site/icon.svg"

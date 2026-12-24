@@ -80,6 +80,7 @@ COMMON_NAMES = set("""account accounts android app apps client code demo docs do
     repo repository script scripts server setup site software test tests tool tools web website windows""".split())
 
 
+DAY = 86400      # seconds
 LEFT_OUT = 3     # the exit code of --left-out when an entry or a rule is left out; the workflow knows it
 
 
@@ -141,7 +142,11 @@ def evidence_problems(entry):
 
 def text_problems(where, text, config, programs=False):
     if URL_FIELDS.match(where):
-        host = urlsplit(text).hostname or ""
+        try:
+            host = urlsplit(text).hostname or ""
+        except ValueError:
+            yield f"[live address] {where}: is not a web address that can be read"
+            return
         if host not in config["allowed_link_hosts"]:
             yield f"[live address] {where}: {host!r} is not in allowed_link_hosts"
         return
@@ -292,8 +297,8 @@ def case_names(texts):
 
 class Listed:
     """The names in the cases. An owner may be a victim, so a file here that names one is left out of the website. But a stranger chooses the name
-    of an account, and it can be a word that a published file has long held. So the build only warns when the file held the name before the cases
-    did, by the dates of the commits in both repositories. Without these the name counts as new. The name of a repository always only warns."""
+    of an account, and it can be a word that a published file has long held. So the build only warns when the file held the name a day before the
+    cases did, by the dates of the commits in both repositories. Without these the name counts as new. The name of a repository always only warns."""
 
     def __init__(self, cases):
         self.cases = cases
@@ -302,7 +307,8 @@ class Listed:
         self.held_before, self.versions, self.owners_at = map(functools.cache, (self.held_before, self.versions, self.owners_at))
 
     def held_before(self, path, name):
-        """Whether a file of this library held a name, without a break until now, since a time at which the cases did not list that owner."""
+        """Whether a file of this library held a name, without a break until now, since a day before the cases listed that owner. A commit has the
+        date at which it was made and not the one at which it was published, so a shorter time says nothing."""
         try:
             if any(feed.git(place, "rev-parse", "--is-shallow-repository").strip() != "false" for place in (path.parent, self.cases)):
                 return False
@@ -311,7 +317,7 @@ class Listed:
                 if not any(map(rx.search, texts)):
                     break
                 since = time
-            return since is not None and name.lower() not in self.owners_at(since)
+            return since is not None and name.lower() not in self.owners_at(int(since) + DAY)
         except Exception:    # the histories do not say
             return False
 
@@ -362,8 +368,14 @@ def examine(root, cases=None):
 
 
 def messages(files, form, folder=""):
-    """One line for each problem. A name that is not in order is quoted, because it could hold a line of its own."""
-    return [f"{folder}{name if form.fullmatch(name) else repr(name)}: {message}" for name, found in files.items() for message in found]
+    """One line for each problem. A name that is not in order is quoted, because it could hold a line of its own, and so is such a message."""
+    return [f"{folder}{name if form.fullmatch(name) else repr(name)}: {message if message.isprintable() else ascii(message)}"
+            for name, found in files.items() for message in found]
+
+
+def crashed(found):
+    """Whether the check of any file failed. Then nobody knows what is wrong with that file, or with the check."""
+    return any(isinstance(message, Crashed) for bad in (found.entries, found.rules) for some in bad.values() for message in some)
 
 
 def rule_messages(bad_rules):
@@ -401,7 +413,7 @@ def entry_problems(path, config, schema, name_rx, listed, rules, cases):
         return problems, None
     if path.stem != entry["id"]:
         problems.append(f"[id] the file name and the id {entry['id']!r} differ")
-        if path.with_name(f"{entry['id']}.yaml").is_file():
+        if any(other.name == f"{entry['id']}.yaml" for other in path.parent.iterdir()):
             problems.append(f"[id] {entry['id']!r} is also used by {entry['id']}.yaml")
     problems += evidence_problems(entry)
     if entry["updated"] < entry["created"]:
@@ -501,7 +513,8 @@ def findings(root, cases=None):
     return Found(problems, dict(sorted(bad_entries.items())), bad_rules, len(paths), warnings)
 
 
-# --- files that only a pull request is checked for: none of them is published, so a problem there never holds back the website
+# --- files that only a pull request is checked for: none of them is published. On the main branch a file here that cannot be read makes tests
+# fail, and with no entry or rule left out that stops the website, so a pull request with such a file must not be merged.
 
 # A sample needs names of programs and files and the shape of a version. The zip and dll files in samples are called "sample".
 SAMPLE_WORD = re.compile(r"(?<![\w.@/-])(?:[\w-]+\.exe|sample\.(?:dll|zip)|\d{1,3}\.0\.0\.0)(?![\w.@/-])", re.I)
@@ -581,11 +594,10 @@ def main():
     args = parser.parse_args()
     if args.left_out:
         found = findings(args.root, args.cases)
-        messages = [message for bad in (found.entries, found.rules) for some in bad.values() for message in some]
-        if found.problems or any(isinstance(message, Crashed) for message in messages):
+        if found.problems or crashed(found):
             print("The check itself could not run.")
             return 1
-        return LEFT_OUT if messages else 0
+        return LEFT_OUT if found.entries or found.rules else 0
     problems, count = run(args.root, args.cases)
     if args.pull_request:
         problems += pull_request_problems(args.root, args.cases)

@@ -85,6 +85,11 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:
-      - run: |
-          echo "::error::An entry or a detection rule was left off the website, or a check warned. The log of the build names it."
+      - if: needs.build.outputs.rules != 'warned' || needs.build.outputs.tests != ''
+        run: |
+          echo "::error::An entry or a detection rule was left off the website. The log of the build names it."
+          exit 1
+      - if: needs.build.outputs.rules == 'warned'
+        run: |
+          echo "::error::Nothing was left off the website, but a check warned. The log of the build names the warning."
           exit 1

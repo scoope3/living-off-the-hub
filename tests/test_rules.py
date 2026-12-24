@@ -149,6 +149,8 @@ FAULTS = {
     "not a mapping": ("[schema]", "must be of type object", RULE, "- irm\n"),
     "nested repetition": ("[rule]", "repeats a part that repeats itself", r"(?:gcm|irm|iwr)\s", r"(\w+\s?)+$"),
     "many repeats": ("[rule]", "contains|all", r"(?:gcm|irm|iwr)\s", r"\w*\w*\w*\w*\w*!"),
+    "pattern that the check cannot follow": ("[rule]", "cannot follow", r"(?:gcm|irm|iwr)\s", r"(.)\1{5,}"),
+    "very long number": ("[yaml]", "ValueError", RULE, "a: 0x" + "f" * 4000),
     "large file": ("[rule]", "larger than", "- Test scripts", "- Test scripts\n" + "    - Test scripts of ours\n" * 160),
 }
 

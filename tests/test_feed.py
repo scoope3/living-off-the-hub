@@ -372,10 +372,37 @@ class FeedTest(unittest.TestCase):
 
     def test_bad_input_stops_the_build(self):
         for rows in ([], [("url", "a\u202eb", "", True, [])], [("domain", "github.com", "", True, [])], [("domain", "vercel.app", "", True, [])], [("ip", "224.0.0.1", "", True, [])], [("domain", "x y#z", "", True, [])],
-                     [("ip", "0.0.0.0/0", "", True, [])], [("url", "https://x.example/a@b.example", "", True, [])]):
+                     [("ip", "0.0.0.0/0", "", True, [])], [("url", "https://x.example/a@b.example", "", True, [])],
+                     [("url", "https://x.example/?u=https://a@b.example", "", True, [])], [("url", "https://a@b.example@x.example/", "", True, [])]):
             with self.subTest(rows):
                 self.write(rows)
                 self.assertRaises(ValueError, self.files)
+
+    def test_a_link_with_a_brand_before_its_host_stops_nothing(self):
+        """The brand and the host look like an e-mail address together. The link goes out as the case has it, also where another row points to it."""
+        lure, page = "https://brand.example@evil.example/x", "https://pages.example/x/y"
+        self.add_to_day_files(("url", lure), ("url", page))
+        self.row("url", lure, evidence="lure_page_host")
+        self.row("url", page, evidence="lure_page_host", link=f"bad.example | {lure}", words="Lure for the page in linked_to")
+        self.commit("2026-01-02T00:00:00Z")
+        files = self.files()
+        for name in ("feed/indicators.csv", "feed/all.csv", "feed/by-type/pages.csv"):
+            links = {r["value"]: r["linked_to"] for r in csv.DictReader(io.StringIO(files[name]))}
+            self.assertEqual((links[lure], links[page]), ("", f"bad.example | {lure}"), name)
+        links = {r["value"]: r["linked_to"] for r in json.loads(files["feed/all.json"])["indicators"]}
+        self.assertEqual((links[lure], links[page]), ([], ["bad.example", lure]))
+        for name in ("bundle", "all"):
+            objects = {o.get("name"): o for o in json.loads(files[f"feed/stix/{name}.json"])["objects"]}
+            self.assertIn(f"url {lure}", objects)
+            self.assertIn(f"bad.example and {lure}", objects[f"url {page}"]["description"])
+        self.assertEqual([a["value"] for x in self.all_events(files).values() for a in x["Attribute"] if a["value"] == lure], [lure])
+        for text in (f"See {lure}", f"[url:value = '{lure}']"):
+            self.assertEqual(feed.safe(text), text)
+        for text in ("https://a@b.example@evil.example/x", "https://evil.example/?u=https://a@b.example", f"{lure} by a@b.example"):
+            self.assertRaises(ValueError, feed.safe, text)
+        path = self.repo / "cases/one/indicators.csv"    # the text of a row is no link
+        path.write_text(path.read_text().replace(",words,", f",{lure},", 1))
+        self.assertRaises(ValueError, self.files)
 
     def test_a_cell_that_a_spreadsheet_could_run_stops_nothing(self):
         """A stranger can choose it, such as the e-mail address of a commit. Such a value leaves its row out, and another cell only itself."""
@@ -387,23 +414,29 @@ class FeedTest(unittest.TestCase):
             with self.subTest(value), contextlib.redirect_stdout(io.StringIO()) as said:
                 path.write_text(good + f"{kind},{value},{EVIDENCE[kind]},operator,role,words,https://github.com/a/<b>,2026-01-01,,readme,\n")
                 self.assertEqual(self.files(), clean)
-                self.assertIn("1 rows that could run in a spreadsheet: left out of every file\n", said.getvalue())
+                self.assertIn("::warning::1 rows that could run in a spreadsheet: left out of every file\n", said.getvalue())
         for cell in ("role", "words", "readme", "operator"):
             with self.subTest(cell), contextlib.redirect_stdout(io.StringIO()) as said:
                 path.write_text(HEAD + good.removeprefix(HEAD).replace(f",{cell},", ",=1+1,", 1))
-                for name in ("feed/indicators.csv", "feed/all.csv"):
-                    rows = self.table(name)
+                for name in ("feed/indicators.csv", "feed/all.csv", "feed/all.json"):
+                    rows = json.loads(self.files()[name])["indicators"] if name.endswith(".json") else self.table(name)
                     self.assertEqual(len(rows), len(ROWS))
                     self.assertNotIn("=1+1", [text for row in rows for text in row.values()])
                 self.assertIn("1 cells that could run in a spreadsheet: left out of every file\n", said.getvalue())
         path.write_text(good.replace(",words,,", ",words,https://github.com/a/<b> | =1+1,", 1))
         with contextlib.redirect_stdout(io.StringIO()):
             self.assertEqual([r["linked_to"] for r in self.table("feed/indicators.csv")][0], "https://github.com/a/<b>")
-        self.add_to_day_files(("package", "@some/tool"), ("other", "@some/tool"))    # the value of a package may start like that, a link to it may not
-        path.write_text(good.replace(",words,,", ",words,https://github.com/a/<b> | @some/tool,", 1)
-                        + "package,@some/tool,malicious_package,operator,role,words,,2026-01-01,,readme,\n")
-        with contextlib.redirect_stdout(io.StringIO()):
-            self.assertEqual([r["linked_to"] for r in self.table("feed/all.csv") if r["type"] == "domain"], ["https://github.com/a/<b>"])
+        self.add_to_day_files(("package", "@some/tool"), ("other", "@some/tool"))    # the value of a package may start like that, a cell of links may not
+        both = "https://github.com/a/<b> | @some/tool"
+        for links, wanted, said_so in ((both, both, ""), ("@some/tool | https://github.com/a/<b>", both, ""),
+                                       ("@some/tool", "", "::warning::1 links that could run in a spreadsheet: left out of every file\n")):
+            path.write_text(good.replace(",words,,", f",words,{links},", 1) + "package,@some/tool,malicious_package,operator,role,words,,2026-01-01,,readme,\n")
+            for name in ("feed/indicators.csv", "feed/all.csv"):
+                with self.subTest((links, name)), contextlib.redirect_stdout(io.StringIO()) as said:
+                    rows = self.table(name)
+                    self.assertEqual([r["linked_to"] for r in rows if r["type"] == "domain"], [wanted])
+                    self.assertIn("@some/tool", [r["value"] for r in rows])
+                    self.assertEqual(said.getvalue(), said_so)
 
     def test_such_an_address_in_an_old_commit_changes_no_time(self):
         self.add_to_day_files(("email-src", "=x@example.org"), ("email", "=x@example.org"))
