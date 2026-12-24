@@ -126,6 +126,7 @@ class Contribute(unittest.TestCase):
             "unknown source": (("[schema] evidence_source",), lambda x: x.update(evidence_source="a friend")),
             "empty source": (("[schema] evidence_source",), lambda x: x.update(evidence_source=None)),
             "no source": (("[evidence] seen_in", "[evidence] evidence_level"), lambda x: x.pop("evidence_source")),
+            "draft": (("[schema] status",), lambda x: x.update(status="draft")),
             "hidden sign": (("[text] name",), lambda x: x.update(name="Sam\u200bple")),
             "turned text": (("[text] name",), lambda x: x.update(name="Sam\u202eple")),
             "long text": (("[text] name",), lambda x: x.update(name="a" + "-" * 1500)),
@@ -142,8 +143,9 @@ class Contribute(unittest.TestCase):
 
     def test_advice_that_rests_on_a_case_is_refused(self):
         self.assertEqual(list(check.evidence_problems(self.entry)), [])
-        self.assertEqual(list(check.evidence_problems({**self.entry, "prevention": []})),
-                         ["[evidence] prevention: an entry based on a public report has no prevention"])
+        self.entry["prevention"] = [{"kind": "block", "advice": "Block the file.", "basis": ["fake-desktop-app-share-links"]}]
+        self.save()
+        self.assertEqual(self.problems(), ["sample-technique.yaml: [evidence] prevention: an entry based on a public report has no prevention"])
 
     def test_an_entry_with_a_case_keeps_its_rule(self):
         path = self.root / "techniques/hot-swap.yaml"
@@ -177,7 +179,8 @@ class Contribute(unittest.TestCase):
             self.assertNotIn(text, page)
         reported = {x["id"] for _, x in library.load(self.root)[2] if library.from_report(x)}
         self.assertIn("sample-technique", reported)
-        self.assertEqual(files["index.html"].decode().count(LABEL), len(reported))
+        for name in ("index.html", "coverage.html"):
+            self.assertEqual(files[name].decode().count(LABEL), len(reported), name)
         self.assertEqual({x["id"] for x in json.loads(files["entries.json"])["entries"] if "evidence_source" in x}, reported)
         for name, data in files.items():
             if name.startswith("techniques/"):

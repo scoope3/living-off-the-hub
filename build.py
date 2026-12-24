@@ -249,7 +249,7 @@ class Site:
     def coverage_page(self):
         places = self.schema["properties"]["detection"]["properties"]
         link = lambda x: f'<a href="techniques/{e(x["id"])}.html">{e(x["name"])}</a>'
-        rows = [(link(x), [*(self.cell(x, slot) for slot in SLOT_ORDER), self.rule_cell(x)]) for x in self.entries]
+        rows = [(link(x) + self.report_label(x), [*(self.cell(x, slot) for slot in SLOT_ORDER), self.rule_cell(x)]) for x in self.entries]
         table = self.table("Checks and Sigma rules for each technique", ("Technique", *(places[s]["title"] for s in SLOT_ORDER), "Sigma rules"), rows)
         rules = ""
         for name, path in self.rules.items():

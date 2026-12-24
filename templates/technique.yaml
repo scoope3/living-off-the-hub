@@ -43,7 +43,7 @@ how_it_works:
 - FILL IN what follows
 variants: []
 
-# Only Groundwork cases go here.
+# Only Groundwork cases go here. Without a case, leave out the fields rules and prevention too.
 seen_in: []
 
 # At least two checks in all, in the places that fit. A place without a check stays [].

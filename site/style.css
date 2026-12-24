@@ -119,7 +119,8 @@ footer { margin-top: 4rem; padding-block: 1.5rem 2.5rem; border-top: 1px solid v
 }
 @media (max-width: 42rem) {
   .top { flex-wrap: wrap; gap: 0.2rem 1rem; }
-  .top nav { margin-left: -0.7rem; }
+  .top nav { gap: 0; margin-left: -0.35rem; }
+  .top nav a { padding: 0.6rem 0.35rem; font-size: 0.875rem; }    /* five items on one line at 360 pixels */
 }
 @media print {
   .top nav, .skip { display: none; }
@@ -143,16 +144,17 @@ footer { margin-top: 4rem; padding-block: 1.5rem 2.5rem; border-top: 1px solid v
 
 .brand span span { display: inline-block; }
 
-/* The Contribute page, and the longer menu on a phone. */
+/* The Contribute page. */
 .feeds p + p { margin-top: 0.25rem; }
 .entry p + p { margin-top: 0.4rem; }
-@media (max-width: 42rem) { .top nav { flex-wrap: wrap; gap: 0 0.4rem; } }
+
 /* Coverage. On a narrow screen each row of the table is a block. */
 .top nav { flex-wrap: wrap; }
 .coverage { width: 100%; border-collapse: collapse; margin-block: 1rem 1.5rem; }
 .coverage th, .coverage td { padding: 0.8rem 1rem 0.8rem 0; border-top: 1px solid var(--line); text-align: left; vertical-align: baseline; }
 .coverage thead th { border-top: 0; color: var(--soft); font-weight: 400; }
 .coverage tbody th { font-family: var(--slab); font-weight: 700; }
+.coverage th p { font: 400 0.95rem/1.4 var(--text); }
 .coverage .gap { color: var(--soft); font-style: italic; }
 .coverage .label { display: none; font-style: normal; }
 .terms { display: grid; grid-template-columns: repeat(auto-fit, minmax(13rem, 1fr)); gap: 0.6rem 2rem; margin-bottom: 1.5rem; }
@@ -165,8 +167,6 @@ footer { margin-top: 4rem; padding-block: 1.5rem 2.5rem; border-top: 1px solid v
 .prose .rules h3 { margin-top: 0; }
 .prose .rules p + p { margin-top: 0.2rem; }
 @media (max-width: 42rem) {
-  .top nav { gap: 0; }
-  .top nav a { padding: 0.5rem 0.6rem; }
   .coverage, .coverage tbody, .coverage tr, .coverage th, .coverage td { display: block; }
   .coverage thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
   .coverage tr { padding-block: 0.9rem; border-top: 1px solid var(--line); }
