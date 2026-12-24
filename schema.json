@@ -514,7 +514,7 @@
         {
           "const": "honest",
           "title": "The repository is honest",
-          "description": "An honest project is abused. The project is not the attacker."
+          "description": "An honest project is abused here and it is not the attacker, so please don't report the project as malicious."
         }
       ]
     },
@@ -523,17 +523,17 @@
         {
           "const": "followed",
           "title": "Followed to the end",
-          "description": "At least one chain was followed to a file, program or package, and that was read or run in a sandbox."
+          "description": "I followed at least one chain all the way to a file, program or package, which was then read or run in a sandbox."
         },
         {
           "const": "seen",
           "title": "Seen, not followed to the end",
-          "description": "The technique was recorded directly. What it leads to was not retrieved, is not known, or differs from page to page."
+          "description": "I recorded this technique directly, but what it leads to was not retrieved, is not known, or differs from page to page."
         },
         {
           "const": "partly-inferred",
           "title": "Partly inferred",
-          "description": "The signs were recorded. Part of the explanation, such as who controls the accounts, is a conclusion."
+          "description": "I recorded the signs, but part of the explanation, such as who controls the accounts, is a conclusion."
         }
       ]
     },
@@ -551,7 +551,7 @@
         },
         {
           "const": "device",
-          "title": "On the visitor's device",
+          "title": "On your device",
           "description": "The attacker's code runs here."
         },
         {

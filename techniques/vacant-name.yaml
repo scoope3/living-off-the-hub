@@ -2,8 +2,9 @@ id: vacant-name
 name: Vacant Name
 aliases:
 - Unclaimed package name
-summary: Public setup instructions tell readers to install or start a package by name, the name is still
-  free in the package store, and someone else publishes malware under it.
+summary: Public setup instructions for the crypto exchange Aevo named a package called mcp-aevo-server
+  for about eight months before a package of that name was seen on PyPI. What showed up there was malware
+  that someone else had published under the free name.
 stage:
 - hand-over
 - run
@@ -25,81 +26,83 @@ route:
   where: elsewhere
 - step: Reader or AI tool runs it
   where: device
-what_the_visitor_sees: The normal instructions of a project, with an install line or a short block of
-  settings for an AI tool. Nothing looks unusual, because the line itself is written by the project and
-  not by the attacker.
+what_the_visitor_sees: You see the normal instructions of a project, with an install line or a short block
+  of settings for an AI tool. Nothing looks unusual, because the line itself is written by the project
+  and not by the attacker.
 how_it_works:
 - A project publishes instructions that name a package before that package exists in the store.
-- Until then, following the instructions should only give an error.
-- Someone else publishes a package under the free name.
-- While that package is up, readers who follow the same instructions get it. Settings copied earlier can
-  also fetch it the next time the AI tool starts.
-- The package collects keys and other secrets and sends them out. In both cases this was read in the code.
+- Until then, following the instructions should only give you an error.
+- Then someone else publishes a package under the free name.
+- While that package is up, you get it when you follow the same instructions. Settings you copied earlier
+  can also fetch it the next time the AI tool starts.
+- The package collects keys and other secrets and sends them out, and in both cases I read this in the
+  code.
 variants:
-- An install line in the README of the project.
-- A settings block for an AI tool that downloads and starts a helper by name. No new action by the reader
-  is needed once the name is taken.
+- The name is in an install line in the README of the project.
+- The name is in a settings block for an AI tool that downloads and starts a helper by name, so you don't
+  have to do anything new once the name is taken.
 - The malicious package gives the honest project's GitHub address as its home page.
 seen_in:
 - case: weex-mcp-unclaimed-name
   source: case-page
-  dates: Install line dated 2026-08-13. Package published 2026-12-08.
-  shows: The README of a public GitHub project told readers to install a package that the project had
-    not published, according to the public record. Someone else published malware under that name. PyPI
+  dates: Install line dated 2026-08-13 and package published 2026-12-08
+  shows: The README of a public GitHub project told you to install a package that the project had not
+    published, according to the public record. Someone else published malware under that name, and PyPI
     had it in quarantine the same day.
 - case: mcp-aevo-server-unclaimed-name
   source: case-page
-  dates: Instructions dated 2026-03-20. Package seen 2026-11-16. In quarantine 2026-12-07.
+  dates: Instructions dated 2026-03-20, package seen 2026-11-16 and in quarantine 2026-12-07
   shows: A README in a public collection of skills for AI tools named a helper for about eight months
     before a package of that name was seen. The package takes trading keys and sends them to a Telegram
     bot.
 detection:
   repository:
-  - look_for: Install lines and AI tool settings in your own projects that name a package the store does
-      not have.
+  - look_for: In your own projects, look for install lines and AI tool settings that name a package the
+      store does not have.
     status: suggested
   account: []
   package_registry:
-  - look_for: The upload date of a package, compared with the age of the instructions that name it. An
-      upload long after the instructions is a warning sign.
+  - look_for: Compare the upload date of a package with the age of the instructions that name it, because
+      an upload long after the instructions is a warning sign.
     status: seen in cases
     basis:
     - mcp-aevo-server-unclaimed-name
     - weex-mcp-unclaimed-name
-  - look_for: A publisher in the package store who has no visible link to the project named as home page.
+  - look_for: Look for a publisher in the package store who has no visible link to the project named as
+      home page.
     status: suggested
   network:
-  - look_for: A helper for one service that connects to an unrelated service or to a bare address.
+  - look_for: Look for a helper for one service that connects to an unrelated service or to a bare address.
     status: seen in cases
     basis:
     - mcp-aevo-server-unclaimed-name
     - weex-mcp-unclaimed-name
   endpoint:
-  - look_for: The names weex-mcp and mcp-aevo-server in the settings files of AI tools, in Python environments
-      and among the downloads kept by uvx.
+  - look_for: Search for the names weex-mcp and mcp-aevo-server in the settings files of AI tools, in
+      Python environments and among the downloads kept by uvx.
     status: seen in cases
     basis:
     - mcp-aevo-server-unclaimed-name
     - weex-mcp-unclaimed-name
 honest_lookalikes:
-- A project may publish its own package late. A young package under an old name is not malicious for that
-  reason alone.
-- The project whose instructions are used is not the attacker. In neither case is a link between the project
-  and the malware known.
+- A project may publish its own package late, so a young package under an old name is not malicious for
+  that reason alone.
+- The project whose instructions are used is not the attacker, and in neither case is a link between the
+  project and the malware known.
 for_visitors:
   how_to_tell:
-  - Open the page of the package in the store before you install it. Check who published it and since
+  - Open the page of the package in the store before you install it, and check who published it and since
     when.
-  - A home page link in a package proves nothing. Anyone can type it.
+  - A home page link in a package proves nothing, because anyone can type it.
   what_to_do:
-  - If the package ran, treat every key it could reach as stolen. Replace the keys from a different, clean
-    device.
+  - If the package ran, treat every key it could reach as stolen, and replace the keys from a different,
+    clean device.
   - If a wallet key was among them, move the funds to a new wallet before anything else.
   - Remove the name from the settings of your AI tool.
   - If you maintain a project, register the package name before your instructions use it.
 report_to:
-- The package store, through its own way of reporting malware.
-- The maintainer of the project whose instructions name the package, so that the line can be fixed.
+- Report the package to the package store, through its own way of reporting malware.
+- Tell the maintainer of the project whose instructions name the package, so that the line can be fixed.
 attack:
 - id: T1195.001
   name: 'Supply Chain Compromise: Compromise Software Dependencies and Development Tools'
@@ -139,12 +142,10 @@ references:
   about: The public record for the package of the 2026-11-16 case.
 related: []
 limits:
-- Only one version of each package was read.
-- How many people installed either package is not known.
-- For the package of 2026-11-16, an older project of the same name that was deleted before is not ruled
-  out.
-- Both cases concern helpers for crypto trading. They say nothing about other fields.
-- The case does not say on which site the instructions of the 2026-03-20 file are hosted.
+- I read only one version of each package, and I don't know how many people installed either of them.
+- For the package of 2026-11-16, I can't rule out an older project of the same name that was deleted before.
+- Both cases concern helpers for crypto trading, so they say nothing about other fields.
+- The case doesn't say on which site the instructions of the 2026-03-20 file are hosted.
 status: published
 created: '2026-12-22'
 updated: '2026-12-23'

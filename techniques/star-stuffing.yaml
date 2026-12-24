@@ -2,8 +2,8 @@ id: star-stuffing
 name: Star Stuffing
 aliases:
 - Fake stars
-summary: Groups of accounts star a lure repository in short bursts, so that its star count no longer shows
-  real interest.
+summary: In November 2026 sets of newly created accounts starred cracked-software lures on GitHub in bursts.
+  The star count of a lure like that no longer shows you real interest.
 stage:
 - look-trusted
 github_feature:
@@ -22,20 +22,20 @@ route:
   where: github
 - step: Star count looks like interest
   where: github
-what_the_visitor_sees: A repository with some stars. The number does not show who gave them or when.
+what_the_visitor_sees: You see a repository with some stars, but the number does not show you who gave
+  them or when.
 how_it_works:
-- A group of accounts is available, often newly created.
-- The accounts star a lure in a short burst.
-- Other lures get stars in the same way.
+- A group of accounts is available, and often they are newly created.
+- The accounts star a lure in a short burst, and other lures get stars in the same way.
 - The counter rises although the stars say nothing about real users.
 variants:
-- Newly created accounts star the lures of one campaign.
+- Newly created accounts star the lures of a single campaign.
 - Many accounts star one repository in a single short burst.
 - Accounts that hold copies of a repository also star the original.
 seen_in:
 - case: windows-defender-cc-lure-repos
   source: case-page
-  dates: November 2026.
+  dates: November 2026
   shows: Sets of newly created accounts starred lures of this case in bursts.
 - case: windows-defender-cc-lure-repos
   source: corrections-log
@@ -43,41 +43,42 @@ seen_in:
   shows: A group of accounts starred one repository in a short burst.
 - case: fake-desktop-app-share-links
   source: case-page
-  dates: December 2026.
-  shows: Groups of accounts starred one repository in bursts.
+  dates: December 2026
+  shows: Groups of accounts starred one repository of this case in bursts.
 - case: fake-desktop-app-share-links
   source: corrections-log
   dates: Added 2026-12-22 and 2026-12-23
   shows: A group of accounts starred each of two more repositories in a short burst.
 - case: fake-mcp-servers-clipboard-wallet-swap
   source: case-page
-  dates: Repository uploaded 2026-12-04.
-  shows: One MIOU repository had many stars. Some of the accounts that hold copies of it had starred it
-    too, which suggests that such accounts are used to make a few originals look popular.
+  dates: Repository uploaded 2026-12-04
+  shows: One MIOU repository had many stars, and some of the accounts that hold copies of it had starred
+    it too. That suggests that such accounts are used to make a few originals look popular.
 detection:
   repository:
-  - look_for: Allow rules or review steps that accept a repository or a tool because of its star count.
+  - look_for: Check for allow rules or review steps that accept a repository or a tool because of its
+      star count.
     status: suggested
   account: []
   package_registry: []
   network:
-  - look_for: Connections to the hosts named in these cases.
+  - look_for: Look for connections to the hosts named in these cases.
     status: suggested
   endpoint: []
 honest_lookalikes:
 - An honest project can gain many stars in a short time, for example after a news post.
-- Accounts that star a lure may belong to people who were fooled, or to researchers. Do not publish their
-  names on this sign alone.
+- Accounts that star a lure may belong to people who were fooled, or to researchers, so don't publish
+  their names on this sign alone.
 for_visitors:
   how_to_tell:
-  - Do not read stars as proof that a project is safe.
-  - GitHub no longer shows visitors who starred a repository. Many stars on a repository that is only
-    days old are a reason for care.
+  - Don't read stars as proof that a project is safe.
+  - GitHub no longer shows you who starred a repository, and many stars on one that is only days old are
+    a reason for care.
   what_to_do:
   - Judge the project by its maker, its code and its history.
   - If the page also offers paid software for free, leave it and report it.
 report_to:
-- GitHub. Report the repository and say why its stars look out of place.
+- Report the repository to GitHub and say why its stars look out of place.
 attack: []
 earliest_public_report:
   status: found
@@ -115,11 +116,11 @@ related:
 - readme-paste-trap
 - link-laundering
 limits:
-- Who controls the starring accounts is not known.
-- The cases do not show whether stars brought more visitors to a lure.
-- Some lures have none. The repository in the game case had no stars on 2026-12-17.
-- The cases do not show that the stars were bought. The cracked-software case credits a researcher who
-  described such repositories with bought stars on 2026-09-04.
+- I don't know who controls the accounts that gave the stars.
+- The cases don't show whether stars brought more visitors to a lure.
+- Some lures have no stars, and the repository in the game case had none on 2026-12-17.
+- The cases don't show that the stars were bought, although the cracked-software case credits a researcher
+  who described such repositories with bought stars on 2026-09-04.
 status: published
 created: '2026-12-22'
 updated: '2026-12-23'

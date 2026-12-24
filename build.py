@@ -147,8 +147,8 @@ class Site:
             how += f'<h3>Variants</h3>{ul(x["variants"])}'
         add("The attack", how)
         seen = "".join(
-            f'<li><p>{e(s["shows"])}</p><p class="quiet">{e(s["dates"])} <a href="{e(self.case_link(s["case"], s["source"]))}" '
-            f'rel="noopener noreferrer">{e("Corrections log" if s["source"] == "corrections-log" else self.config["cases"][s["case"]])}'
+            f'<li><p>{e(s["shows"])}</p><p class="quiet">{e(s["dates"])}, in the {"" if s["source"] == "corrections-log" else "case "}<a href="{e(self.case_link(s["case"], s["source"]))}" '
+            f'rel="noopener noreferrer">{e("corrections log" if s["source"] == "corrections-log" else self.config["cases"][s["case"]])}'
             f'</a></p></li>' for s in x["seen_in"])
         add("Sightings", f'<ul class="cases">{seen}</ul>')
         checks = [c["look_for"] for slot in SLOT_ORDER for c in x["detection"][slot]]
@@ -157,16 +157,14 @@ class Site:
         if x.get("rules"):
             add("Rules", "".join(self.rule(r) for r in x["rules"]))
         add("Defense", f'{ul(x["for_visitors"]["what_to_do"])}<h3>Reporting</h3>{ul(x["report_to"])}')
-        level = self.levels[x["evidence_level"]]
-        add("Unknowns", f'<p><strong>{e(level[0])}.</strong> {e(level[1])}</p>{ul(x["limits"])}')
+        add("Unknowns", f'<p>{e(self.levels[x["evidence_level"]][1])}</p>{ul(x["limits"])}')
         first = x["earliest_public_report"]
         reports = ([first] if first["status"] == "found" else []) + x["references"]
         if reports:
             add("Related reports", "<ul>" + "".join(f"<li>{self.outside(r)}</li>" for r in reports) + "</ul>")
         attack = ", ".join(f'{e(a["id"])} {e(a["name"])}{"" if a["check"] == "checked" else " (to be checked)"}' for a in x["attack"])
         attack = f'<p class="quiet">ATT&amp;CK: {attack}</p>' if attack else ""
-        note = (f'<p class="note"><strong>{e(self.roles["honest"][0])}.</strong> {e(self.roles["honest"][1])} '
-                "Do not report the project as malicious.</p>") if x["repository_role"] == "honest" else ""
+        note = f'<p class="note">{e(self.roles["honest"][1])}</p>' if x["repository_role"] == "honest" else ""
         known = f'<p class="quiet known">Also called: {e(", ".join(x["aliases"]))}</p>' if x["aliases"] else ""
         body = f"""<article>
 <div class="head"><p class="back"><a href="../index.html">All techniques</a></p>
@@ -181,16 +179,16 @@ class Site:
         cases = e(self.config["cases_name"])
         home = e(self.config["cases_url"].split("/blob/")[0])
         body = f"""<div class="intro"><h1>About</h1>
-<p>Ways attackers use GitHub to reach people, each with the cases it was seen in. The evidence, screenshots and corrections are in the <a href="{home}" rel="noopener noreferrer">{cases} cases</a>.</p></div>
+<p>These are the ways attackers use GitHub to reach people, and each one lists the cases it was seen in. If you want the evidence, the screenshots or the corrections, you can find them in my <a href="{home}" rel="noopener noreferrer">{cases} cases</a>.</p></div>
 <div class="prose">
 <section id="report"><h2>Reporting</h2>
-<ol><li>Do not run anything from the page or open its downloads.</li>
-<li>Write down the address, the date, and what the page asks people to do.</li>
+<ol><li>Don't run anything from the page, and don't open its downloads.</li>
+<li>Write down the address, the date, and what the page asks you to do.</li>
 <li>Use GitHub's own option to report abuse, on the repository or on the owner's profile.</li>
 <li>If it leads to another host or to a package, report that to the hosting provider or the package store too.</li>
 <li>If the repository is honest and only its instructions are abused, tell the maintainer.</li></ol></section>
 <section><h2>Reuse</h2>
-<p>The text and the data are under <a href="https://creativecommons.org/licenses/by/4.0/" rel="noopener noreferrer">CC BY 4.0</a> with credit to {e(self.config["short_name"])}, and the code is under the MIT License. The techniques are also available <a href="entries.json">as JSON</a>. <a href="{e(self.config["repository_url"])}" rel="noopener noreferrer">Suggest a change on GitHub</a>.</p></section>
+<p>The text and the data are under <a href="https://creativecommons.org/licenses/by/4.0/" rel="noopener noreferrer">CC BY 4.0</a> with credit to {e(self.config["short_name"])}, and the code is under the MIT License. You can also get the techniques <a href="entries.json">as JSON</a>, and if something should be different, you can <a href="{e(self.config["repository_url"])}" rel="noopener noreferrer">suggest a change on GitHub</a>.</p></section>
 </div>"""
         return self.page(f"About | {self.name}", f"What {self.config['short_name']} is and how to report a lure.", body, current="about")
 

@@ -1,8 +1,9 @@
 id: sleeper-accounts
 name: Sleeper Accounts
 aliases: []
-summary: Many GitHub accounts are created close together, each gets one placeholder repository, and weeks
-  or months later some of them start to carry a lure.
+summary: The accounts behind most of the cracked-software lures I recorded were created in batches in
+  June, August and September 2026, and each got one placeholder repository. Weeks or months later some
+  of them started to carry a lure.
 stage:
 - look-trusted
 github_feature:
@@ -22,48 +23,48 @@ route:
   where: github
 - step: Lure text goes in
   where: github
-what_the_visitor_sees: An account that is some months old and has one or two repositories. One may be
-  a placeholder that holds nothing of use.
+what_the_visitor_sees: You see an account that is some months old and has one or two repositories. One
+  of them may be a placeholder that holds nothing of use.
 how_it_works:
-- Accounts are created in batches.
+- Many accounts are created on GitHub in batches, close together in time.
 - Each account gets one placeholder repository and is then left alone.
-- Later the lure text goes into the placeholder itself, or into a second repository beside it.
-- Other accounts from the same batches stay unused.
+- Later the lure text goes into the placeholder itself, or into a second repository beside it, while other
+  accounts from the same batches stay unused.
 variants:
-- The lure replaces the text of the placeholder repository.
-- The lure sits in a second repository and the placeholder stays visible beside it.
+- On some accounts the lure replaces the text of the placeholder repository.
+- On others the lure sits in a second repository, and the placeholder stays visible beside it.
 seen_in:
 - case: windows-defender-cc-lure-repos
   source: case-page
-  dates: Accounts created from June 2026. Lure text from 2026-10-01 at the latest.
+  dates: Accounts created from June 2026, with lure text from 2026-10-01 at the latest
   shows: Most lure repositories of this case sit on accounts that were created in batches in June, August
-    and September 2026. That one party created them is inferred from the creation times.
+    and September 2026. That one party created them is something I inferred from the creation times.
 detection:
   repository: []
   account:
-  - look_for: Allow rules or review steps that accept a repository because its account is old. The age
-      does not show what the account did in that time.
+  - look_for: Check for allow rules or review steps that accept a repository because its account is old,
+      since the age does not show what the account did in that time.
     status: suggested
   package_registry: []
   network:
-  - look_for: Connections to the delivery hosts of this case, which are listed in the feeds.
+  - look_for: Look for connections to the delivery hosts of this case, which are listed in the feeds.
     status: suggested
   endpoint: []
 honest_lookalikes:
-- Someone may open an account, make a test repository and never return. An empty account is not a lure.
+- Someone may open an account, make a test repository and never return, so an empty account is not a lure.
 - A class or a workshop can create many accounts on the same day.
-- The shape of an account does not show whose lure it carries. Accounts like these were also seen with
-  a different lure kit.
+- The shape of an account does not show whose lure it carries, and accounts like these were also seen
+  with a different lure kit.
 for_visitors:
   how_to_tell:
-  - Do not trust a page because the account is some months old. Look at what the account did in that time.
-  - Open the list of repositories. A second repository that holds nothing of use, beside a free copy of
-    paid software, is a warning sign.
+  - Don't trust a page because the account is some months old, and look at what the account did in that
+    time.
+  - Open the list of repositories, because a second repository that holds nothing of use, beside a free
+    copy of paid software, is a warning sign.
   what_to_do:
-  - Do not run or download anything from the account.
-  - Report the repository.
+  - Don't run or download anything from the account, and report the repository.
 report_to:
-- GitHub. Report the repositories that carry a lure, and mention related accounts with the reason you
+- Report the repositories that carry a lure to GitHub, and mention related accounts with the reason you
   link them.
 attack:
 - id: T1585
@@ -89,12 +90,12 @@ related:
 - star-stuffing
 - readme-paste-trap
 limits:
-- It is not known whether the accounts were made for this campaign or acquired later.
-- This rests on one case. Other lures sit on accounts that do not fit it. In the same case the owners
+- I don't know whether the accounts were made for this campaign or acquired later.
+- This rests on one case, and other lures sit on accounts that do not fit it. In the same case the owners
   of one group of lures were all created on one day in November 2026, and the account in the game case
   dates from the same day as its repository.
-- The effect of account age on visitors was not measured. That age makes a page look more trustworthy
-  is an assumption.
+- I didn't measure what account age does to the people who visit, so it is my assumption that age makes
+  a page look more trustworthy.
 status: published
 created: '2026-12-22'
 updated: '2026-12-23'

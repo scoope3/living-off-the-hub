@@ -1,8 +1,8 @@
 id: readme-paste-trap
 name: README Paste Trap
 aliases: []
-summary: A GitHub page promises a free program or game and tells the visitor to paste one line into a
-  terminal, and that line downloads and runs a script from another host.
+summary: A GitHub page offered a free copy of Cyberpunk 2077 and told you to paste one line into PowerShell.
+  That line downloads a script from another host and runs it on the spot, and I found no game behind it.
 stage:
 - run
 github_feature:
@@ -22,102 +22,101 @@ route:
   where: elsewhere
 - step: Program or installer starts
   where: device
-what_the_visitor_sees: A page that seems to offer a paid program or a game, with one line to copy into
-  PowerShell. Some pages also ask the visitor to open the terminal as administrator, or to pause antivirus
-  protection and run the setup again. One repository shown in the cracked-software case has a single file
-  and holds none of the promised software.
+what_the_visitor_sees: The page seems to offer a paid program or a game, and it gives you one line to
+  copy into PowerShell. Some pages also ask you to open the terminal as administrator, or to pause your
+  antivirus protection and run the setup again. One repository shown in the cracked-software case has
+  a single file and holds none of the promised software.
 how_it_works:
-- The attacker publishes a repository that seems to offer a paid program or a game.
-- The README gives one line to paste into a terminal.
-- The line fetches a script from another host and runs it at once. The visitor does not get to read the
-  script.
-- The script fetches the next part. In the chains that were followed, that was an archive with a program
+- You find a repository that seems to offer a paid program or a game.
+- The README gives you one line to paste into a terminal.
+- The line fetches a script from another host and runs it at once, so you don't get to read the script.
+- The script fetches the next part, and in the chains that were followed, that was an archive with a program
   inside, or an installer.
-- The program or installer starts. In the game case no game was found behind the command.
+- The program or installer starts, and in the game case I found no game behind the command.
 variants:
-- Text that asks the visitor to pause real-time antivirus protection and run the setup again.
-- Text that asks for an administrator terminal.
-- A second command for macOS beside the Windows one.
-- A command written so that a telltale command word, or the full host name, does not appear as plain text
-  in the README.
+- The page asks you to pause real-time antivirus protection and run the setup again.
+- The page asks you to use a terminal with administrator rights.
+- The page has a second command for macOS beside the Windows one.
+- The command is written so that a telltale command word, or the full host name, doesn't appear as plain
+  text in the README.
 seen_in:
 - case: windows-defender-cc-lure-repos
   source: case-page
-  dates: From 2026-10-01 at the latest. Sample pages captured 2026-11-30.
-  shows: More than 400 lure repositories are listed in the indicator file. Some ask for an administrator
-    terminal. Three download chains were run in a public sandbox. The programs from two of them were read
-    and judged to be builds of one information stealer.
+  dates: From 2026-10-01 at the latest, with sample pages captured 2026-11-30
+  shows: The indicator file lists more than 400 lure repositories, and some of them ask you for an administrator
+    terminal. Three download chains were run in a public sandbox, and the programs from two of them were
+    read and judged to be builds of one information stealer.
 - case: github-game-lure-hidden-screenconnect
   source: case-page
-  dates: Repository created 2026-12-05. Page found 2026-12-11.
-  shows: One repository offered a game. The scripts behind its command are written to install a remote-control
-    client without showing it. A second page that pointed at the same host was already gone.
+  dates: Repository created 2026-12-05 and page found 2026-12-11
+  shows: One repository offered a game, but the scripts behind its command are written to install a remote-control
+    client without showing it. A second page that pointed at the same host was already gone when I looked.
 - case: encrypted-powershell-kit
   source: case-page
-  dates: Public scans 2026-08-08 to 2026-12-20. Scripts received 2026-12-11 and 2026-12-21.
-  shows: What can sit behind such a line. The kit checks which country the machine is in, sends a description
-    of it and screenshots to its server, and starts a program that waits for orders. This case lists hosts
-    and files, not repositories.
+  dates: Public scans 2026-08-08 to 2026-12-20, and scripts received 2026-12-11 and 2026-12-21
+  shows: This kit is an example of what can sit behind such a line. It checks which country your machine
+    is in, sends a description of it and screenshots to its server, and starts a program that waits for
+    orders. The case lists hosts and files for this kit, not repositories.
 detection:
   repository: []
   account: []
   package_registry: []
   network:
-  - look_for: PowerShell that fetches a script from a recently registered host, followed closely by an
-      archive and an unpacking tool. In one run curl made the last two downloads, so do not look at PowerShell
-      alone.
+  - look_for: Look for PowerShell that fetches a script from a recently registered host, followed closely
+      by an archive and an unpacking tool. In one run curl made the last two downloads, so don't look
+      at PowerShell alone.
     status: seen in cases
     basis:
     - windows-defender-cc-lure-repos
-  - look_for: PowerShell that asks a public lookup service which country the computer is in.
+  - look_for: Look for PowerShell that asks a public lookup service which country the computer is in.
     status: seen in cases
     basis:
     - encrypted-powershell-kit
   endpoint:
-  - look_for: One line in the PowerShell script-block logs (event 4104) that downloads a script and runs
-      it at once. Windows keeps these logs only where they are switched on.
+  - look_for: In the PowerShell script-block logs (event 4104), look for one line that downloads a script
+      and runs it at once. Windows keeps these logs only where they are switched on.
     status: seen in cases
     basis:
     - github-game-lure-hidden-screenconnect
     - encrypted-powershell-kit
-  - look_for: An unpacking tool started with a password, and then a program from the folder it has just
-      filled.
+  - look_for: Check for an unpacking tool started with a password, and then a program from the folder
+      it has just filled.
     status: seen in cases
     basis:
     - windows-defender-cc-lure-repos
     - encrypted-powershell-kit
-  - look_for: A new remote-control service that your own support did not install. In the game case the
-      client is hidden from the list of installed programs.
+  - look_for: Check for a new remote-control service that your own support did not install. In the game
+      case the client is hidden from the list of installed programs.
     status: seen in cases
     basis:
     - github-game-lure-hidden-screenconnect
 rules:
 - name: readme-paste-trap-hidden-runner
-  about: Catches a PowerShell line that downloads text and runs it with a command found through a wildcard,
-    but not a line that names the command openly, and needs PowerShell script-block logging (event 4104)
-    switched on.
+  about: This rule catches a PowerShell line that downloads text and runs it with a command found through
+    a wildcard, but not a line that names the command openly, and it needs PowerShell script-block logging
+    (event 4104) switched on.
 - name: readme-paste-trap-password-archive
-  about: Catches PowerShell that opens a password-protected archive with a portable 7-Zip or with an unpacker
-    in the temporary folder, and needs logging of process starts with their command lines switched on,
-    for example in Sysmon (event 1).
+  about: This rule catches PowerShell that opens a password-protected archive with a portable 7-Zip or
+    with an unpacker in the temporary folder, and it needs logging of process starts with their command
+    lines switched on, for example in Sysmon (event 1).
 honest_lookalikes:
 - Honest projects can offer a one-line installer too, so the line alone proves nothing. Look at who runs
-  the host it fetches from, and whether the project offers something that is normally paid for.
-- A research repository may quote a lure command in order to warn about it.
+  the host it fetches from, and whether the project offers something you would normally pay for.
+- A research repository may quote a lure command to warn people about it.
 for_visitors:
   how_to_tell:
   - The page offers paid software or a game for free and wants you to paste a command.
-  - The page asks you to pause your antivirus.
+  - Be careful with any page that asks you to pause your antivirus.
   - The host in the command has nothing to do with the maker of the program.
   what_to_do:
-  - Do not paste the line. Get the program from its maker.
+  - Don't paste the line, and get the program from its maker.
   - If you ran it, take the computer off the network. Change your passwords from a different device that
-    you trust, and sign out all other sessions.
+    you trust, and sign out of all other sessions.
   - Move money from any wallet on that computer to a new wallet made on a clean device.
-  - Reinstalling the system is safer than removing one program.
+  - It is safer to reinstall the system than to remove one program.
 report_to:
-- GitHub, through its own form for reporting a repository or an account.
-- The registrar or hosting provider of the host named in the command.
+- Use GitHub's own form for reporting a repository or an account.
+- Report the host named in the command to its registrar or hosting provider.
 attack:
 - id: T1204.004
   name: 'User Execution: Malicious Copy and Paste'
@@ -142,12 +141,12 @@ related:
 - star-stuffing
 - hot-swap
 limits:
-- For six delivery hosts of the cracked-software case the script was never retrieved, so what those lures
+- I never retrieved the script for six delivery hosts of the cracked-software case, so what those lures
   deliver was not verified there.
-- The stealer was read, not seen taking anything. The two scripts of the game case were read and only
-  the short one was run, in a sandbox.
-- How many people ran a command is not known.
-- The cases do not say who runs the repositories.
+- I read the code of the stealer and never saw it taking anything. I also read the two scripts of the
+  game case, but ran only the short one, in a sandbox.
+- I don't know how many people ran one of these commands.
+- The cases don't say who runs the repositories with these lures.
 status: published
 created: '2026-12-22'
 updated: '2026-12-23'

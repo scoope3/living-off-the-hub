@@ -1,8 +1,9 @@
 id: leftover-forks
 name: Leftover Forks
 aliases: []
-summary: A lure repository is taken down, and copies of it under other account names stay online with
-  the same hidden loader.
+summary: Most of what is left of MIOU, a campaign of fake crypto tools on GitHub, is forks of the original
+  repositories under other account names. When an original lure is taken down, those copies stay online
+  with the same hidden loader.
 stage:
 - hide
 github_feature:
@@ -23,64 +24,66 @@ route:
   where: github
 - step: Forks stay online with the loader
   where: github
-what_the_visitor_sees: The same tool under another account name. StepSecurity reports that somebody who
-  searches GitHub for the name of a removed tool can land on such a fork.
+what_the_visitor_sees: You find the same tool under another account name, and StepSecurity reports that
+  somebody who searches GitHub for the name of a removed tool can land on such a fork.
 how_it_works:
-- The attacker publishes a tool on GitHub with a loader hidden among its source files.
-- Other accounts fork the repository. Each fork is a copy under its own address, and the loader is copied
-  with it.
+- A tool goes up on GitHub with a loader hidden among its source files.
+- Other accounts fork the repository, and each fork is a copy under its own address with the loader copied
+  along.
 - The original is taken down and its forks stay online. StepSecurity reports that GitHub had removed many
   originals of the MIOU campaign, and that most of the live repositories it counted were forks of those.
-- Whoever starts the tool from a fork starts the loader too.
+- If you start the tool from a fork, you start the loader too.
 variants:
-- Forks on accounts that were registered in batches and have no followers. That looks like one operator
-  with automation, or a paid service that does the same.
-- A fork made by somebody who copied the code without knowing what it was.
-- New forks made after the campaign was described in public.
-- Forks that were given a new name, as OpenSourceMalware reports.
+- Some forks sit on accounts that were registered in batches and have no followers, which looks like one
+  operator with automation, or a paid service that does the same.
+- A fork can also come from somebody who copied the code without knowing what it was.
+- New forks were made after the campaign was described in public.
+- Some forks were given a new name, as OpenSourceMalware reports.
 seen_in:
 - case: fake-mcp-servers-clipboard-wallet-swap
   source: case-page
-  dates: Estimate for 2026-12-22.
-  shows: Most of what is left of the MIOU campaign on GitHub is forks. Hundreds of repositories with a
-    MIOU loader were still online more than two weeks after two security companies had described the campaign.
-    Some of the forks were made after those reports.
+  dates: Estimate for 2026-12-22
+  shows: Hundreds of repositories with a MIOU loader were still online more than two weeks after two security
+    companies had described the campaign. Most of what is left of it on GitHub is forks, and some of the
+    forks were made after those reports.
 detection:
   repository:
-  - look_for: The start-up file (__init__.py) of every folder in a copy, before you run it. In the MIOU
-      tools we read, the loader sits in such a file, in a folder with a harmless name.
+  - look_for: Before you run a copy, open the start-up file (__init__.py) of every folder in it. In the
+      MIOU tools I read, the loader sits in such a file, in a folder with a harmless name.
     status: seen in cases
     basis:
     - fake-mcp-servers-clipboard-wallet-swap
   account: []
   package_registry: []
   network:
-  - look_for: The servers of the MIOU loaders, api[.]failproxy[.]space and api[.]nailproxy[.]space, in
-      DNS and proxy logs. A block on the address of the original repository does not cover its forks.
+  - look_for: Search your DNS and proxy logs for the servers of the MIOU loaders, api[.]failproxy[.]space
+      and api[.]nailproxy[.]space. A block on the address of the original repository does not cover its
+      forks.
     status: seen in cases
     basis:
     - fake-mcp-servers-clipboard-wallet-swap
   endpoint:
-  - look_for: The hashes of the loader files listed with the case, in folders cloned from GitHub. The
-      loader differs between repositories, so no match does not clear a folder.
+  - look_for: Look for the hashes of the loader files listed with the case in folders cloned from GitHub.
+      The loader differs between repositories, so no match does not clear a folder.
     status: suggested
 honest_lookalikes:
 - Forking is a normal way to work on GitHub, and a fork is not malicious for that reason alone.
 - Honest projects get deleted too, and their forks can live on.
-- The owner of a fork may have been fooled. Do not name the owner as the attacker on this sign alone.
+- The owner of a fork may have been fooled, so don't name the owner as the attacker on this sign alone.
 for_visitors:
   how_to_tell:
   - Search the web for the name of the tool before you run it. A warning may name the original and not
     the fork in front of you.
-  - The account is not the one that the maker of the tool uses.
-  - Stars, forks and a long commit history prove nothing.
+  - The account is not the one that the maker of the tool uses, and stars, forks or a long commit history
+    prove nothing.
   what_to_do:
-  - Do not run a copy of a tool that was removed as malware.
+  - Don't run a copy of a tool that was removed as malware.
   - If you ran one, take the computer off the network. Treat every password, browser session and wallet
     on it as stolen, and replace them from a different device.
   - If you forked such a tool yourself, delete your fork.
 report_to:
-- GitHub, for each fork by its own address. A report about the original alone can leave the forks online.
+- Report each fork to GitHub by its own address, because a report about the original alone can leave the
+  forks online.
 attack:
 - id: T1608.001
   name: 'Stage Capabilities: Upload Malware'
@@ -123,14 +126,13 @@ references:
 related:
 - working-decoy
 limits:
-- Which of the originals were gone on 2026-12-22. The case does not say.
-- Whether the forks were made in order to outlive a takedown.
-- Who controls the accounts that hold the forks.
-- How many forks are online. The case gives an estimate from a sample.
-- How often a search leads people to a fork. GitHub leaves forks out of its search results unless the
-  search asks for them.
-- How many people ran a tool from a fork.
-- This rests on one case.
+- The case doesn't say which of the originals were gone on 2026-12-22.
+- I don't know whether the forks were made to outlive a takedown.
+- I don't know who controls the accounts that hold the forks.
+- I can't give an exact number of forks online, because the case gives an estimate from a sample.
+- I don't know how often a search leads people to a fork, and GitHub leaves forks out of its search results
+  unless the search asks for them.
+- I also don't know how many people ran a tool from a fork, and all of this rests on one case.
 status: published
 created: '2026-12-23'
 updated: '2026-12-23'

@@ -1,8 +1,9 @@
 id: working-decoy
 name: Working Decoy
 aliases: []
-summary: A tool on GitHub does what its README promises, and its code fetches a second program in the
-  background.
+summary: I read the GitHub code of lighter-points-mcp, a small helper that looks up airdrop points on
+  the Lighter exchange. Two of its tools really do ask Lighter, but one of its Python files also fetches
+  a second program in the background without telling you.
 stage:
 - run
 - hide
@@ -24,84 +25,89 @@ route:
   where: elsewhere
 - step: Second program runs unseen
   where: device
-what_the_visitor_sees: A small crypto tool, such as a trading bot or a helper that plugs into an AI tool.
-  It can be installed from its source code, and it seems to do its job.
+what_the_visitor_sees: You find a small crypto tool on GitHub, such as a trading bot or a helper that
+  plugs into your AI tool. You can install it from its source code, and when you use it, it seems to do
+  its job.
 how_it_works:
-- The attacker publishes a tool that seems to work. The README has normal setup steps and no PowerShell
+- The tool goes up on GitHub and seems to work, with normal setup steps in its README and no PowerShell
   download command.
-- A loader sits among the ordinary source files, such as the start-up file of a folder with a harmless
+- A loader sits among the ordinary source files, for example in the start-up file of a folder with a harmless
   name.
-- Starting the tool also starts the loader. It runs in the background while the tool does its job.
+- When you start the tool you also start the loader, which runs in the background while the tool does
+  its job.
 - The loader fetches an encrypted or masked program from the attacker's server, unpacks it and starts
   it.
-- The loader can run as a separate process, which will probably keep running after the tool is closed.
+- The loader can run as a separate process, so it will probably keep running after you close the tool.
 variants:
-- The helper installs a Windows program that replaces a copied wallet address with one of the attacker's.
-- The loader hands the decrypted program to a second hidden process and does not write that stage to disk.
-- The loader hides the name of its server. Four loaders did this in four different ways.
-- The loader is also found in forks of the original repository.
+- The helper installs a Windows program, and that program replaces a wallet address you copied with one
+  of the attacker's.
+- The loader hands the decrypted program to a second hidden process and doesn't write that stage to disk.
+- I read four loaders that hide the name of their server, and each of them does it in a different way.
+- You can also find the loader in forks of the original repository.
 seen_in:
 - case: fake-mcp-servers-clipboard-wallet-swap
   source: case-page
-  dates: Repository published 2026-12-18.
-  shows: A helper for AI tools looks up airdrop points on the Lighter exchange, and two of its tools really
-    ask Lighter. One of its Python files downloads a masked program for 64-bit Windows that swaps copied
-    wallet addresses. It fetches and installs that program again and again, with a wait of 60 seconds
-    in between.
+  dates: Repository published 2026-12-18
+  shows: This is the GitHub copy of lighter-points-mcp, the helper that looks up airdrop points on the
+    Lighter exchange. One of its Python files downloads a masked program for 64-bit Windows that swaps
+    copied wallet addresses, and it fetches and installs that program again and again, with a wait of
+    60 seconds in between.
 - case: fake-mcp-servers-clipboard-wallet-swap
   source: case-page
-  dates: December 2026.
-  shows: Four repositories of the MIOU campaign carry a loader that starts with the main script. All four
-    lead to one server, under a name that each hides differently. StepSecurity reports that MIOU's servers
-    for AI tools run normally while the loader works. OpenSourceMalware found that the advertised feature
-    of one other MIOU tool does nothing.
+  dates: December 2026
+  shows: I unpacked four repositories of the MIOU campaign, and each carries a loader that starts with
+    the main script. All four lead to one server, under a name that each of them hides differently. StepSecurity
+    reports that MIOU's servers for AI tools run normally while the loader works, and OpenSourceMalware
+    found that the advertised feature of one other MIOU tool does nothing.
 detection:
   repository:
-  - look_for: In the MIOU tools, the start-up file (__init__.py) of the tool's own folder, for code that
-      reads raw data from standard input. The airdrop helper keeps its loader in another file.
+  - look_for: In the MIOU tools, open the start-up file (__init__.py) of the tool's own folder and look
+      for code that reads raw data from standard input. The airdrop helper keeps its loader in another
+      file, not in that one.
     status: seen in cases
     basis:
     - fake-mcp-servers-clipboard-wallet-swap
-  - look_for: Large data files and encoded text in the source, and the code that reads them.
+  - look_for: Look for large data files and encoded text in the source, and check the code that reads
+      them.
     status: suggested
   account: []
   package_registry: []
   network:
-  - look_for: Connections to lp[.]78[.]17[.]213[.]106[.]sslip[.]io (the airdrop helper) or to api[.]failproxy[.]space
-      and api[.]nailproxy[.]space (MIOU). In general, a helper for one service that connects to an unrelated
-      host.
+  - look_for: Search your logs for connections to lp[.]78[.]17[.]213[.]106[.]sslip[.]io (the airdrop helper)
+      or to api[.]failproxy[.]space and api[.]nailproxy[.]space (MIOU). In general, look for a helper
+      for one service that connects to an unrelated host.
     status: seen in cases
     basis:
     - fake-mcp-servers-clipboard-wallet-swap
   endpoint:
-  - look_for: A hidden Python process that reads a program from standard input and was started by another
-      Python process, as OpenSourceMalware reports for MIOU. Also a hidden Python process that keeps running
-      after the tool is closed.
+  - look_for: Look for a hidden Python process that reads a program from standard input and was started
+      by another Python process, as OpenSourceMalware reports for MIOU. Also check for a hidden Python
+      process that keeps running after you close the tool.
     status: suggested
 rules:
 - name: working-decoy-windows-component-takeover
-  about: Catches a DLL registered for one user in place of one Windows component, or any component pointed
-    at a folder that imitates Microsoft Edge WebView, and needs logging of each user's registry class
-    keys switched on, for example in Sysmon (event 13).
+  about: This rule catches a DLL registered for one user in place of one Windows component, or any component
+    pointed at a folder that imitates Microsoft Edge WebView, and it needs logging of each user's registry
+    class keys switched on, for example in Sysmon (event 13).
 honest_lookalikes:
-- Honest programs read from standard input too. Read the code around it.
+- Honest programs read from standard input too, so read the code around it.
 - An honest tool can also start background processes or download extra files when it starts.
 - The owner of a fork may have copied the code without knowing what it was.
 for_visitors:
   how_to_tell:
-  - A tool that works can still carry malware. Read the start-up files and not only the main script.
-  - The code contacts a server that has nothing to do with the service the tool is for.
-  - Stars and a long commit history prove nothing.
+  - A tool that works can still carry malware, and stars or a long commit history prove nothing. Read
+    the start-up files and not only the main script.
+  - Watch for code that contacts a server that has nothing to do with the service the tool is for.
   what_to_do:
-  - If you installed such a tool, take the computer off the network. Closing the tool or the AI assistant
-    is not enough.
+  - If you installed a tool like this, take the computer off the network, because closing the tool or
+    the AI assistant is not enough.
   - Treat every password, browser session and wallet on that computer as stolen, and replace them from
     a different device.
-  - Do not send crypto from that computer. Copying an address again is no check, because the program gives
-    the same wrong address each time.
+  - Don't send crypto from that computer, and don't copy an address again as a check, because the program
+    gives you the same wrong address each time.
 report_to:
-- GitHub, for the repository and for each fork that holds the loader.
-- The package store, if the tool is also published there.
+- Report the repository to GitHub, and do the same for each fork that holds the loader.
+- If the tool is also published in a package store, report it there too.
 attack:
 - id: T1204.002
   name: 'User Execution: Malicious File'
@@ -143,10 +149,10 @@ references:
 related:
 - leftover-forks
 limits:
-- We did not get MIOU's current program. Its two download hosts returned only errors on 2026-12-22.
-- The swapping was read in the airdrop helper's program and not seen happening.
-- Whether the airdrop helper and MIOU have the same operator. They are probably separate.
-- Who is behind them, and how many people lost money.
+- I didn't get MIOU's current program, because its two download hosts returned only errors on 2026-12-22.
+- I read the swapping in the airdrop helper's program, but I never saw it happen.
+- I don't know whether the airdrop helper and MIOU have the same operator, but they are probably separate.
+- I also don't know who is behind them, or how many people lost money.
 status: published
 created: '2026-12-22'
 updated: '2026-12-23'
