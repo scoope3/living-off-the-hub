@@ -90,23 +90,6 @@ detection:
     status: seen in cases
     basis:
     - github-game-lure-hidden-screenconnect
-rules:
-- name: readme-paste-trap-hidden-runner
-  about: This rule catches a PowerShell line that downloads text and runs it with a command found through
-    a wildcard, but not a line that names the command openly, and it needs PowerShell script-block logging
-    (event 4104) switched on.
-- name: readme-paste-trap-password-archive
-  about: This rule catches PowerShell that opens a password-protected archive with a portable 7-Zip or
-    with an unpacker in the temporary folder, and it needs logging of process starts with their command
-    lines switched on, for example in Sysmon (event 1).
-- name: readme-paste-trap-hidden-program-entry
-  about: This rule catches PowerShell that hides a program from the list of installed programs, and
-    it needs logging of the uninstall entries in the registry switched on, for example in Sysmon
-    (event 13).
-- name: readme-paste-trap-temporary-folder-exclusion
-  about: This rule catches a new Microsoft Defender exclusion for a path in a temporary folder, and
-    it needs logging of the Defender exclusions in the registry switched on, for example in Sysmon
-    (event 13).
 honest_lookalikes:
 - Honest projects can offer a one-line installer too, so the line alone proves nothing. Look at who runs
   the host it fetches from, and whether the project offers something you would normally pay for.

@@ -53,6 +53,29 @@ falsepositives:
     - Test scripts
 level: high
 """
+SAMPLES = """match:
+- {ScriptBlockText: 'irm PLANT'}
+no_match:
+- {ScriptBlockText: 'irm PLANT', Image: 'C:\\own.exe'}
+"""
+
+
+def add_rule(root, about="A sentence for the tests.", rule=RULE):
+    """Switch detections on in a copy of the library, and let one entry show the sample rule. No other rule is left."""
+    shutil.rmtree(root / "rules", ignore_errors=True)
+    shutil.rmtree(root / "tests/samples", ignore_errors=True)
+    for path in (root / "techniques").glob("*.yaml"):
+        path.write_text(re.sub(r"(?m)^rules:\n(?:[- ].*\n)+", "", path.read_text(encoding="utf-8")), encoding="utf-8")
+    config = root / "config.yaml"
+    config.write_text(re.sub(r"(?m)^show_detections: .*$", "show_detections: true", config.read_text(encoding="utf-8")), encoding="utf-8")
+    (root / "rules").mkdir()
+    (root / "rules/sample-rule.yml").write_text(rule, encoding="utf-8")
+    (root / "tests/samples").mkdir()
+    (root / "tests/samples/sample-rule.yaml").write_text(SAMPLES, encoding="utf-8")
+    with (root / "techniques/hot-swap.yaml").open("a", encoding="utf-8") as f:
+        f.write(f"rules:\n- name: sample-rule\n  about: {json.dumps(about)}\n")
+
+
 WALLET = "0x52908400098527886E0F7030069857D2E4169EE7"
 # label: (how the only message starts, what it holds, text to replace, new text)
 FAULTS = {
@@ -142,13 +165,8 @@ class Rules(unittest.TestCase):
     def copy(self, about="A sentence for the tests.", rule=RULE):
         """A copy of the library in which one entry shows the sample rule and no other rule exists."""
         root = self.tmp / "copy"
-        shutil.copytree(ROOT, root, ignore=shutil.ignore_patterns(".git", "internal", "__pycache__", "rules"))
-        for path in (root / "techniques").glob("*.yaml"):
-            path.write_text(re.sub(r"(?m)^rules:\n(?:[- ].*\n)+", "", path.read_text(encoding="utf-8")), encoding="utf-8")
-        (root / "rules").mkdir()
-        (root / "rules/sample-rule.yml").write_text(rule, encoding="utf-8")
-        with (root / "techniques/hot-swap.yaml").open("a", encoding="utf-8") as f:
-            f.write(f"rules:\n- name: sample-rule\n  about: {json.dumps(about)}\n")
+        shutil.copytree(ROOT, root, ignore=shutil.ignore_patterns(".git", "internal", "__pycache__"))
+        add_rule(root, about, rule)
         return root
 
     def test_sample_rule_passes(self):

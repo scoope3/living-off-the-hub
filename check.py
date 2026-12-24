@@ -466,6 +466,8 @@ def pull_request_problems(root, cases=None):
     out = []
     for folder, known in (("tests/samples", {f"{name}.yaml" for name in rules}), ("templates", {"technique.yaml"})):
         place = root / folder
+        if folder == "tests/samples" and not rules and not place.is_symlink() and not place.exists():
+            continue    # no rule, no samples
         if place.is_symlink() or place.parent.is_symlink() or not place.is_dir():
             out.append(f"{folder}/: [file] is not a folder")
             continue

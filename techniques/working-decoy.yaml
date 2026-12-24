@@ -81,11 +81,6 @@ detection:
       process, as OpenSourceMalware reports for MIOU. A hidden Python process may also keep running after
       you close the tool.
     status: suggested
-rules:
-- name: working-decoy-windows-component-takeover
-  about: This rule catches a DLL registered for one user in place of one Windows component, or any component
-    pointed at a folder that imitates Microsoft Edge WebView, and it needs logging of each user's registry
-    class keys switched on, for example in Sysmon (event 13).
 honest_lookalikes:
 - Honest programs read from standard input too, so read the code around it.
 - An honest tool can also start background processes or download extra files when it starts.

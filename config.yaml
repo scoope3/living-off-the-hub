@@ -4,7 +4,10 @@ name: "LOLHub: Living off the Hub"
 # The same name inside a sentence.
 short_name: LOLHub
 
-tagline: A framework of GitHub abuse techniques for defenders, with detection, prevention and indicators.
+tagline: A framework of GitHub abuse techniques for defenders, with prevention and indicators.
+
+# Whether the website shows detections and rules. They stay off until each one has been tested on recorded events.
+show_detections: false
 
 # Public address of this repository, for the "suggest a change" links.
 repository_url: "https://github.com/scoope3/living-off-the-hub"

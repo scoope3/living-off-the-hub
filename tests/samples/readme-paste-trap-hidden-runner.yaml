@@ -1,8 +1,0 @@
-# Written for the tests. The lines have no address and do nothing.
-match:
-- {ScriptBlockText: "$name = 'Invoke-RestMethod'; & (Get-Command i*x) $text"}
-- {ScriptBlockText: "$name = 'DownloadString'; . (gal ?ex) $text"}
-no_match:
-- {ScriptBlockText: "$name = 'Invoke-RestMethod'; & $tool $text"}
-- {ScriptBlockText: "& (Get-Command i*x) $text"}
-- {ScriptBlockText: "$name = 'Invoke-WebRequest'; Get-Command *-Service"}

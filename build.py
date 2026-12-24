@@ -42,9 +42,11 @@ def ul(items, cls=""):
 
 
 class Site:
-    def __init__(self, root, cases=None, left_out=(), entries_out=()):
-        """left_out and entries_out: names of files in rules/ and in techniques/ that must not be published."""
+    def __init__(self, root, cases=None, left_out=(), entries_out=(), detections=None):
+        """left_out and entries_out: names of files in rules/ and in techniques/ that must not be published.
+        detections: whether the site shows detections at all. The default is show_detections in config.yaml, and without that line it is no."""
         self.config, self.schema, pairs = library.load(root, entries_out)
+        self.detections = self.config.get("show_detections") is True if detections is None else detections
         self.feed = self.all = None
         if cases:
             self.feed = feed.Feed(history.on_disk(cases))
@@ -59,7 +61,8 @@ class Site:
         for _, x in sorted(pairs, key=lambda pair: pair[1]["name"].lower()):
             named = [] if library.from_report(x) else x.get("rules", [])    # only a Groundwork case puts a rule on the site
             kept = [r for r in named if library.rule_path(root, r["name"]).name not in left_out]
-            self.entries.append({k: kept if k == "rules" else v for k, v in x.items() if k != "rules" or kept})
+            hidden = () if self.detections else ("detection", "rules")    # taken out here, so that no page and no export can hold them
+            self.entries.append({k: kept if k == "rules" else v for k, v in x.items() if k not in hidden and (k != "rules" or kept)})
         self.name = self.config["name"]
         self.rules = {r["name"]: library.rule_path(root, r["name"]) for x in self.entries for r in x.get("rules", [])}
 
@@ -88,7 +91,7 @@ class Site:
 <a class="skip" href="#main">Skip to content</a>
 <header class="top wrap">
 <a class="brand" href="{up}index.html">{HOOK}<span>{brand}</span></a>
-<nav aria-label="Main">{nav("index.html", "Techniques", "index")}{nav("coverage.html", "Detection", "coverage")}{nav("indicators.html", "Feeds", "indicators") if self.feed else ""}{nav("contribute.html", "Contribute", "contribute")}{nav("about.html", "About", "about")}</nav>
+<nav aria-label="Main">{nav("index.html", "Techniques", "index")}{nav("coverage.html", "Detection", "coverage") if self.detections else ""}{nav("indicators.html", "Feeds", "indicators") if self.feed else ""}{nav("contribute.html", "Contribute", "contribute")}{nav("about.html", "About", "about")}</nav>
 </header>
 <main id="main" class="wrap" tabindex="-1">
 {body}
@@ -166,8 +169,9 @@ class Site:
             f'</a></p></li>' for s in x["seen_in"])
         if seen:
             add("Sightings", f'<ul class="cases">{seen}</ul>')
-        look = "".join(f"<h3>{e(title)}</h3>{self.checks(x, slot)}" for slot, title in PLACES.items() if x["detection"][slot])
-        add("Detection", f'{ul(x["for_visitors"]["how_to_tell"])}{look}<h3>Look-alikes</h3>{ul(x["honest_lookalikes"])}')
+        if self.detections:
+            look = "".join(f"<h3>{e(title)}</h3>{self.checks(x, slot)}" for slot, title in PLACES.items() if x["detection"][slot])
+            add("Detection", f'{ul(x["for_visitors"]["how_to_tell"])}{look}<h3>Look-alikes</h3>{ul(x["honest_lookalikes"])}')
         if x.get("rules"):
             add("Rules", "".join(self.rule(r) for r in x["rules"]))
         add("Defense", f'{ul(x["for_visitors"]["what_to_do"])}{self.prevention(x)}<h3>Reporting</h3>{ul(x["report_to"])}')
@@ -246,7 +250,7 @@ class Site:
         cases = e(self.config["cases_name"])
         home = e(self.config["cases_url"].split("/blob/")[0])
         body = f"""<div class="intro"><h1>About</h1>
-<p>LOLHub is a framework for defenders. It describes the techniques attackers use on GitHub, with ways to detect and prevent them, and feeds of the indicators. New techniques, detection rules and fixes from the community are welcome. The evidence, screenshots and corrections are in the <a href="{home}" rel="noopener noreferrer">{cases} cases</a>.</p></div>
+<p>LOLHub is a framework for defenders. It describes the techniques attackers use on GitHub, with {"ways to detect and prevent them" if self.detections else "ways to prevent them"}, and feeds of the indicators. New techniques, detection rules and fixes from the community are welcome. The evidence, screenshots and corrections are in the <a href="{home}" rel="noopener noreferrer">{cases} cases</a>.</p></div>
 <div class="prose">
 <section id="report"><h2>Reporting</h2>
 <ol><li>Don't run anything from the page, and don't open its downloads.</li>
@@ -365,20 +369,22 @@ class Site:
             if "rules" in x:
                 x["rules"] = [{**r, "url": f'{self.config["site_url"]}/rules/{self.rules[r["name"]].name}'} for r in x["rules"]]
             x["related"] = [key for key in x["related"] if key in known]    # an entry that was left out has no page
-            x["coverage"] = self.coverage(x)
+            if self.detections:
+                x["coverage"] = self.coverage(x)
             out.append(x)
         data = {"name": self.name, "about": self.config["tagline"], "count": len(out), "entries": out}
         return json.dumps(data, indent=2, ensure_ascii=False) + "\n"
 
 
-def render(root=library.ROOT, cases=None, left_out=(), entries_out=()):
+def render(root=library.ROOT, cases=None, left_out=(), entries_out=(), detections=None):
     """Every file of the site: relative path -> bytes."""
-    site = Site(root, cases, left_out, entries_out)
+    site = Site(root, cases, left_out, entries_out, detections)
     files = {"index.html": site.index(), "about.html": site.about(), "entries.json": site.export(), ".nojekyll": ""}
     files["contribute.html"] = site.contribute()
     for x in site.entries:
         files[f'techniques/{x["id"]}.html'] = site.entry(x)
-    files["coverage.html"] = site.coverage_page()
+    if site.detections:
+        files["coverage.html"] = site.coverage_page()
     for path in site.rules.values():
         files[f"rules/{path.name}"] = path.read_text(encoding="utf-8")
     if site.feed:

@@ -85,11 +85,6 @@ detection:
     status: seen in cases
     basis:
     - fake-desktop-app-share-links
-rules:
-- name: link-laundering-installer-brings-node
-  about: This rule catches an MSI installer that writes the Node.js program outside its normal
-    folder, which some honest programs do too, and it needs logging of new files switched on, for
-    example in Sysmon (event 11).
 honest_lookalikes:
 - Share links, publishing pages, cloud workers and GitLab all have honest uses, so don't block the services
   as a whole.

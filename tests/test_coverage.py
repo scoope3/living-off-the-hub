@@ -9,10 +9,11 @@ import tempfile
 import unittest
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
-sys.path.insert(0, str(ROOT))
+sys.path[:0] = [str(ROOT), str(ROOT / "tests")]
 import build  # noqa: E402
 import check  # noqa: E402
 import library  # noqa: E402
+import test_rules  # noqa: E402
 
 try:
     import sigma
@@ -58,7 +59,7 @@ class Samples(unittest.TestCase):
 
     @unittest.skipUnless(sigma, "left to the library tests, because a failure in the website job would stop the feeds")
     def test_every_rule_has_samples_and_every_sample_a_rule(self):
-        self.assertEqual({p.stem for p in (ROOT / "rules").iterdir()}, {p.stem for p in (ROOT / "tests/samples").iterdir()})
+        self.assertEqual({p.stem for p in (ROOT / "rules").glob("*")}, {p.stem for p in (ROOT / "tests/samples").glob("*")})
 
     @unittest.skipUnless(sigma, "needs pysigma")
     def test_every_rule_matches_its_samples(self):
@@ -80,10 +81,51 @@ class Samples(unittest.TestCase):
                     self.assertTrue(wrong(changed, changed_samples))
 
 
+class Off(unittest.TestCase):
+    """With detections switched off, no page, file or export holds one."""
+    def files(self, line):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = pathlib.Path(tmp) / "library"
+            shutil.copytree(ROOT, root, ignore=shutil.ignore_patterns(".git", "internal", "__pycache__"))
+            test_rules.add_rule(root)
+            config = root / "config.yaml"
+            text = config.read_text(encoding="utf-8")
+            self.assertIn("show_detections: true\n", text)
+            config.write_text(text.replace("show_detections: true\n", line), encoding="utf-8")
+            return build.render(root), [x for _, x in library.load(root)[2]]
+
+    def test_nothing_of_a_detection_is_published(self):
+        for line in ("show_detections: false\n", "", "show_detections: 'yes'\n"):    # only a plain true switches them on
+            files, entries = self.files(line)
+            with self.subTest(line):
+                self.assertFalse([k for k in files if k == "coverage.html" or k.startswith("rules/")])
+                for x in json.loads(files["entries.json"])["entries"]:
+                    self.assertFalse({"detection", "rules", "coverage"} & set(x))
+                checks = [c["look_for"] for x in entries for slot in x["detection"].values() for c in slot]
+                self.assertTrue(checks)
+                for name, data in files.items():
+                    page = data.decode()
+                    for text in [*checks, "A Sample Rule", "sample-rule"]:
+                        self.assertNotIn(build.e(text), page, name)
+                        self.assertNotIn(json.dumps(text, ensure_ascii=False), page, name)
+                    for text in ("coverage.html", "<h2>Detection</h2>", "<h2>Rules</h2>"):
+                        self.assertNotIn(text, page, name)
+
+    def test_they_come_back_with_the_switch(self):
+        files, _ = self.files("show_detections: true\n")
+        self.assertIn("coverage.html", files)
+        self.assertIn("rules/sample-rule.yml", files)
+
+
 class Coverage(unittest.TestCase):
     def setUp(self):
-        self.site = build.Site(ROOT, left_out=check.examine(ROOT)[1])
-        self.files = build.render(ROOT, left_out=check.examine(ROOT)[1])
+        tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(tmp.cleanup)
+        self.root = pathlib.Path(tmp.name) / "library"
+        shutil.copytree(ROOT, self.root, ignore=shutil.ignore_patterns(".git", "internal", "__pycache__"))
+        test_rules.add_rule(self.root)    # detections are on in this copy, whatever config.yaml says here
+        self.site = build.Site(self.root)
+        self.files = build.render(self.root)
         self.page = self.files["coverage.html"].decode()
 
     def test_every_check_is_on_the_page_under_its_place(self):

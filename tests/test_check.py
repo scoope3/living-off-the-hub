@@ -108,7 +108,7 @@ class Faults(unittest.TestCase):
         self.assertTrue(all("run" in s or "uses" in s for job in jobs.values() for s in job["steps"]))
 
     def test_every_check_is_on_the_page_and_in_the_export(self):
-        files = build.render(ROOT, left_out=check.examine(ROOT)[1])
+        files = build.render(ROOT, left_out=check.examine(ROOT)[1], detections=True)
         exported = {x["id"]: x for x in json.loads(files["entries.json"])["entries"]}
         for _, entry in library.load(ROOT)[2]:
             with self.subTest(entry["id"]):
