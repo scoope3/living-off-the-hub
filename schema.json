@@ -514,7 +514,7 @@
         {
           "const": "honest",
           "title": "The repository is honest",
-          "description": "An honest project is abused here and it is not the attacker, so please don't report the project as malicious."
+          "description": "The project is honest and is being abused. Don't report it as malicious."
         }
       ]
     },
@@ -523,17 +523,17 @@
         {
           "const": "followed",
           "title": "Followed to the end",
-          "description": "In at least one case I got to the file, program or package at the end, and it was then read or run in a sandbox."
+          "description": "At least one case was followed to the final file, program or package, which was read or run in a sandbox."
         },
         {
           "const": "seen",
           "title": "Seen, not followed to the end",
-          "description": "I recorded this technique directly, but I can't say for every page what it leads to."
+          "description": "The technique is recorded in a case, but not what every page leads to."
         },
         {
           "const": "partly-inferred",
           "title": "Partly inferred",
-          "description": "I recorded the signs, but part of the explanation is my own conclusion."
+          "description": "Part of this is a conclusion from the recorded signs."
         }
       ]
     },

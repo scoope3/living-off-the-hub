@@ -1,9 +1,9 @@
 id: working-decoy
 name: Working Decoy
 aliases: []
-summary: I read the code of lighter-points-mcp on GitHub, a small helper that looks up airdrop points
-  on the Lighter exchange. Two of its tools really do ask Lighter, but one of its Python files also fetches
-  a second program in the background without telling you.
+summary: The repository has a tool that works and also downloads malware. The helper lighter-points-mcp
+  looks up airdrop points on the Lighter exchange, and one of its Python files downloads a Windows program
+  that swaps copied wallet addresses.
 stage:
 - run
 - hide
@@ -25,16 +25,14 @@ route:
   where: elsewhere
 - step: Second program runs unseen
   where: device
-what_the_visitor_sees: You find a small crypto tool on GitHub, such as a trading bot or a helper that
-  plugs into your AI tool. You can install it from its source code, and when you use it, it seems to do
-  its job.
+what_the_visitor_sees: The repository has a small crypto tool, such as a trading bot or a helper for an
+  AI tool. It installs from source code and seems to do its job.
 how_it_works:
 - The tool goes up on GitHub and seems to work, with normal setup steps in its README and no PowerShell
   download command.
 - A loader sits among the ordinary source files, for example in the start-up file of a folder with a harmless
   name.
-- When you start the tool you also start the loader, which runs in the background while the tool does
-  its job.
+- The loader starts together with the tool and runs in the background.
 - The loader fetches an encrypted or masked program from the attacker's server, unpacks it and starts
   it.
 - The loader can run as a separate process, so it will probably keep running after you close the tool.
@@ -42,7 +40,7 @@ variants:
 - The helper installs a Windows program, and that program replaces a wallet address you copied with one
   of the attacker's.
 - The loader hands the decrypted program to a second hidden process and doesn't write that stage to disk.
-- I read four loaders that hide the name of their server, and each of them does it in a different way.
+- Four MIOU loaders hide the name of their server, and each of them does it in a different way.
 - You can also find the loader in forks of the original repository.
 seen_in:
 - case: fake-mcp-servers-clipboard-wallet-swap
@@ -55,8 +53,8 @@ seen_in:
 - case: fake-mcp-servers-clipboard-wallet-swap
   source: case-page
   dates: December 2026
-  shows: I unpacked four repositories of the MIOU campaign, and each carries a loader that starts with
-    the main script. All four lead to one server, under a name that each of them hides differently. StepSecurity
+  shows: Four unpacked repositories of the MIOU campaign each carry a loader that starts with the main
+    script. All four lead to one server, under a name that each of them hides differently. StepSecurity
     reports that MIOU's servers for AI tools run normally while the loader works, and OpenSourceMalware
     found that the advertised feature of one other MIOU tool does nothing.
 detection:
@@ -148,10 +146,10 @@ references:
 related:
 - leftover-forks
 limits:
-- I didn't get MIOU's current program, because its two download hosts returned only errors on 2026-12-22.
-- I read the swapping in the airdrop helper's program, but I never saw it happen.
-- I don't know whether the airdrop helper and MIOU have the same operator, but they are probably separate.
-- I also don't know who is behind them, or how many people lost money.
+- MIOU's current program was not retrieved, because its two download hosts returned only errors on 2026-12-22.
+- The swapping was read in the code of the airdrop helper's program and was not seen happening.
+- It is not known whether the airdrop helper and MIOU have the same operator, but they are probably separate.
+- It is not known who is behind them, or how many people lost money.
 status: published
 created: '2026-12-22'
 updated: '2026-12-23'

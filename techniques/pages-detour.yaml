@@ -1,9 +1,9 @@
 id: pages-detour
 name: Pages Detour
 aliases: []
-summary: By 2026-12-23 I had recorded 3,101 repositories with a website on GitHub Pages that opens a page
-  on verify-node[.]cc, verify-unlock[.]cc or bot-protect[.]cc. Those pages ask you to verify before they
-  give out a command, while on some earlier lures the website used an outside host for the download.
+summary: The lure repository has a website on GitHub Pages, and the website sends people to a host outside
+  GitHub. By 2026-12-23 the count was 3,101 repositories that lead to verify-node[.]cc, verify-unlock[.]cc
+  or bot-protect[.]cc this way. Pages on those hosts ask for a verification before they give out a command.
 stage:
 - hand-over
 github_feature:
@@ -28,11 +28,11 @@ what_the_visitor_sees: The repository seems to offer paid software or a game tra
   a screen fills the page and asks you to copy a PowerShell command. On the three hosts from December
   2026, the outside page asks you to verify before it gives out a command.
 how_it_works:
-- You find a repository on GitHub that seems to offer a program.
+- A repository on GitHub seems to offer a program.
 - The same account publishes a website for it on GitHub Pages.
 - The website holds the address of an outside host, and it uses that host for the download or opens a
   page there.
-- The outside page can ask you for a human check before it shows more.
+- The outside page can ask for a human check before it shows more.
 - The README needs no command, so a check that looks only for commands in the README would probably miss
   the lure.
 variants:
@@ -45,7 +45,7 @@ seen_in:
 - case: github-lure-page-hops
   source: case-page
   dates: By 2026-12-23
-  shows: I recorded 3,101 repositories with websites that open a page on verify-node[.]cc (1,469), verify-unlock[.]cc
+  shows: 3,101 repositories have websites that open a page on verify-node[.]cc (1,469), verify-unlock[.]cc
     (1,090) or bot-protect[.]cc (542), and all three names were registered in December 2026. The pages
     on verify-unlock[.]cc and verify-node[.]cc answered from the same server with the same human check,
     while bot-protect[.]cc used a different server and template, behind an anti-bot check.
@@ -59,7 +59,7 @@ seen_in:
   source: case-page
   dates: November 2026
   shows: A few repositories of this case carry no command and point to the owner's GitHub Pages site,
-    and for some of them I don't know where that site leads.
+    and for some of them it is not known where that site leads.
 - case: fake-desktop-app-share-links
   source: case-page
   dates: '2026-12-07'
@@ -85,7 +85,7 @@ detection:
       github[.]io page.
     status: suggested
   - look_for: In the PowerShell script-block logs, look for one line that downloads a script and runs
-      it at once. I never saw the command behind these pages, but the README lures of other cases work
+      it at once. The command behind these pages was not seen, but the README lures of other cases work
       this way. Windows keeps these logs only where they are switched on.
     status: suggested
   - look_for: A downloaded archive or installer has an unknown host as its recorded source, soon after
@@ -138,13 +138,13 @@ related:
 - link-laundering
 - hot-swap
 limits:
-- I don't know what the command behind the three December hosts does, because I never saw it, and I never
-  saw a file from them either.
-- I also don't know what the two activation-gateway hosts and the site behind the share links deliver.
-- I didn't check whether all 3,101 of the websites were online.
-- I can't say whether the accounts were made for this or taken from other people.
-- I can't say whether one operator runs all of these repositories.
-- I have no figure for how many people followed the links.
+- The command of the three December hosts was not seen, and neither was a file from them, so it is not
+  known what they deliver.
+- It is also not known what the two activation-gateway hosts and the site behind the share links deliver.
+- Not all of the 3,101 websites were checked for being online.
+- It is not known whether the accounts were made for this or taken from other people.
+- It is not known whether one operator runs all of these repositories.
+- There is no figure for how many people followed the links.
 status: published
 created: '2026-12-22'
 updated: '2026-12-23'

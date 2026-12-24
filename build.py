@@ -177,7 +177,7 @@ class Site:
         cases = e(self.config["cases_name"])
         home = e(self.config["cases_url"].split("/blob/")[0])
         body = f"""<div class="intro"><h1>About</h1>
-<p>LOLHub is a list of techniques that attackers use on GitHub. The evidence, screenshots and corrections are in the <a href="{home}" rel="noopener noreferrer">{cases} cases</a>.</p></div>
+<p>LOLHub is a framework for defenders. It describes the techniques attackers use on GitHub, with ways to detect and prevent them, and feeds of the indicators. New techniques and corrections from the community are welcome. The evidence, screenshots and corrections are in the <a href="{home}" rel="noopener noreferrer">{cases} cases</a>.</p></div>
 <div class="prose">
 <section id="report"><h2>Reporting</h2>
 <ol><li>Don't run anything from the page, and don't open its downloads.</li>
@@ -210,7 +210,7 @@ class Site:
                         f"The warning column shows which {quiet} of these {len(rows[name])} you shouldn't use for detection.")
                 notes[name] = " ".join(filter(None, (notes.get(name), text)))
         parts = (
-            part("All indicators", f"I keep every current indicator in one list here, {self.feed.count} in total, and each one appears only once.", (
+            part("All indicators", f"This list has every current indicator, {self.feed.count} in total, and each one appears only once.", (
                 way("CSV", "This is the whole list in one table, with the cases each indicator comes from. Check the warning column before you use it for detection, because the e-mail addresses may belong to victims and some other rows are not for detection.", "feed/all.csv"),
                 way("STIX 2.1", "This is the same list as a single STIX file. Anything in it without a detection pattern is context and not for detection, and that includes all of the e-mail addresses because they may belong to victims.", "feed/stix/all.json"),
                 way("MISP", "Add this to your MISP server if you want one event for each type of indicator. Pick this feed or the one by case, not both, because they hold the same indicators. "
@@ -221,10 +221,10 @@ class Site:
                 way(f"{title} ({len(rows[name])})", notes.get(name), f"feed/by-type/{name}.csv") for name, title in master.GROUPS.items() if rows[name])),
             part("By case", "These are the same indicators again, sorted by the case they belong to.", (
                 way("MISP", "Add this to your MISP server if you would rather have one event for each case.", "feed/misp/manifest.json", "feed/misp"),
-                way("STIX 2.1", "This is a single STIX file with a report for each case, and it holds only the indicators I call malicious.", "feed/stix/bundle.json"),
+                way("STIX 2.1", "This is a single STIX file with a report for each case, and it holds only the indicators marked as malicious.", "feed/stix/bundle.json"),
                 way("CSV", "This table has one row for each indicator in each case, so the same indicator can show up more than once.", "feed/indicators.csv"))))
         body = f"""<div class="intro"><h1>Feeds</h1>
-<p>These are the indicators behind the techniques, in formats you can load into your own tools. I last changed them on {self.history.updated}.</p></div>
+<p>These are the indicators behind the techniques, in formats you can load into your own tools. Last changed on {self.history.updated}.</p></div>
 {"".join(parts)}"""
         return self.page(f"Feeds | {self.name}", "All indicators behind the techniques as CSV, STIX 2.1, a MISP feed and a host list, by type and by case.",
                          body, current="indicators")

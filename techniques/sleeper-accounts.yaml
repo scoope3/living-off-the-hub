@@ -1,9 +1,9 @@
 id: sleeper-accounts
 name: Sleeper Accounts
 aliases: []
-summary: Most of the cracked-software lures I recorded sit on GitHub accounts that were created in batches
-  in June, August and September 2026. Each account got one placeholder repository and was left alone,
-  and weeks or months later the lure went in.
+summary: GitHub accounts are created in batches and left alone with one placeholder repository, and weeks
+  or months later the lure goes in. Most lures of the cracked-software case are on accounts created in
+  June, August and September 2026.
 stage:
 - look-trusted
 github_feature:
@@ -38,7 +38,7 @@ seen_in:
   source: case-page
   dates: Accounts created from June 2026, with lure text from 2026-10-01 at the latest
   shows: Most lure repositories of this case sit on accounts that were created in batches in June, August
-    and September 2026. That one party created them is something I inferred from the creation times.
+    and September 2026. That one party created them is inferred from the creation times.
 detection:
   repository: []
   account:
@@ -91,12 +91,11 @@ related:
 - star-stuffing
 - readme-paste-trap
 limits:
-- I don't know whether the accounts were made for this campaign or acquired later.
+- It is not known whether the accounts were made for this campaign or acquired later.
 - This rests on one case, and other lures sit on accounts that do not fit it. In the same case the owners
   of one group of lures were all created on one day in November 2026, and the account in the game case
   dates from the same day as its repository.
-- I didn't measure what account age does to the people who visit, so it is my assumption that age makes
-  a page look more trustworthy.
+- That an older account looks more trustworthy to people is an assumption, and it was not measured.
 status: published
 created: '2026-12-22'
 updated: '2026-12-23'

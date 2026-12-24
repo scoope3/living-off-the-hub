@@ -1,9 +1,9 @@
 id: hot-swap
 name: Hot Swap
 aliases: []
-summary: On 2026-11-11 at least five lure repositories on GitHub were switched from powershell[.]lat to
-  monolit[.]sbs in the command they ask you to paste. The repositories themselves stayed where they were,
-  so a blocklist that holds only the old address would miss the new one.
+summary: Attackers change the host in the download command after the lure repository is already online.
+  On 2026-11-11 at least five repositories were switched from powershell[.]lat to monolit[.]sbs, and a
+  blocklist with only the old host misses the new one.
 stage:
 - hide
 github_feature:
@@ -23,8 +23,8 @@ route:
   where: github
 - step: You land on a different host
   where: elsewhere
-what_the_visitor_sees: You see the same repository under the same address, with a different host in the
-  command or behind the link. The front page doesn't show you which host was named before.
+what_the_visitor_sees: The repository and its address stay the same, and the command or the link has a
+  different host. The front page doesn't show which host was there before.
 how_it_works:
 - A lure repository is online and names a host, or links to a page that names one.
 - Someone edits the README or the linked page so that it names a different host.
@@ -50,8 +50,8 @@ seen_in:
 - case: fake-desktop-app-share-links
   source: case-page
   dates: From 2026-12-07
-  shows: I saw one redirect host lead to one ZIP file and later to a different one with a newer build.
-    On another route the same link gave two different ZIP files.
+  shows: One redirect host led to one ZIP file and later to a different one with a newer build. On another
+    route the same link gave two different ZIP files.
 detection:
   repository: []
   account: []
@@ -107,8 +107,8 @@ related:
 - pages-detour
 - link-laundering
 limits:
-- I don't know why the hosts were changed, and my cases don't show that it was done to avoid a block.
-- I also don't know how many repositories were switched, but for the README command, at least five were.
+- The reason for the changes is not known, and the cases don't show that they were made to avoid a block.
+- The number of switched repositories is not known. For the README command it was at least five.
 - Whoever makes a commit also sets the date on it.
 status: published
 created: '2026-12-22'

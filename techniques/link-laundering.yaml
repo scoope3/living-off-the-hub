@@ -1,9 +1,9 @@
 id: link-laundering
 name: Link Laundering
 aliases: []
-summary: I saw links in fake desktop app repositories go through ordinary sharing, publishing or redirect
-  services, such as a telegra[.]ph page, before they ended in a large ZIP file with an installer. The
-  links sit in the README or in the release notes.
+summary: The download link goes through ordinary sharing, publishing or redirect services, such as a telegra[.]ph
+  page, before it reaches a large ZIP file with an installer. The link is in the README or in the release
+  notes.
 stage:
 - hand-over
 github_feature:
@@ -27,17 +27,17 @@ route:
 - step: Installer with a stealer
   where: device
 what_the_visitor_sees: The repository seems to offer the desktop version of a paid program, usually under
-  a known name, and it gives you a link and no command. You pass through a short link, and on some routes
-  a simple page with a download offer, before a large ZIP file arrives.
+  a known name, and it gives you a link and no command. The link goes through a short link, and on some
+  routes a simple download page, to a large ZIP file.
 how_it_works:
-- You find a repository that seems to offer the desktop version of a paid program.
+- A repository seems to offer the desktop version of a paid program.
 - The README or the release notes hold a link that leads off GitHub, such as a share link.
-- The link leads you on through a redirect host, a public publishing page, a cloud worker address or a
-  GitHub Pages site.
+- The link goes through a redirect host, a public publishing page, a cloud worker address or a GitHub
+  Pages site.
 - The routes that were followed to a file end in a ZIP file, and on two of the routes the file sits on
   GitLab.
-- You unpack the ZIP file and start the installer in it. I read four of these installers, and each of
-  them carries an information stealer.
+- The ZIP file has an installer in it. Four of these installers were read for the case, and each one carries
+  an information stealer.
 variants:
 - On one route a share link leads to a telegra[.]ph page that links to the file.
 - On another it goes through a redirect host to a file on GitLab.
@@ -48,8 +48,8 @@ seen_in:
 - case: fake-desktop-app-share-links
   source: case-page
   dates: Pages captured 2026-12-07
-  shows: I saw the links take five routes, and the case lists more than 30 repositories. I read four installers
-    from three of the routes, and each carries its own build of an information stealer.
+  shows: The links take five routes, and the case lists more than 30 repositories. Four installers from
+    three of the routes each carry their own build of an information stealer.
 - case: github-lure-page-hops
   source: case-page
   dates: Pages captured 2026-11-29
@@ -93,7 +93,7 @@ honest_lookalikes:
 for_visitors:
   how_to_tell:
   - The page offers a paid desktop program and has no command, only a link that leads off GitHub.
-  - You pass through one or more unrelated services before the download.
+  - The link goes through one or more unrelated services before the download.
   - The file comes from a host that does not belong to the maker of the program.
   - On one route the installer ends with a false error message, so an error doesn't mean that nothing
     was installed.
@@ -136,8 +136,8 @@ related:
 limits:
 - None of the four installers came from the route through a GitHub Pages site or from the route with ZIP
   files named after game mods.
-- I know what the stealer looks for mainly from its text and code, and I didn't watch it taking anything.
-- I don't know how many people downloaded or ran an installer.
+- What the stealer looks for is known mainly from its text and code. It was not seen taking anything.
+- It is not known how many people downloaded or ran an installer.
 - Shared stealer infrastructure doesn't show that the same people run the repositories.
 status: published
 created: '2026-12-22'

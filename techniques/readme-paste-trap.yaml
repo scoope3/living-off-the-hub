@@ -1,9 +1,9 @@
 id: readme-paste-trap
 name: README Paste Trap
 aliases: []
-summary: I read the scripts behind a GitHub page that offered a free copy of Cyberpunk 2077, and I found
-  no game. The page tells you to paste one line into PowerShell, which downloads a script from another
-  host and runs it on the spot.
+summary: The README tells you to paste one line into PowerShell, and that line downloads a script from
+  another host and runs it. One of these repositories offered a free copy of Cyberpunk 2077, and its scripts
+  are written to install a hidden remote-control client.
 stage:
 - run
 github_feature:
@@ -28,12 +28,12 @@ what_the_visitor_sees: The page seems to offer a paid program or a game, and it 
   antivirus protection and run the setup again. One repository shown in the cracked-software case has
   a single file and holds none of the promised software.
 how_it_works:
-- You find a repository that seems to offer a paid program or a game.
+- A repository seems to offer a paid program or a game.
 - The README gives you one line to paste into a terminal.
-- The line fetches a script from another host and runs it at once, so you don't get to read the script.
+- The line fetches a script from another host and runs it at once, without showing the script.
 - The script fetches the next part, and in the chains that were followed, that was an archive with a program
   inside, or an installer.
-- The program or installer starts, and in the game case I found no game behind the command.
+- The program or installer starts. In the game case there was no game behind the command.
 variants:
 - The page asks you to pause real-time antivirus protection and run the setup again.
 - The page asks you to use a terminal with administrator rights.
@@ -51,13 +51,13 @@ seen_in:
   source: case-page
   dates: Repository created 2026-12-05 and page found 2026-12-11
   shows: One repository offered a game, but the scripts behind its command are written to install a remote-control
-    client without showing it. A second page that pointed at the same host was already gone when I looked.
+    client without showing it. A second page that pointed at the same host was already offline.
 - case: encrypted-powershell-kit
   source: case-page
   dates: Public scans 2026-08-08 to 2026-12-20, and scripts received 2026-12-11 and 2026-12-21
-  shows: This kit is an example of what can sit behind such a line. It checks which country your machine
-    is in, sends a description of it and screenshots to its server, and starts a program that waits for
-    orders. The case lists hosts and files for this kit, not repositories.
+  shows: This kit was behind some of these lines. It checks which country the machine is in, sends a description
+    of it and screenshots to its server, and starts a program that waits for commands. The case lists
+    hosts and files for this kit, not repositories.
 detection:
   repository: []
   account: []
@@ -141,12 +141,12 @@ related:
 - star-stuffing
 - hot-swap
 limits:
-- I never retrieved the script for six delivery hosts of the cracked-software case, so what those lures
-  deliver was not verified there.
-- I read the code of the stealer and never saw it taking anything. I also read the two scripts of the
-  game case, but ran only the short one, in a sandbox.
-- I don't know how many people ran one of these commands.
-- I can't say who runs the repositories with these lures.
+- The script of six delivery hosts in the cracked-software case was not retrieved, so what those lures
+  deliver is not verified.
+- The stealer's code was read, and it was not seen taking anything. Both scripts of the game case were
+  read too, and only the short one was run, in a sandbox.
+- It is not known how many people ran one of these commands.
+- It is not known who runs the repositories with these lures.
 status: published
 created: '2026-12-22'
 updated: '2026-12-23'

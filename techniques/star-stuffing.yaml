@@ -2,8 +2,9 @@ id: star-stuffing
 name: Star Stuffing
 aliases:
 - Fake stars
-summary: Sets of newly created accounts starred the cracked-software lures I recorded on GitHub, and they
-  did it in bursts. The star count of a lure like that no longer shows you real interest.
+summary: Groups of accounts, often newly created, star a lure repository in a short burst, so its star
+  count no longer shows real interest. Such bursts are recorded in the cracked-software case and in the
+  fake desktop app case.
 stage:
 - look-trusted
 github_feature:
@@ -116,10 +117,10 @@ related:
 - readme-paste-trap
 - link-laundering
 limits:
-- I don't know who controls the accounts that gave the stars.
-- My cases don't show whether stars brought more visitors to a lure.
+- It is not known who controls the accounts that gave the stars.
+- The cases don't show whether stars brought more visitors to a lure.
 - Some lures have no stars, and the repository in the game case had none on 2026-12-17.
-- My cases don't show that the stars were bought, although the cracked-software case credits a researcher
+- The cases don't show that the stars were bought, although the cracked-software case credits a researcher
   who described such repositories with bought stars on 2026-09-04.
 status: published
 created: '2026-12-22'

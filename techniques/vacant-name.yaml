@@ -2,10 +2,9 @@ id: vacant-name
 name: Vacant Name
 aliases:
 - Unclaimed package name
-summary: Public setup instructions for connecting an AI tool to the crypto exchange Aevo named mcp-aevo-server
-  for about eight months before a package of that name was seen on PyPI. I read the code of that package,
-  and it takes trading keys and sends them out. I know of no link between it and the project with the
-  instructions.
+summary: A README names a package that is not in the package store, and someone else publishes malware
+  under that name. Public setup instructions named mcp-aevo-server for about eight months before a package
+  of that name was seen on PyPI, and that package takes trading keys and sends them out.
 stage:
 - hand-over
 - run
@@ -27,17 +26,15 @@ route:
   where: elsewhere
 - step: You or an AI tool runs it
   where: device
-what_the_visitor_sees: You see the normal instructions of a project, with an install line or a short block
-  of settings for an AI tool. Nothing looks unusual, because the line itself is written by the project
-  and not by the attacker.
+what_the_visitor_sees: These are the normal instructions of a project, with an install line or a short
+  block of settings for an AI tool. The project wrote the line, not the attacker, so nothing looks unusual.
 how_it_works:
 - A project publishes instructions that name a package before that package exists in the store.
 - Until then, following the instructions should only give you an error.
 - Then someone else publishes a package under the free name.
 - While that package is up, you get it when you follow the same instructions. Settings you copied earlier
   can also fetch it the next time the AI tool starts.
-- The package collects keys and other secrets and sends them out, and in both cases I read this in the
-  code.
+- The package collects keys and other secrets and sends them out, as the code shows in both cases.
 variants:
 - The name is in an install line in the README of the project.
 - The name is in a settings block for an AI tool that downloads and starts a helper by name, so you don't
@@ -142,10 +139,11 @@ references:
   about: The public record for the package of the 2026-11-16 case.
 related: []
 limits:
-- I read only one version of each package, and I don't know how many people installed either of them.
-- For the package of 2026-11-16, I can't rule out an older project of the same name that was deleted before.
+- Only one version of each package was read, and it is not known how many people installed either of them.
+- For the package of 2026-11-16, an older project of the same name that was deleted before can't be ruled
+  out.
 - Both cases concern helpers for crypto trading, so they say nothing about other fields.
-- I don't name the repository with the instructions of 2026-03-20, because its owner and its readers are
+- The repository with the instructions of 2026-03-20 is not named, because its owner and its readers are
   possible victims.
 status: published
 created: '2026-12-22'
