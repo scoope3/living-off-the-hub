@@ -101,23 +101,37 @@ class FeedTest(unittest.TestCase):
         page = files["indicators.html"]
         for text in ("a/<b>", "a/&lt;b&gt;", "someone@", "bad.example", "bad[.]example"):
             self.assertNotIn(text, page)
-        for path in ("feed/misp/manifest.json", "feed/stix/bundle.json", "feed/indicators.csv", "feed/hosts.txt"):
-            self.assertIn(f'href="{path}"', page)
+        listed = ["feed/all.csv", "feed/stix/all.json", "feed/all/misp/manifest.json", "feed/hosts.txt"]
+        self.assertEqual(re.findall(r'href="(feed/[^"]+)"', page), listed)
+        # Subscribers of the lists by case and by type keep their addresses, though the page does not list them.
+        for path in (*listed, "feed/misp/manifest.json", "feed/stix/bundle.json", "feed/indicators.csv", "feed/by-type/repositories.csv"):
             self.assertIn(path, files)
+
+    def test_the_feed_pages_show_one_date(self):
+        files = self.files()
+        updated = re.findall(r"[Ll]ast (?:updated|changed)[^.<]*", files["indicators.html"])
+        self.assertEqual(updated, [f"Last updated {re.findall(r'[0-9]{4}-[0-9]{2}-[0-9]{2}', files['indicators.html'])[0]}"])
+        self.assertEqual(len(re.findall(r"[0-9]{4}-[0-9]{2}-[0-9]{2}", files["indicators.html"])), 1)
+        self.assertIn("Last updated", files["index.html"])
+        for name, text in files.items():
+            self.assertFalse(name.startswith("feed/") and name.endswith(".html") and "Last updated" in text, name)
+
+    def test_no_page_has_a_script_or_a_form(self):
+        files = self.files()
         for name, text in files.items():
             if name.endswith(".html"):
                 for tag in ("<script", "<form", "<select", "<input", "<button"):
                     self.assertNotIn(tag, text, name)
 
     def test_the_page_sends_misp_users_to_the_misp_feed(self):
-        self.assertIn("Don't import the STIX files into MISP, because importing one again won't update or withdraw anything there.",
+        self.assertIn("Don't import the STIX file into MISP.",
                       self.files()["indicators.html"])
 
     def test_every_address_on_the_feeds_page_opens(self):
         """A person who opens the printed MISP address gets a page, not GitHub's 404."""
         files, base = self.files(), "https://scoope3.github.io/living-off-the-hub/"
         shown = re.findall(re.escape(base) + r"([^<\"]+)</a>", files["indicators.html"])
-        self.assertEqual(len(shown), 4 + len(ROWS) + 3)  # each row is of a type of its own, and a type without rows has no line
+        self.assertEqual(len(shown), 4)
         for path in shown:
             self.assertTrue(path in files or path + "/index.html" in files, path)
         for folder in ("feed/misp/", "feed/all/misp/"):
@@ -381,7 +395,6 @@ class FeedTest(unittest.TestCase):
         self.assertEqual(sorted(joined, key=lambda r: (r["type"], r["value"])), rows)
         self.assertEqual([r["value"] for r in parts["feed/by-type/pages.csv"]], ["https://pages.example/x/y"])
         self.assertEqual([r["value"] for r in parts["feed/by-type/repositories.csv"]], ["https://github.com/a/<b>"])
-        self.assertIn("Repositories (1)", files["indicators.html"])
 
     def link(self, evidence, link, address="someone@example.org"):
         path = self.repo / "cases/one/indicators.csv"
@@ -401,7 +414,6 @@ class FeedTest(unittest.TestCase):
                 row, = self.table(name)
                 self.assertEqual([row[k] for k in master.OWNER],
                                  ["someone@example.org", basis, "may belong to a victim"] if basis else ["", "", ""])
-                self.assertEqual("the file also has the owner's e-mail address" in self.files()["indicators.html"], bool(basis))
 
     def test_two_owner_addresses_keep_their_own_basis(self):
         link = "https://github.com/a/<b>"
@@ -468,7 +480,6 @@ class FeedTest(unittest.TestCase):
                          {"domain": "", "ip": "not for detection", "url": "", "email": "may belong to a victim", "package": "",
                           "contract_address": "", "crypto_address": ""})
         self.assertEqual([r["warning"] for r in self.table("feed/by-type/ip-addresses.csv")], ["not for detection"])
-        self.assertIn("Don't use any of these for detection. The warning column in the file says the same.", files["indicators.html"])
 
     def packages(self):
         """The objects of the package in both STIX files, with their public record in the case row."""
@@ -499,12 +510,10 @@ class FeedTest(unittest.TestCase):
 
     def test_the_page_names_only_warnings_that_the_column_holds(self):
         files = self.files()
-        text, = re.findall(r"This is the whole list in one table, with the cases each indicator comes from\. ([^<]*)", files["indicators.html"])
-        self.assertEqual(text, "Check the warning column before you use it for detection, because the e-mail addresses may belong to victims and some other rows are not for detection.")
+        self.assertIn("Some repositories and e-mail addresses may belong to victims. The warning column in the CSV marks what is not for detection.", files["indicators.html"])
         warnings = {r["type"]: r["warning"] for r in csv.DictReader(io.StringIO(files["feed/all.csv"]))}
         self.assertEqual((warnings["email"], warnings["ip"]), ("may belong to a victim", "not for detection"))
-        self.assertEqual((warnings["url"], "repositor" in text.lower()), ("", False))
-        self.assertIn("Some of these repositories may belong to victims", files["indicators.html"])
+        self.assertEqual(warnings["url"], "")    # so the page may not say that the column marks repositories
 
     def test_network_and_account_rows_are_context(self):
         rows = self.repo / "cases/one/indicators.csv"
@@ -520,12 +529,10 @@ class FeedTest(unittest.TestCase):
             found = {a["value"]: (a["type"], a["category"], a["to_ids"]) for k, v in files.items() if k.startswith(folder) and '"Event"' in v
                      for a in json.loads(v)["Event"]["Attribute"]}
             self.assertEqual((found["AS64500"], found["somebody"]), (("AS", "Network activity", False), ("other", "Other", False)))
-        for value, name, title in (("AS64500", "autonomous-systems", "Autonomous systems"), ("somebody", "publisher-accounts", "Publisher accounts")):
+        for value, name in (("AS64500", "autonomous-systems"), ("somebody", "publisher-accounts")):
             for path in ("feed/indicators.csv", "feed/all.csv", f"feed/by-type/{name}.csv"):
                 self.assertEqual([r["warning"] for r in csv.DictReader(io.StringIO(files[path])) if r["value"] == value], ["not for detection"])
             self.assertNotIn(value, files["feed/stix/bundle.json"] + files["feed/stix/all.json"] + files["feed/hosts.txt"])
-            self.assertIn(f"{title} (1)", files["indicators.html"])
-        self.assertNotIn("File hashes", files["indicators.html"])
 
     def test_unknown_type_is_left_out_and_withdrawals_still_go_out(self):
         self.write([*ROWS[1:], ("strange", "odd-value", "", True, [])])
@@ -539,14 +546,6 @@ class FeedTest(unittest.TestCase):
         for folder in ("feed/misp/", "feed/all/misp/"):  # one deletion, for the host, and none for a row that was never sent
             events = [json.loads(v)["Event"] for k, v in files.items() if k.startswith(folder) and '"Event"' in v]
             self.assertEqual(sum(a.get("deleted", False) for x in events for a in x["Attribute"]), 1)
-
-    def test_the_page_counts_the_hosts_that_are_not_for_detection(self):
-        day = self.repo / "feed/2026-01-01.misp.json"
-        misp = json.loads(day.read_text())
-        misp["Event"]["Attribute"].append({"type": "domain", "category": "Network activity", "value": "context.example", "to_ids": False})
-        day.write_text(json.dumps(misp))
-        self.second_case("domain,context.example,same_page_host,operator,role,words,,2026-01-01,,readme,\n")
-        self.assertIn("The warning column shows which 1 of these 2 you shouldn't use for detection.", self.files()["indicators.html"])
 
     def test_warning_column_by_case(self):
         """It comes last, and each row has its own: a host can be for detection in one case and context in another."""
@@ -601,8 +600,6 @@ class FeedTest(unittest.TestCase):
         ids = [{i for x in xs for i in [x["uuid"], *(a["uuid"] for a in x["Attribute"])]} for xs in (old, events.values())]
         self.assertFalse(ids[0] & ids[1])
         self.assertEqual(events, self.all_events())
-        for page in ("indicators.html", "feed/all/misp/index.html"):
-            self.assertIn("not both", files[page])
 
     def test_full_misp_deletes_only_what_no_case_lists(self):
         def domains():

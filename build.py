@@ -72,8 +72,8 @@ class Site:
         def nav(href, label, key):
             here = ' aria-current="page"' if key == current else ""
             return f'<a href="{up}{href}"{here}>{label}</a>'
-        # The pages in feed/ have the date of the entries with a case, so that no other entry changes anything there.
-        updated = max((x["updated"] for x in self.entries if current != "indicators" or not library.from_report(x)), default="")
+        # The feeds have a date of their own, on their page. The date of the entries would contradict it.
+        updated = "" if current == "indicators" else max((x["updated"] for x in self.entries), default="")
         brand = " ".join(f"<span>{e(part)}</span>" for part in re.split(r"(?<=:) ", self.name))    # a narrow screen breaks after the colon
         return f"""<!doctype html>
 <html lang="en">
@@ -303,43 +303,21 @@ class Site:
         return self.page(f"Contribute | {self.name}", "How to send a technique, a detection rule, a correction or a false positive.", body, current="contribute")
 
     def indicators(self):
-        """The addresses of the feeds. The indicators themselves are only in the feeds."""
+        """One list in four formats. The files by type and by case keep their addresses for those who subscribe to them, and are not listed."""
         base = self.config["site_url"]
 
         def way(title, text, path, folder=""):
-            text = f"<p>{text}</p>" if text else ""
-            return (f'<li><h3>{title}</h3><div>{text}<code><a href="{e(path)}">{e(f"{base}/{folder or path}")}</a></code></div></li>')
-
-        def part(title, text, ways):
-            return f'<section><h2>{title}</h2><p>{text}</p>\n<ul class="feeds">{"".join(ways)}</ul></section>'
-        rows = self.all.groups
-        owners = sum(bool(r["owner_email"]) for r in rows["repositories"])
-        notes = {"repositories": "Some of these repositories may belong to victims." + (f" For {owners} of the {len(rows['repositories'])} the file also has the owner's e-mail address, which may belong to a victim too." if owners else ""),
-                 "email-addresses": "These come from commits that GitHub links to the owner of a lure repository, so any of them may belong to a victim."}
-        for name in rows:
-            if quiet := sum(r["warning"] == master.NO_DETECTION for r in rows[name]):
-                text = ("Don't use any of these for detection. The warning column in the file says the same." if quiet == len(rows[name]) else
-                        f"The warning column shows which {quiet} of these {len(rows[name])} you shouldn't use for detection.")
-                notes[name] = " ".join(filter(None, (notes.get(name), text)))
-        parts = (
-            part("All indicators", f"This list has every current indicator, {self.feed.count} in total, and each one appears only once.", (
-                way("CSV", "This is the whole list in one table, with the cases each indicator comes from. Check the warning column before you use it for detection, because the e-mail addresses may belong to victims and some other rows are not for detection.", "feed/all.csv"),
-                way("STIX 2.1", "This is the same list as a single STIX file. Anything in it without a detection pattern is context and not for detection, and that includes all of the e-mail addresses because they may belong to victims.", "feed/stix/all.json"),
-                way("MISP", "Add this to your MISP server if you want one event for each type of indicator. Pick this feed or the one by case, not both, because they hold the same indicators. "
-                    "Don't import the STIX files into MISP, because importing one again won't update or withdraw anything there.",
-                    "feed/all/misp/manifest.json", "feed/all/misp"),
-                way("Host list", "This file has only the domains and IP addresses that are marked for detection, with one on each line.", "feed/hosts.txt"))),
-            part("By type", "This is the same list split into smaller CSV files, in case you only need one kind of indicator.", (
-                way(f"{title} ({len(rows[name])})", notes.get(name), f"feed/by-type/{name}.csv") for name, title in master.GROUPS.items() if rows[name])),
-            part("By case", "These are the same indicators again, sorted by the case they belong to.", (
-                way("MISP", "Add this to your MISP server if you would rather have one event for each case.", "feed/misp/manifest.json", "feed/misp"),
-                way("STIX 2.1", "This is a single STIX file with a report for each case, and it holds only the indicators marked as malicious.", "feed/stix/bundle.json"),
-                way("CSV", "This table has one row for each indicator in each case, so the same indicator can show up more than once.", "feed/indicators.csv"))))
+            return f'<li><h2>{title}</h2><div><p>{text}</p><code><a href="{e(path)}">{e(f"{base}/{folder or path}")}</a></code></div></li>'
+        ways = (
+            way("CSV", "Every indicator with its type, its cases and a warning column.", "feed/all.csv"),
+            way("STIX 2.1", "Objects without a pattern are context and not for detection.", "feed/stix/all.json"),
+            way("MISP", "Add it as a feed with the source format MISP Feed. Don't import the STIX file into MISP.", "feed/all/misp/manifest.json", "feed/all/misp"),
+            way("Host list", "Only the domains and IP addresses for detection, one on each line.", "feed/hosts.txt"))
         body = f"""<div class="intro"><h1>Feeds</h1>
-<p>These are the indicators behind the techniques, in formats you can load into your own tools. Last changed on {self.history.updated}.</p></div>
-{"".join(parts)}"""
-        return self.page(f"Feeds | {self.name}", "All indicators behind the techniques as CSV, STIX 2.1, a MISP feed and a host list, by type and by case.",
-                         body, current="indicators")
+<p>One list of {self.feed.count} indicators in four formats. Last updated {self.history.updated}.</p>
+<p>Some repositories and e-mail addresses may belong to victims. The warning column in the CSV marks what is not for detection.</p></div>
+<ul class="feeds">{"".join(ways)}</ul>"""
+        return self.page(f"Feeds | {self.name}", "All indicators behind the techniques as CSV, STIX 2.1, a MISP feed and a host list.", body, current="indicators")
 
     def misp_page(self):
         """What a browser gets at the MISP feed's address. MISP itself reads manifest.json below it."""
@@ -354,7 +332,7 @@ class Site:
     def all_misp_page(self):
         address = f'{self.config["site_url"]}/feed/all/misp'
         body = f"""<div class="intro"><h1>MISP feed of all indicators</h1>
-<p>You can add the address below to MISP as a feed, with MISP Feed as the source format. Pick this feed or the <a href="../../misp/index.html">feed by case</a>, not both, because they hold the same indicators.</p></div>
+<p>You can add the address below to MISP as a feed, with MISP Feed as the source format.</p></div>
 <ul class="feeds"><li><h2>Address</h2><div><code>{e(address)}</code></div></li>
 <li><h2>Events</h2><div><p>This is the list of events that MISP reads first, with one for each type of indicator.</p><code><a href="manifest.json">manifest.json</a></code></div></li>
 <li><h2>Other formats</h2><div><p><a href="../../../indicators.html">STIX 2.1, CSV and a host list</a></p></div></li></ul>"""
