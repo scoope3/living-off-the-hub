@@ -8,6 +8,8 @@ import sys
 import tempfile
 import unittest
 
+import yaml
+
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 sys.path[:0] = [str(ROOT), str(ROOT / "tests")]
 import build  # noqa: E402
@@ -54,6 +56,7 @@ def wrong(rule, samples):
 
 class Samples(unittest.TestCase):
     def rules(self):
+        yield "sample-rule", *(yaml.load(t, Loader=library.StrictLoader) for t in (test_rules.RULE, test_rules.SAMPLES))    # so that these tests can fail without any rule here
         for path in sorted((ROOT / "rules").glob("*.yml")):
             yield path.stem, library.read_yaml(path), library.read_yaml(ROOT / "tests/samples" / f"{path.stem}.yaml")
 
@@ -103,6 +106,7 @@ class Off(unittest.TestCase):
                     self.assertFalse({"detection", "rules", "coverage"} & set(x))
                 checks = [c["look_for"] for x in entries for slot in x["detection"].values() for c in slot]
                 self.assertTrue(checks)
+                checks += [t for x in entries for t in x["for_visitors"]["how_to_tell"] + x["honest_lookalikes"]]
                 for name, data in files.items():
                     page = data.decode()
                     for text in [*checks, "A Sample Rule", "sample-rule"]:

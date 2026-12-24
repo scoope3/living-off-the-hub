@@ -57,6 +57,8 @@ SAMPLES = """match:
 - {ScriptBlockText: 'irm PLANT'}
 no_match:
 - {ScriptBlockText: 'irm PLANT', Image: 'C:\\own.exe'}
+- {ScriptBlockText: 'PLANT'}
+- {ScriptBlockText: 'gcm x'}
 """
 
 

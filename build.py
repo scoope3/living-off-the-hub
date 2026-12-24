@@ -275,7 +275,7 @@ class Site:
         ways = (
             way("Technique", "A way of abusing GitHub that is not listed yet. It needs a public report or a Groundwork case as its source.",
                 "technique", "Open the technique form"),
-            way("Detection rule", "A new Sigma rule for a technique with a Groundwork case, or a better version of a rule.", "rule", "Open the rule form"),
+            way("Detection rule", "A new Sigma rule for a technique with a Groundwork case, or a better version of a rule. A rule is shown here only after it has been tested on recorded events.", "rule", "Open the rule form"),
             way("Correction", "A mistake in a text, a link or an ATT&amp;CK number.", "correction", "Open the correction form"),
             way("False positive", "A rule, a check or an indicator that matches something harmless.", "correction", "Open the false positive form"))
         private = f'<a href="{repo}/security/advisories/new" rel="noopener noreferrer">private report</a>'
@@ -371,6 +371,9 @@ class Site:
             x["related"] = [key for key in x["related"] if key in known]    # an entry that was left out has no page
             if self.detections:
                 x["coverage"] = self.coverage(x)
+            else:    # the rest of what the Detection section of a technique page shows
+                x.pop("honest_lookalikes")
+                x["for_visitors"] = {k: v for k, v in x["for_visitors"].items() if k != "how_to_tell"}
             out.append(x)
         data = {"name": self.name, "about": self.config["tagline"], "count": len(out), "entries": out}
         return json.dumps(data, indent=2, ensure_ascii=False) + "\n"

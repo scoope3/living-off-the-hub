@@ -57,6 +57,8 @@ Remove `evidence_source`, set `evidence_level` to `followed`, `seen` or `partly-
 
 ## A detection rule
 
+A rule is shown on the website only after it has been tested on recorded events.
+
 A rule is one Sigma file in `rules/`. The entry of its technique names it under `rules`, with one sentence on what it catches and which logs must be switched on.
 
 - It rests on what a Groundwork case shows, or on recorded runs of the malware.
