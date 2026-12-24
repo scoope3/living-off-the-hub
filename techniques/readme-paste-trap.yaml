@@ -44,7 +44,7 @@ seen_in:
 - case: windows-defender-cc-lure-repos
   source: case-page
   dates: From 2026-10-01 at the latest, with sample pages captured 2026-11-30
-  shows: The indicator file lists more than 400 lure repositories, and some of them ask you for an administrator
+  shows: The indicator file lists about 600 lure repositories, and some of them ask you for an administrator
     terminal. Three download chains were run in a public sandbox, and the programs from two of them were
     read and judged to be builds of one information stealer.
 - case: github-game-lure-hidden-screenconnect
@@ -58,7 +58,7 @@ seen_in:
   dates: Public scans 2026-08-08 to 2026-12-20, and scripts received 2026-12-11 and 2026-12-21
   shows: Lures of the cracked-software case lead to this kit. It checks which country the machine is in,
     sends a description of it and screenshots to its server, and starts a program that waits for commands.
-    The case lists hosts and files for this kit, not repositories.
+    The case lists hosts and files for this kit, and 26 forks whose README command names one of its hosts.
 detection:
   repository: []
   account: []
