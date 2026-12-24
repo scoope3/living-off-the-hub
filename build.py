@@ -18,7 +18,7 @@ import history
 import library
 import master
 
-RULES_LEFT_OUT = 3    # the exit code when the site was written without some of the rules; the workflow knows it too
+RULES_LEFT_OUT = 3    # the exit code when the site was written without some of the entries or rules; the workflow knows it too
 SLOT_ORDER = ["repository", "account", "package_registry", "network", "endpoint"]
 
 # The log that a rule needs, by the category in its logsource, and where the checks of each place look.
@@ -41,9 +41,9 @@ def ul(items, cls=""):
 
 
 class Site:
-    def __init__(self, root, cases=None, left_out=()):
-        """left_out: names of files in rules/ that must not be published."""
-        self.config, self.schema, pairs = library.load(root)
+    def __init__(self, root, cases=None, left_out=(), entries_out=()):
+        """left_out and entries_out: names of files in rules/ and in techniques/ that must not be published."""
+        self.config, self.schema, pairs = library.load(root, entries_out)
         self.feed = self.all = None
         if cases:
             self.feed = feed.Feed(history.on_disk(cases))
@@ -69,7 +69,7 @@ class Site:
             here = ' aria-current="page"' if key == current else ""
             return f'<a href="{up}{href}"{here}>{label}</a>'
         # The pages in feed/ have the date of the entries with a case, so that no other entry changes anything there.
-        updated = max(x["updated"] for x in self.entries if current != "indicators" or not library.from_report(x))
+        updated = max((x["updated"] for x in self.entries if current != "indicators" or not library.from_report(x)), default="")
         brand = " ".join(f"<span>{e(part)}</span>" for part in re.split(r"(?<=:) ", self.name))    # a narrow screen breaks after the colon
         return f"""<!doctype html>
 <html lang="en">
@@ -93,7 +93,7 @@ class Site:
 {body}
 </main>
 <footer class="wrap">
-<p>Last updated {e(updated)}</p>
+<p>{e(updated and f"Last updated {updated}")}</p>
 </footer>
 </body>
 </html>
@@ -305,6 +305,7 @@ class Site:
             way("Detection rule", "A new Sigma rule for a technique with a Groundwork case, or a better version of a rule.", "rule", "Open the rule form"),
             way("Correction", "A mistake in a text, a link or an ATT&amp;CK number.", "correction", "Open the correction form"),
             way("False positive", "A rule, a check or an indicator that matches something harmless.", "correction", "Open the false positive form"))
+        private = f'<a href="{repo}/security/advisories/new" rel="noopener noreferrer">private report</a>'
         body = f"""<div class="intro"><h1>Contribute</h1>
 <p>Send a technique, a detection rule, a correction or a false positive with a form on GitHub. You need a GitHub account, and everything you send is public.</p></div>
 <ul class="feeds" aria-label="What to send">{"".join(ways)}</ul>
@@ -313,7 +314,7 @@ class Site:
 <ul><li>Live addresses. Write example[.]com. Only the link to a public report stays as it is.</li>
 <li>Commands that can be run. Describe what they do.</li>
 <li>Files, samples and stolen data.</li>
-<li>Names, account names and e-mail addresses of possible victims.</li></ul></section>
+<li>Names, account names and e-mail addresses of possible victims. If a correction is about one of these, send it as a {private}.</li></ul></section>
 <section><h2>Pull requests</h2>
 <ol><li>For a technique, copy the {link("blob/main/templates/technique.yaml", "template")} into techniques/ and fill it in. For a rule, add a Sigma file to rules/.</li>
 <li>Run check.py. It names what is missing or not allowed.</li>
@@ -324,7 +325,7 @@ class Site:
 <li>A technique without a Groundwork case gets the label “{label}”.</li>
 <li>The feeds hold only indicators from the Groundwork cases. Addresses sent here are not added.</li></ul></section>
 <section><h2>Abuse and vulnerabilities</h2>
-<p>Don't post these here. <a href="about.html#report">Report a malicious repository or account</a> to GitHub, and send a vulnerability in GitHub to its <a href="https://bounty.github.com/" rel="noopener noreferrer">bug bounty program</a>.</p></section>
+<p>Don't post these here. <a href="about.html#report">Report a malicious repository or account</a> to GitHub, and send a vulnerability in GitHub to its <a href="https://bounty.github.com/" rel="noopener noreferrer">bug bounty program</a>. Send a vulnerability in LOLHub itself as a {private}.</p></section>
 </div>"""
         return self.page(f"Contribute | {self.name}", "How to send a technique, a detection rule, a correction or a false positive.", body, current="contribute")
 
@@ -388,21 +389,22 @@ class Site:
                          current="indicators")
 
     def export(self):
-        out = []
+        out, known = [], {x["id"] for x in self.entries}
         for x in self.entries:
             x = dict(x)
             x["seen_in"] = [{**s, "url": self.case_link(s["case"], s["source"])} for s in x["seen_in"]]
             if "rules" in x:
                 x["rules"] = [{**r, "url": f'{self.config["site_url"]}/rules/{self.rules[r["name"]].name}'} for r in x["rules"]]
+            x["related"] = [key for key in x["related"] if key in known]    # an entry that was left out has no page
             x["coverage"] = self.coverage(x)
             out.append(x)
         data = {"name": self.name, "about": self.config["tagline"], "count": len(out), "entries": out}
         return json.dumps(data, indent=2, ensure_ascii=False) + "\n"
 
 
-def render(root=library.ROOT, cases=None, left_out=()):
+def render(root=library.ROOT, cases=None, left_out=(), entries_out=()):
     """Every file of the site: relative path -> bytes."""
-    site = Site(root, cases, left_out)
+    site = Site(root, cases, left_out, entries_out)
     files = {"index.html": site.index(), "about.html": site.about(), "entries.json": site.export(), ".nojekyll": ""}
     files["contribute.html"] = site.contribute()
     for x in site.entries:
@@ -433,21 +435,21 @@ def run():
     parser.add_argument("--cases", type=pathlib.Path, required=True, help="local checkout of the case repository, with its history")
     parser.add_argument("--out", type=pathlib.Path, required=True, help="folder to write; it must not exist yet")
     args = parser.parse_args()
-    problems, bad_rules, _ = check.examine(library.ROOT, args.cases)
-    if problems or bad_rules:
-        print("\n".join(problems + check.rule_messages(bad_rules)))
-    if problems:
-        print("Nothing was written. Fix the entries and run this again.")
+    found = check.findings(library.ROOT, args.cases)
+    if any(found[:3]):
+        print("\n".join(found.problems + check.entry_messages(found.entries) + check.rule_messages(found.rules)))
+    if found.problems:
+        print("Nothing was written. Fix this and run it again.")
         return 1
-    files = render(library.ROOT, args.cases, bad_rules)
+    files = render(library.ROOT, args.cases, found.rules, found.entries)
     args.out.mkdir(parents=True)
     for name, data in sorted(files.items()):
         path = args.out / name
         path.parent.mkdir(parents=True, exist_ok=True)
         path.write_bytes(data)
     print(f"{len(files)} files written to {args.out}")
-    if bad_rules:
-        print("The rules named above were left out.")
+    if found.entries or found.rules:
+        print("The entries and rules named above were left out.")
         return RULES_LEFT_OUT
     return 0
 

@@ -38,14 +38,14 @@ def read_yaml(path):
 
 
 def read_entry(path):
-    """One entry. What is wrong with the YAML is said with the name of the file and the line."""
+    """One entry. What is wrong with the YAML is said with the line."""
     try:
         return read_yaml(path)
     except yaml.MarkedYAMLError as error:
-        line = f" line {error.problem_mark.line + 1}:" if error.problem_mark else ""
-        raise ValueError(f"{path.name}:{line} {error.problem}") from None
+        line = f"line {error.problem_mark.line + 1}: " if error.problem_mark else ""
+        raise ValueError(f"{line}{error.problem}") from None
     except (yaml.YAMLError, ValueError, TypeError, RecursionError) as error:
-        raise ValueError(f"{path.name}: {type(error).__name__}, this is not plain YAML text") from None
+        raise ValueError(f"{type(error).__name__}, this is not plain YAML text") from None
 
 
 def from_report(entry):
@@ -57,12 +57,15 @@ def rule_path(root, name):
     return root / "rules" / f"{name}.yml"
 
 
-def load(root=ROOT):
-    """Return config, schema and a sorted list of (path, entry)."""
-    config = read_yaml(root / "config.yaml")
-    schema = json.loads((root / "schema.json").read_text(encoding="utf-8"))
-    entries = [(p, read_entry(p)) for p in sorted((root / "techniques").glob("*.yaml"))]
-    return config, schema, entries
+def settings(root=ROOT):
+    """Return config and schema."""
+    return read_yaml(root / "config.yaml"), json.loads((root / "schema.json").read_text(encoding="utf-8"))
+
+
+def load(root=ROOT, left_out=()):
+    """Return config, schema and a sorted list of (path, entry). left_out: names of files in techniques/ to pass over."""
+    paths = sorted(p for p in (root / "techniques").glob("*.yaml") if p.name not in left_out)
+    return *settings(root), [(p, read_entry(p)) for p in paths]
 
 
 def closed_list(schema, name):

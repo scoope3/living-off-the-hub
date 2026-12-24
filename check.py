@@ -3,20 +3,23 @@
 
     python3 check.py                          checks the entries
     python3 check.py --cases ../groundwork    also checks case links and account names
+    python3 check.py --pull-request           also checks the samples of the rules and the template
 """
 import argparse
 import ast
 import csv
+import datetime
 import fnmatch
 import pathlib
 import re
 import sys
-import unicodedata
+import typing
 from urllib.parse import urlsplit
 
 import yaml
 
 import library
+import patterns
 
 URL_FIELDS = re.compile(r"^(references\[\d+\]|earliest_public_report)\.url$")
 SCHEME = re.compile(r"\b[a-z][a-z0-9+.-]*://|\bwww\.", re.I)
@@ -62,24 +65,22 @@ ENTRY_TEXT = 1000        # characters in one text of an entry
 UNFILLED = "FILL IN"     # how every open field of templates/technique.yaml starts
 
 
-def folder_problems(folder):
-    """Files in techniques/ that would be passed over, or that are not files of their own."""
-    if folder.is_symlink():
-        yield "[file] techniques/ is a link and not a folder"
-        return
-    for path in sorted(folder.iterdir()):
-        if path.name != ".DS_Store" and (path.is_symlink() or not path.is_file() or not ENTRY_FILE.fullmatch(path.name)):
-            yield f"[file] techniques/{path.name!r}: only files named like some-name.yaml belong in techniques/"
+ENTRY_BYTES = 32768
+FOREIGN = re.compile("[^\n -~\u201c\u201d\u2013\u2014]")    # plain ASCII and two quotation marks may stay; WORDING names a long dash
+# Names of lure repositories that are also words of the entries. Next to an owner such a name is still refused.
+COMMON_NAMES = set("""account accounts android app apps client code demo docs documentation download downloads example file files free game games git
+    github gitlab index installer link links linux macos main node package packages page pages program programs project python readme release releases
+    repo repository script scripts server setup site software test tests tool tools web website windows""".split())
 
 
 def form_problems(where, text):
-    """What makes the other checks of a text useless: an open field, a hidden sign, or too much text."""
+    """What makes the other checks of a text useless: an open field, a foreign sign, or too much text."""
     if UNFILLED in text:
         yield f"[template] {where}: still holds the text of the template"
     elif len(text) > ENTRY_TEXT:
         yield f"[text] {where}: is longer than {ENTRY_TEXT} characters"
-    elif any(c != "\n" and unicodedata.category(c)[0] == "C" or c in "\u2028\u2029" for c in text):
-        yield f"[text] {where}: holds a hidden sign"
+    elif (m := FOREIGN.search(text)):
+        yield f"[text] {where}: holds the hidden or foreign sign {ascii(m.group())}"
 
 
 def evidence_problems(entry):
@@ -151,6 +152,8 @@ def pattern_problems(where, field, text, config):
     if regex:
         try:
             re.compile(text)
+            if patterns.unsafe(text):
+                yield f"[rule] {where}: repeats a part that repeats itself, which can take minutes on a short text"
         except (re.error, OverflowError, RecursionError):
             yield f"[rule] {where}: is not a pattern that can be read"
 
@@ -256,31 +259,115 @@ def case_names(cases):
     return names
 
 
+def names_pattern(names):
+    names = sorted(name for name in names if name.lower() not in COMMON_NAMES)
+    return re.compile(r"(?<![\w-])(?:" + "|".join(map(re.escape, names)) + r")(?![\w-])", re.I) if names else None
+
+
+class Found(typing.NamedTuple):
+    problems: list    # what is wrong with the library as a whole: nothing can be published
+    entries: dict     # file in techniques/ -> what is wrong with it: the build leaves it out
+    rules: dict       # file in rules/ -> what is wrong with it: the build leaves it out
+    count: int        # number of entries
+
+
 def run(root, cases=None):
     problems, bad_rules, count = examine(root, cases)
     return problems + rule_messages(bad_rules), count
 
 
-def rule_messages(bad_rules):
-    return [f"rules/{name if RULE_FILE.fullmatch(name) else repr(name)}: {message}" for name, messages in bad_rules.items() for message in messages]
-
-
 def examine(root, cases=None):
-    """What is wrong with the library, what is wrong with single files in rules/ (file name -> messages), and the number of entries."""
-    problems, bad_rules = [], {}
+    """What is wrong with the library and its entries, what is wrong with single files in rules/, and the number of entries."""
+    found = findings(root, cases)
+    return found.problems + entry_messages(found.entries), found.rules, found.count
+
+
+def messages(files, form, folder=""):
+    """One line for each problem. A name that is not in order is quoted, because it could hold a line of its own."""
+    return [f"{folder}{name if form.fullmatch(name) else repr(name)}: {message}" for name, found in files.items() for message in found]
+
+
+def rule_messages(bad_rules):
+    return messages(bad_rules, RULE_FILE, "rules/")
+
+
+def entry_messages(bad_entries):
+    return messages(bad_entries, ENTRY_FILE)
+
+
+def is_missing(cases, key):
+    """The file of a case, or of the corrections log, if the case repository does not have it."""
+    name = "CHANGELOG.md" if key == "corrections-log" else f"cases/{key}/index.md"
+    return "" if (cases / name).is_file() else name
+
+
+def entry_problems(path, config, schema, name_rx, rules, cases):
+    """Everything wrong with one file in techniques/, except how it fits the other entries. Also the entry, if its fields are in order."""
+    if path.is_symlink() or not path.is_file() or not ENTRY_FILE.fullmatch(path.name):
+        return ["[file] only files named like some-name.yaml belong in techniques/"], None
+    if path.stat().st_size > ENTRY_BYTES:
+        return [f"[file] is larger than {ENTRY_BYTES} bytes"], None
     try:
-        problems += folder_problems(root / "techniques")
-        if problems:
-            return problems, {}, 0
-        config, schema, entries = library.load(root)
+        entry = library.read_entry(path)
+    except ValueError as error:
+        return [f"[yaml] {error}"], None
+    shape = [f"[schema] {message}" for message in library.validate(entry, schema, schema)]
+    problems = list(shape)
+    if not isinstance(entry, dict):
+        return problems, None
+    for where, text in library.strings(entry):
+        problems += list(form_problems(where, text)) or text_problems(where, text, config)
+        if name_rx and (m := name_rx.search(text)):
+            problems.append(f"[name] {where}: {m.group()!r} is an account, repository or person name")
+    if shape:
+        return problems, None
+    if path.stem != entry["id"]:
+        problems.append(f"[id] the file name and the id {entry['id']!r} differ")
+        if path.with_name(f"{entry['id']}.yaml").is_file():
+            problems.append(f"[id] {entry['id']!r} is also used by {entry['id']}.yaml")
+    problems += evidence_problems(entry)
+    if entry["updated"] < entry["created"]:
+        problems.append("[schema] updated is earlier than created")
+    if entry["updated"] > str((datetime.datetime.now(datetime.timezone.utc) + datetime.timedelta(days=1)).date()):
+        problems.append("[schema] updated is in the future")
+    linked = []
+    for slot, checks in entry["detection"].items():
+        for check in checks:
+            if (check["status"] == "seen in cases") != ("basis" in check):
+                problems.append(f"[schema] detection.{slot}: a check seen in cases needs a basis, a suggested one has none")
+            linked += check.get("basis", [])
+    linked += [key for advice in entry.get("prevention", []) for key in advice["basis"]]
+    for seen in entry["seen_in"]:
+        if seen["case"] not in config["cases"]:
+            problems.append(f"[case link] {seen['case']!r} is not a case in config.yaml")
+        else:
+            linked += [seen["case"]] + ["corrections-log"] * (seen["source"] == "corrections-log")
+    problems += [f"[case link] {name} does not exist in {cases}" for key in linked if cases and (name := is_missing(cases, key))]
+    for rule in [] if library.from_report(entry) else entry.get("rules", []):
+        if f"{rule['name']}.yml" not in rules:
+            problems.append(f"[rule] rules/{rule['name']}.yml does not exist")
+    return problems, entry
+
+
+def findings(root, cases=None):
+    """Everything wrong with the library."""
+    for name in ("techniques", "rules", "site"):
+        if (root / name).is_symlink():
+            return Found([f"[{'rule' if name == 'rules' else 'file'}] {name}/ is a link and not a folder"], {}, {}, 0)
+    if any(path.is_symlink() for path in (root / "site").rglob("*")):
+        return Found(["[file] site/ holds a link, and only plain files belong there"], {}, {}, 0)
+    try:
+        config, schema = library.settings(root)
+        paths = [p for p in sorted((root / "techniques").iterdir()) if p.name != ".DS_Store"]
     except (yaml.YAMLError, ValueError, OSError) as error:
-        return [f"[yaml] {error}"], {}, 0
-    if not entries:
-        return ["[schema] no entries found"], {}, 0
+        return Found([f"[yaml] {error}"], {}, {}, 0)
+    if not paths:
+        return Found(["[schema] no entries found"], {}, {}, 0)
+    problems, bad_entries, bad_rules = [], {}, {}
     if set(library.closed_list(schema, "basis")) - {"corrections-log"} != set(config["cases"]):
         problems.append("[schema] the cases in config.yaml and schema.json differ")
 
-    names, ids = set(), {}
+    names = set()
     notes = root / "internal" / "names.txt"
     if notes.is_file():
         names.update(notes.read_text(encoding="utf-8").split())
@@ -289,14 +376,12 @@ def examine(root, cases=None):
         if not found:
             problems.append(f"[case link] no indicator files found under {cases}")
         names |= found
-    name_rx = re.compile(r"(?<![\w-])(?:" + "|".join(map(re.escape, sorted(names))) + r")(?![\w-])", re.I) if names else None
+    name_rx = names_pattern(names)
 
-    rules, rule_ids, used = [], {}, set()
-    if (root / "rules").is_symlink():
-        problems.append("[rule] rules/ is a link and not a folder")
-    elif (root / "rules").is_dir():
-        rules = sorted((root / "rules").iterdir())
-    for path in rules:
+    rules, rule_ids = {}, {}
+    if (root / "rules").is_dir():
+        rules = {path.name: path for path in sorted((root / "rules").iterdir())}
+    for path in rules.values():
         try:
             found, key = rule_problems(path, config, schema, name_rx)
         except Exception as error:    # the check of one rule must not hold back everything else
@@ -310,74 +395,103 @@ def examine(root, cases=None):
             bad_rules.setdefault(name, []).append(f"[id] {key!r} is also used by {', '.join(n for n in same if n != name)}")
 
     good = {}
-    for path, entry in entries:
-        add = lambda text: problems.append(f"{path.name}: {text}")
-        shape = list(library.validate(entry, schema, schema))
-        for message in shape:
-            add(f"[schema] {message}")
-        if not isinstance(entry, dict):
-            continue
-        for where, text in library.strings(entry):
-            form = list(form_problems(where, text))
-            for message in form or text_problems(where, text, config):
-                add(message)
-            if name_rx and (m := name_rx.search(text)):
-                add(f"[name] {where}: {m.group()!r} is an account, repository or person name")
-        if shape:
-            continue
-        if entry["id"] in ids:
-            add(f"[id] {entry['id']!r} is also used by {ids[entry['id']]}")
-        ids[entry["id"]] = path.name
-        good[entry["id"]] = (path, entry)
-        if path.stem != entry["id"]:
-            add(f"[id] the file name and the id {entry['id']!r} differ")
-        for message in evidence_problems(entry):
-            add(message)
-        if entry["updated"] < entry["created"]:
-            add("[schema] updated is earlier than created")
-        for slot, checks in entry["detection"].items():
-            for check in checks:
-                if (check["status"] == "seen in cases") != ("basis" in check):
-                    add(f"[schema] detection.{slot}: a check seen in cases needs a basis, a suggested one has none")
-                for key in check.get("basis", []) if cases else []:
-                    w = "CHANGELOG.md" if key == "corrections-log" else f"cases/{key}/index.md"
-                    if not (cases / w).is_file():
-                        add(f"[case link] {w} does not exist in {cases}")
-        for key in [k for advice in entry.get("prevention", []) for k in advice["basis"]] if cases else []:
-            w = "CHANGELOG.md" if key == "corrections-log" else f"cases/{key}/index.md"
-            if not (cases / w).is_file():
-                add(f"[case link] {w} does not exist in {cases}")
-        for rule in [] if library.from_report(entry) else entry.get("rules", []):
-            used.add(rule["name"])
-            if library.rule_path(root, rule["name"]) not in rules:
-                add(f"[rule] rules/{rule['name']}.yml does not exist")
-        for seen in entry["seen_in"]:
-            if seen["case"] not in config["cases"]:
-                add(f"[case link] {seen['case']!r} is not a case in config.yaml")
-            elif cases:
-                wanted = [f"cases/{seen['case']}/index.md"] + ["CHANGELOG.md"] * (seen["source"] == "corrections-log")
-                for w in wanted:
-                    if not (cases / w).is_file():
-                        add(f"[case link] {w} does not exist in {cases}")
-
-    for path in rules:
-        if path.stem not in used:
-            bad_rules.setdefault(path.name, []).append("[rule] no entry shows this rule")
-    for key, (path, entry) in good.items():
+    for path in paths:
+        try:
+            found, entry = entry_problems(path, config, schema, name_rx, rules, cases)
+        except Exception as error:    # nor the check of one entry
+            found, entry = [f"[file] {type(error).__name__}: could not be checked"], None
+        if found:
+            bad_entries[path.name] = found
+        if entry is not None:
+            good[path.stem] = entry
+    stems = {path.stem for path in paths if ENTRY_FILE.fullmatch(path.name)}
+    for key, entry in good.items():
         for other in entry["related"]:
-            if other == key or other not in ids:
-                problems.append(f"{path.name}: [related] {other!r} is not the id of another entry")
-            elif other in good and key not in good[other][1]["related"]:
-                problems.append(f"{path.name}: [related] {other!r} does not point back")
-    return problems, bad_rules, len(entries)
+            if other == key or other not in stems:
+                bad_entries.setdefault(f"{key}.yaml", []).append(f"[related] {other!r} is not the id of another entry")
+            elif other in good and key not in good[other]["related"]:
+                bad_entries.setdefault(f"{key}.yaml", []).append(f"[related] {other!r} does not point back")
+    used = {rule["name"] for entry in good.values() if not library.from_report(entry) for rule in entry.get("rules", [])}
+    for name, path in rules.items():
+        if path.stem not in used:
+            bad_rules.setdefault(name, []).append("[rule] no entry shows this rule")
+    return Found(problems, dict(sorted(bad_entries.items())), bad_rules, len(paths))
+
+
+# --- files that only a pull request is checked for: none of them is published, so a problem there never holds back the website
+
+# A sample needs names of programs and files and the shape of a version. The zip and dll files in samples are called "sample".
+SAMPLE_WORD = re.compile(r"(?<![\w.@/-])(?:[\w-]+\.exe|sample\.(?:dll|zip)|\d{1,3}\.0\.0\.0)(?![\w.@/-])", re.I)
+TEMPLATE_WORD = re.compile(r"(?<![\w.@/-])(?:techniques/some-technique\.yaml|check\.py|config\.yaml|CONTRIBUTING\.md)(?![\w@/-])")
+
+
+def line_problems(path, config, words, name_rx):
+    """The text checks for each line of a file as it is written, so also for its comments."""
+    if path.stat().st_size > ENTRY_BYTES:
+        return [f"[file] is larger than {ENTRY_BYTES} bytes"], None
+    text = path.read_bytes().decode("utf-8", "replace")
+    if (m := re.search(r"[^\n -~]", text)):
+        return [f"[text] holds the hidden or foreign sign {ascii(m.group())}"], None
+    try:
+        data = library.read_entry(path)
+    except ValueError as error:
+        return [f"[yaml] {error}"], None
+    found = []
+    for where, line in [(f"line {i}", line) for i, line in enumerate(text.split("\n"), 1)] + [(f"value {w}", t) for w, t in library.strings(data)]:
+        if len(line) > ENTRY_TEXT:
+            found.append(f"[text] {where}: is longer than {ENTRY_TEXT} characters")
+            continue
+        found += text_problems(where, words.sub("", line), config)
+        if name_rx and (m := name_rx.search(line)):
+            found.append(f"[name] {where}: {m.group()!r} is an account, repository or person name")
+    return found, data
+
+
+def sample_shape(data):
+    """What a sample must look like: events under match and no_match, each a list of fields with text."""
+    if not isinstance(data, dict) or set(data) != {"match", "no_match"}:
+        return ["[schema] needs match and no_match, and nothing else"]
+    return [f"[schema] {key}: needs a list of events, each with the fields of a rule and text as values" for key, events in data.items()
+            if not isinstance(events, list) or not events or not all(
+                isinstance(e, dict) and e and all(isinstance(v, str) and FIELD.fullmatch(str(k)) and "|" not in k for k, v in e.items()) for e in events)]
+
+
+def pull_request_problems(root, cases=None):
+    """What is wrong with tests/samples/ and templates/."""
+    config = library.settings(root)[0]
+    name_rx = names_pattern(case_names(cases)) if cases else None
+    rules = {path.stem for path in (root / "rules").glob("*.yml")}
+    out = []
+    for folder, known in (("tests/samples", {f"{name}.yaml" for name in rules}), ("templates", {"technique.yaml"})):
+        place = root / folder
+        if place.is_symlink() or place.parent.is_symlink() or not place.is_dir():
+            out.append(f"{folder}/: [file] is not a folder")
+            continue
+        files = {path.name: path for path in sorted(place.iterdir()) if path.name != ".DS_Store"}
+        out += [f"{folder}/{name}: [file] is missing" for name in sorted(known - set(files)) if ENTRY_FILE.fullmatch(name)]
+        for name, path in files.items():
+            if name not in known or path.is_symlink() or not path.is_file():
+                found = ["[file] does not belong here" + (", because no rule has this name" if folder != "templates" else "")]
+            elif folder == "templates":
+                found = line_problems(path, config, TEMPLATE_WORD, name_rx)[0]
+            else:
+                found, data = line_problems(path, config, SAMPLE_WORD, name_rx)
+                # A command is what a sample is for, and its paths and options have the shape of names.
+                found = [p for p in found if not p.startswith(("[command]", "[wording]")) and "shaped like an account" not in p]
+                found += [] if data is None else sample_shape(data)
+            out += messages({name: found}, ENTRY_FILE, f"{folder}/")
+    return out
 
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument("--cases", type=pathlib.Path, help="local checkout of the case repository")
+    parser.add_argument("--pull-request", action="store_true", help="also check tests/samples/ and templates/")
     parser.add_argument("--root", type=pathlib.Path, default=library.ROOT, help=argparse.SUPPRESS)
     args = parser.parse_args()
     problems, count = run(args.root, args.cases)
+    if args.pull_request:
+        problems += pull_request_problems(args.root, args.cases)
     for problem in problems:
         print(problem)
     if not args.cases:

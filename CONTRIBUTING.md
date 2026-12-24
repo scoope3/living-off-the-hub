@@ -4,7 +4,7 @@
 
 Open an issue with one of the [forms](https://github.com/scoope3/living-off-the-hub/issues/new/choose): a new technique, a detection rule, or a correction or false positive.
 
-Report a malicious repository or account [to GitHub](https://docs.github.com/en/communities/maintaining-your-safety-on-github/reporting-abuse-or-spam), and a vulnerability in GitHub to its [bug bounty program](https://bounty.github.com/). Don't post either one here.
+Report a malicious repository or account [to GitHub](https://docs.github.com/en/communities/maintaining-your-safety-on-github/reporting-abuse-or-spam), and a vulnerability in GitHub to its [bug bounty program](https://bounty.github.com/). Don't post either one here. Send a vulnerability in LOLHub itself as a [private report](https://github.com/scoope3/living-off-the-hub/security/advisories/new).
 
 ## Leave out
 
@@ -13,7 +13,7 @@ Issues and pull requests are public.
 - Live addresses. Write `example[.]com`. Only the link to a public report stays as it is.
 - Commands that can be run. Describe what they do.
 - Files, samples and stolen data.
-- Names of accounts, repositories and people, e-mail addresses and wallet addresses. Many accounts belong to victims.
+- Names of accounts, repositories and people, e-mail addresses and wallet addresses. Many accounts belong to victims. Send a correction about one of these as a [private report](https://github.com/scoope3/living-off-the-hub/security/advisories/new).
 
 ## A technique
 
@@ -27,7 +27,7 @@ A technique belongs here when a person, or a tool acting for a person, is reache
    python3 -m venv .venv
    . .venv/bin/activate
    python3 -m pip install -r requirements.txt
-   python3 check.py
+   python3 check.py --pull-request
    ```
 
 4. Open a pull request.
@@ -48,7 +48,7 @@ Remove `evidence_source`, set `evidence_level` to `followed`, `seen` or `partly-
 ### Text
 
 - Say only what the source says, and mark what you concluded. Put what is not known under `limits`.
-- Use plain words and full sentences, and no text copied from other libraries.
+- Use plain words and full sentences in plain ASCII, and no text copied from other libraries.
 - Give a report's `title` only as the source prints it.
 - Leave `earliest_public_report` at `not checked yet` unless you opened the source. Use `match: part` for a report that covers only part of the technique.
 - Set an ATT&CK number to `checked` only after you compared it with the ATT&CK site.
@@ -67,11 +67,11 @@ A rule is one Sigma file in `rules/`. The entry of its technique names it under 
 
 ## After you open a pull request
 
-- GitHub runs `check.py` and the tests. To run the tests yourself, install `requirements-test.txt` too and run `python3 -m unittest discover tests`.
+- GitHub runs `check.py --pull-request` and the tests. To run the tests yourself, install `requirements-test.txt` too and run `python3 -m unittest discover tests`.
 - A person reads every change before it is merged. The check knows common patterns and cannot catch everything.
 - The website is published from the main branch only.
 - The feeds hold only indicators from the Groundwork cases. Nothing from a pull request or an issue is added to them.
 
-For maintainers: a new host in `config.yaml` needs its own look. Confirm that the publisher is real and that the host belongs to it before merging.
+For maintainers: a new host in `config.yaml` needs its own look. Confirm that the publisher is real and that the host belongs to it before merging. When an entry from outside names a Groundwork case, compare it with the page of the case, because the check cannot tell whether the case shows the technique.
 
 Text, data and rules are published under [CC BY 4.0](LICENSE-TEXT) and code under the [MIT License](LICENSE). The Git history shows who contributed what, and the pages name no contributors.

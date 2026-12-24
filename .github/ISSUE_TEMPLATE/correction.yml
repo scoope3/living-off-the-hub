@@ -10,6 +10,8 @@ body:
         - commands that can be run. Describe what they do.
         - files, samples and stolen data.
         - names, account names and e-mail addresses of possible victims.
+
+        Is this about an e-mail address, an account or a repository of a possible victim, or your own? Don't write it here. Send a [private report](https://github.com/scoope3/living-off-the-hub/security/advisories/new) and leave this form.
   - type: dropdown
     id: kind
     attributes:
@@ -24,7 +26,7 @@ body:
     id: place
     attributes:
       label: Place
-      description: The page, the rule or the indicator. Write an indicator as `example[.]com`.
+      description: The page, the rule or the host. Write a host as `example[.]com`. Don't write an e-mail address, an account or a repository of a possible victim, and send a [private report](https://github.com/scoope3/living-off-the-hub/security/advisories/new) for these.
     validations:
       required: true
   - type: textarea

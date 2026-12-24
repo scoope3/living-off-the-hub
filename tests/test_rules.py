@@ -122,6 +122,7 @@ FAULTS = {
     "key twice": ("[yaml]", "ConstructorError", "level: high", "level: high\nlevel: low"),
     "nested too deep": ("[yaml]", "RecursionError", "'PLANT'", "[" * 1500 + "]" * 1500),
     "not a mapping": ("[schema]", "must be of type object", RULE, "- irm\n"),
+    "nested repetition": ("[rule]", "repeats a part that repeats itself", r"(?:gcm|irm|iwr)\s", r"(\w+\s?)+$"),
     "large file": ("[rule]", "larger than", "- Test scripts", "- Test scripts\n" + "    - Test scripts of ours\n" * 160),
 }
 
@@ -294,12 +295,19 @@ class Rules(unittest.TestCase):
         self.assertNotIn("<h2>Rules</h2>", (out / "techniques/hot-swap.html").read_text())
         self.assertFalse([x for x in json.loads((out / "entries.json").read_text())["entries"] if "rules" in x])
 
-    def test_any_other_problem_still_stops_the_build(self):
+    def test_a_bad_entry_is_left_out_too_and_any_other_problem_stops_the_build(self):
         root = self.copy(rule=RULE.replace("PLANT", "bad-host.cc"), about="See bad-host.cc now.")
-        code, printed, out = self.build(root, self.cases("thing"))
-        self.assertEqual(code, 1)
+        cases = self.cases("thing")
+        code, printed, out = self.build(root, cases)
+        self.assertEqual(code, build.RULES_LEFT_OUT)
         self.assertIn("hot-swap.yaml: [live address]", printed)
         self.assertIn("rules/sample-rule.yml: [live address]", printed)
+        self.assertFalse((out / "techniques/hot-swap.html").exists() or (out / "rules").exists())
+        config = root / "config.yaml"
+        config.write_text(config.read_text().replace("  weex-mcp-unclaimed-name:", "  another-case:"))
+        code, printed, out = self.build(root, cases)
+        self.assertEqual(code, 1)
+        self.assertIn("the cases in config.yaml and schema.json differ", printed)
         self.assertFalse(out.exists())
 
     def test_a_crash_in_the_check_of_one_rule_counts_against_that_rule(self):

@@ -77,7 +77,7 @@ attack: []
 earliest_public_report:
   status: not checked yet
 
-# The report that the entry rests on comes first. Its host must be in allowed_link_hosts in config.yaml.
+# The report that the entry rests on is at the top of this list. Its host must be in allowed_link_hosts in config.yaml.
 # A new host goes into that list in the same pull request.
 references:
 - title: FILL IN the title as printed

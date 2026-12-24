@@ -3,6 +3,9 @@ contact_links:
   - name: Malicious repository or account
     url: https://docs.github.com/en/communities/maintaining-your-safety-on-github/reporting-abuse-or-spam
     about: Report it to GitHub, not here.
+  - name: Vulnerability in LOLHub, or a correction about a possible victim
+    url: https://github.com/scoope3/living-off-the-hub/security/advisories/new
+    about: Send it as a private report.
   - name: Vulnerability in GitHub
     url: https://bounty.github.com/
     about: Report it to GitHub, not here.
