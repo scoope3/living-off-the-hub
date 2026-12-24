@@ -1,4 +1,4 @@
-"""The Coverage page, the advice for organisations, and samples for every detection rule."""
+"""The Detection page, the advice for organisations, and samples for every detection rule."""
 import copy
 import json
 import pathlib
@@ -86,33 +86,43 @@ class Coverage(unittest.TestCase):
         self.files = build.render(ROOT, left_out=check.examine(ROOT)[1])
         self.page = self.files["coverage.html"].decode()
 
-    def test_the_table_holds_the_counts_of_the_entries(self):
-        rows = re.findall(r'<tr role="row"><th role="rowheader".*?</tr>', self.page)
-        self.assertEqual(len(rows), len(self.site.entries))
+    def test_every_check_is_on_the_page_under_its_place(self):
         exported = {x["id"]: x["coverage"] for x in json.loads(self.files["entries.json"])["entries"]}
-        for row, x in zip(rows, self.site.entries):
-            with self.subTest(x["id"]):
-                self.assertIn(f'href="techniques/{x["id"]}.html"', row)
-                cells = re.findall(r"<span>([^<]*)</span></td>", row)
-                self.assertEqual(len(cells), len(build.SLOT_ORDER) + 1)
-                for slot, cell in zip(build.SLOT_ORDER, cells):
-                    seen = [c["status"] for c in x["detection"][slot]].count("seen in cases")
-                    suggested = len(x["detection"][slot]) - seen
-                    self.assertEqual(exported[x["id"]][slot], {"seen_in_cases": seen, "suggested": suggested})
-                    self.assertEqual("seen" in cell, bool(seen))
-                    self.assertEqual("suggested" in cell, bool(suggested))
-                    self.assertEqual(sum(map(int, re.findall(r"\d+", cell))), seen + suggested)
-                    self.assertEqual(cell in ("gap", "none"), not x["detection"][slot])
-                self.assertEqual(exported[x["id"]]["rules"], len(x.get("rules", [])))
-                self.assertIn(cells[-1], [str(len(x["rules"]))] if "rules" in x else ["gap", "none"])
+        sections = dict(re.findall(r"<section><h2>([^<]*)</h2>(.*?)</section>", self.page, re.S))
+        self.assertEqual(set(build.PLACES), set(build.SLOT_ORDER))
+        for slot, title in build.PLACES.items():
+            groups = re.findall(r'<h3><a href="techniques/([a-z0-9-]+)\.html">.*?</h3>.*?<ul>(.*?)</ul>', sections.get(title, ""), re.S)
+            entries = [x for x in self.site.entries if x["detection"][slot]]
+            self.assertEqual([name for name, _ in groups], [x["id"] for x in entries])
+            for (_, items), x in zip(groups, entries):
+                items = re.findall(r"<li>(.*?)</li>", items, re.S)
+                self.assertEqual(len(items), len(x["detection"][slot]))
+                for item, c in zip(items, x["detection"][slot]):
+                    self.assertTrue(item.startswith(build.e(c["look_for"])))
+                    self.assertEqual("(not tested yet)" in item, c["status"] == "suggested")
+        for x in self.site.entries:
+            for slot in build.SLOT_ORDER:
+                seen = [c["status"] for c in x["detection"][slot]].count("seen in cases")
+                self.assertEqual(exported[x["id"]][slot], {"seen_in_cases": seen, "suggested": len(x["detection"][slot]) - seen})
+            self.assertEqual(exported[x["id"]]["rules"], len(x.get("rules", [])))
 
-    def test_techniques_without_a_step_on_the_device_say_so(self):
-        without = {x["id"] for x in self.site.entries if not self.site.on_device(x)}
-        self.assertLessEqual({"hot-swap", "leftover-forks", "sleeper-accounts", "star-stuffing"}, without)
+    def test_the_page_has_no_counts_or_gaps(self):
+        for word in ("<table", " seen<", " suggested<", ">gap<", ">none<"):
+            self.assertNotIn(word, self.page)
+
+    def test_a_technique_page_shows_its_checks_by_place(self):
         for x in self.site.entries:
             page = self.files[f'techniques/{x["id"]}.html'].decode()
-            self.assertEqual("The technique itself takes place off the device" in page, x["id"] in without and "rules" not in x)
-            self.assertIn("<h2>Coverage</h2>", page)
+            self.assertNotIn("<h2>Coverage</h2>", page)
+            for slot, title in build.PLACES.items():
+                self.assertEqual(f"<h3>{title}</h3>" in page, bool(x["detection"][slot]))
+                for c in x["detection"][slot]:
+                    self.assertIn(f"<li>{build.e(c['look_for'])}", page)
+
+    def test_techniques_on_the_device_without_a_rule_are_named(self):
+        named = self.page.partition("No Sigma rule yet: ")[2].partition("</p>")[0]
+        self.assertEqual(set(re.findall(r'techniques/([a-z0-9-]+)\.html', named)),
+                         {x["id"] for x in self.site.entries if self.site.on_device(x) and not x.get("rules")})
 
     @unittest.skipUnless(sigma, "left to the library tests, because a failure in the website job would stop the feeds")
     def test_every_rule_is_listed_with_its_log(self):

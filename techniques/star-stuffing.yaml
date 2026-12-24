@@ -63,7 +63,7 @@ detection:
   account: []
   package_registry: []
   network:
-  - look_for: Search your logs for connections to the hosts named in these cases.
+  - look_for: Search your logs for connections to the hosts listed in the feeds.
     status: suggested
   endpoint: []
 honest_lookalikes:

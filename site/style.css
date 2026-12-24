@@ -148,29 +148,8 @@ footer { margin-top: 4rem; padding-block: 1.5rem 2.5rem; border-top: 1px solid v
 .feeds p + p { margin-top: 0.25rem; }
 .entry p + p { margin-top: 0.4rem; }
 
-/* Coverage. On a narrow screen each row of the table is a block. */
-.top nav { flex-wrap: wrap; }
-.coverage { width: 100%; border-collapse: collapse; margin-block: 1rem 1.5rem; }
-.coverage th, .coverage td { padding: 0.8rem 1rem 0.8rem 0; border-top: 1px solid var(--line); text-align: left; vertical-align: baseline; }
-.coverage thead th { border-top: 0; color: var(--soft); font-weight: 400; }
-.coverage tbody th { font-family: var(--slab); font-weight: 700; }
-.coverage th p { font: 400 0.95rem/1.4 var(--text); }
-.coverage .gap { color: var(--soft); font-style: italic; }
-.coverage .label { display: none; font-style: normal; }
-.terms { display: grid; grid-template-columns: repeat(auto-fit, minmax(13rem, 1fr)); gap: 0.6rem 2rem; margin-bottom: 1.5rem; }
-.terms dt { font-weight: 700; }
-.terms dd { margin: 0; color: var(--soft); }
-.intro + .terms { margin-top: 0; }
-.coverage + .prose { margin-top: 3rem; }
+/* Detection. */
 .prose .rules { list-style: none; padding: 0; }
 .prose .rules li { max-width: none; padding-block: 1rem; border-top: 1px solid var(--line); }
 .prose .rules h3 { margin-top: 0; }
 .prose .rules p + p { margin-top: 0.2rem; }
-@media (max-width: 42rem) {
-  .coverage, .coverage tbody, .coverage tr, .coverage th, .coverage td { display: block; }
-  .coverage thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
-  .coverage tr { padding-block: 0.9rem; border-top: 1px solid var(--line); }
-  .coverage tbody th, .coverage td { padding: 0.1rem 0; border: 0; }
-  .coverage td { display: grid; grid-template-columns: 9.5rem minmax(0, 1fr); gap: 0.75rem; }
-  .coverage .label { display: block; color: var(--soft); }
-}

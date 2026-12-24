@@ -189,10 +189,11 @@ class Contribute(unittest.TestCase):
         self.assertIn(f'<p class="note">{LABEL}: <a href="https://www.jamf.com/{CANARY}" rel="noopener noreferrer">A Sample Report</a>', page)
         for text in ("Sightings", "In at least one case", "The cases do not", "Download this Sigma rule"):
             self.assertNotIn(text, page)
-        reported = {x["id"] for _, x in library.load(self.root)[2] if library.from_report(x)}
+        entries = [x for _, x in library.load(self.root)[2] if library.from_report(x)]
+        reported = {x["id"] for x in entries}
         self.assertIn(SAMPLE, reported)
-        for name in ("index.html", "coverage.html"):
-            self.assertEqual(files[name].decode().count(LABEL), len(reported), name)
+        self.assertEqual(files["index.html"].decode().count(LABEL), len(reported))
+        self.assertEqual(files["coverage.html"].decode().count(LABEL), sum(bool(x["detection"][slot]) for x in entries for slot in build.SLOT_ORDER))
         self.assertEqual({x["id"] for x in json.loads(files["entries.json"])["entries"] if "evidence_source" in x}, reported)
         for name, data in files.items():
             if name.startswith("techniques/"):

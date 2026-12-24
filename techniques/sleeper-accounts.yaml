@@ -47,8 +47,7 @@ detection:
     status: suggested
   package_registry: []
   network:
-  - look_for: Search your logs for connections to the delivery hosts of this case, which are listed in
-      the feeds.
+  - look_for: Search your logs for connections to the delivery hosts listed in the feeds.
     status: suggested
   endpoint: []
 honest_lookalikes:

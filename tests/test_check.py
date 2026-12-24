@@ -116,7 +116,7 @@ class Faults(unittest.TestCase):
                 self.assertGreaterEqual(len(checks), 2)
                 page = files[f'techniques/{entry["id"]}.html'].decode()
                 for text in checks:
-                    self.assertIn(f"<li>{build.e(text)}</li>", page)
+                    self.assertIn(f"<li>{build.e(text)}", page)
                 self.assertEqual(exported[entry["id"]]["detection"], entry["detection"])
 
     def test_text_from_entries_is_escaped(self):

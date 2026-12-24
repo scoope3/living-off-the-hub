@@ -21,11 +21,12 @@ import master
 RULES_LEFT_OUT = 3    # the exit code when the site was written without some of the entries or rules; the workflow knows it too
 SLOT_ORDER = ["repository", "account", "package_registry", "network", "endpoint"]
 
-# The log that a rule needs, by the category in its logsource, and where the checks of each place look.
+# The log that a rule needs, by the category in its logsource.
 LOGS = {"ps_script": "PowerShell script-block logs (event 4104)", "process_creation": "Process starts with command lines (Sysmon event 1)",
         "registry_set": "Registry changes (Sysmon event 13)", "file_event": "New files (Sysmon event 11)"}
-SOURCES = {"repository": "The repository on GitHub", "account": "The account on GitHub", "package_registry": "The page of the package",
-           "network": "DNS, proxy and firewall logs", "endpoint": "Files, settings and logs on the device"}
+# The heading over the checks of each place, in the order of the Detection page.
+PLACES = {"endpoint": "On the device", "network": "In DNS, proxy and firewall logs", "repository": "On the repository",
+          "account": "On the GitHub account", "package_registry": "On the package page"}
 
 HOOK = ('<svg class="hook" viewBox="0 0 24 36" width="24" height="36" aria-hidden="true" focusable="false">'
         '<path d="M15 2v21a6.5 6.5 0 0 1-13 0v-4l4.5 4" fill="none" stroke="currentColor" stroke-width="2.6" '
@@ -87,7 +88,7 @@ class Site:
 <a class="skip" href="#main">Skip to content</a>
 <header class="top wrap">
 <a class="brand" href="{up}index.html">{HOOK}<span>{brand}</span></a>
-<nav aria-label="Main">{nav("index.html", "Techniques", "index")}{nav("coverage.html", "Coverage", "coverage")}{nav("indicators.html", "Feeds", "indicators") if self.feed else ""}{nav("contribute.html", "Contribute", "contribute")}{nav("about.html", "About", "about")}</nav>
+<nav aria-label="Main">{nav("index.html", "Techniques", "index")}{nav("coverage.html", "Detection", "coverage")}{nav("indicators.html", "Feeds", "indicators") if self.feed else ""}{nav("contribute.html", "Contribute", "contribute")}{nav("about.html", "About", "about")}</nav>
 </header>
 <main id="main" class="wrap" tabindex="-1">
 {body}
@@ -165,12 +166,10 @@ class Site:
             f'</a></p></li>' for s in x["seen_in"])
         if seen:
             add("Sightings", f'<ul class="cases">{seen}</ul>')
-        checks = [c["look_for"] for slot in SLOT_ORDER for c in x["detection"][slot]]
-        look = f"<h3>Checks</h3>{ul(checks)}" if checks else ""
+        look = "".join(f"<h3>{e(title)}</h3>{self.checks(x, slot)}" for slot, title in PLACES.items() if x["detection"][slot])
         add("Detection", f'{ul(x["for_visitors"]["how_to_tell"])}{look}<h3>Look-alikes</h3>{ul(x["honest_lookalikes"])}')
         if x.get("rules"):
             add("Rules", "".join(self.rule(r) for r in x["rules"]))
-        add("Coverage", self.entry_coverage(x))
         add("Defense", f'{ul(x["for_visitors"]["what_to_do"])}{self.prevention(x)}<h3>Reporting</h3>{ul(x["report_to"])}')
         level = "" if library.from_report(x) else f'<p>{e(self.levels[x["evidence_level"]][1])}</p>'
         add("Unknowns", f'{level}{ul(x["limits"])}')
@@ -191,66 +190,39 @@ class Site:
 </article>"""
         return self.page(f'{x["name"]} | {self.name}', x["summary"], body, up="../")
 
-    # --- coverage
+    # --- detection
 
     def coverage(self, x):
-        """How many checks an entry has for each place, and how many rules."""
+        """How many checks an entry has for each place, and how many rules. For entries.json only."""
         count = {slot: {"seen_in_cases": sum(c["status"] == "seen in cases" for c in x["detection"][slot]),
                         "suggested": sum(c["status"] == "suggested" for c in x["detection"][slot])} for slot in SLOT_ORDER}
         return {**count, "rules": len(x.get("rules", [])), "on_device": self.on_device(x)}
 
+    def checks(self, x, slot):
+        """What to look for in one place. A check that no case has tested says so."""
+        untested = ' <span class="quiet">(not tested yet)</span>'
+        items = "".join(f'<li>{e(c["look_for"])}{untested if c["status"] == "suggested" else ""}</li>' for c in x["detection"][slot])
+        return f"<ul>{items}</ul>"
+
     def on_device(self, x):
         """Whether a step of the technique takes place on the device, or may do so because it is not known."""
         return any(step["where"] in ("device", "unknown") for step in x["route"])
-
-    def cell(self, x, slot):
-        """What a table says about the checks for one place."""
-        n = self.coverage(x)[slot]
-        parts = [f'{n["seen_in_cases"]} seen'] * bool(n["seen_in_cases"]) + [f'{n["suggested"]} suggested'] * bool(n["suggested"])
-        return ", ".join(parts) or ("gap" if slot != "endpoint" or self.on_device(x) else "none")
-
-    def rule_cell(self, x):
-        return str(len(x["rules"])) if "rules" in x else "gap" if self.on_device(x) else "none"
-
-    def table(self, caption, heads, rows):
-        """A table whose rows become blocks on a narrow screen. The roles keep it a table for a screen reader there."""
-        def cell(head, text):
-            quiet = ' class="gap"' if text in ("gap", "none") else ""
-            return f'<td role="cell"{quiet}><span class="label" aria-hidden="true">{e(head)}</span><span>{e(text)}</span></td>'
-        top = "".join(f'<th role="columnheader" scope="col">{e(h)}</th>' for h in heads)
-        body = "".join(f'<tr role="row"><th role="rowheader" scope="row">{name}</th>{"".join(map(cell, heads[1:], cells))}</tr>' for name, cells in rows)
-        return (f'<table class="coverage" role="table"><caption class="sr">{e(caption)}</caption><thead role="rowgroup"><tr role="row">{top}</tr></thead>'
-                f'<tbody role="rowgroup">{body}</tbody></table>')
 
     def log_sources(self, x):
         """The logs that the rules of an entry need, each once."""
         found = [library.read_yaml(self.rules[r["name"]])["logsource"] for r in x.get("rules", [])]
         return list(dict.fromkeys(LOGS.get(s.get("category"), s.get("category") or s.get("service") or s["product"]) for s in found))
 
-    def entry_coverage(self, x):
-        places = self.schema["properties"]["detection"]["properties"]
-        rows = [(e(places[slot]["title"]), (self.cell(x, slot), SOURCES[slot])) for slot in SLOT_ORDER if any(self.coverage(x)[slot].values())]
-        text = self.table("Checks for this technique by place", ("Place", "Checks", "Where to look"), rows)
-        gaps = [places[slot]["title"] for slot in SLOT_ORDER if self.cell(x, slot) == "gap"]
-        if gaps:
-            text += f'<p>No checks yet: {e(", ".join(gaps))}.</p>'
-        if "rules" in x:
-            text += f'<p>Logs needed for the Sigma rules:</p>{ul(self.log_sources(x))}'
-        elif self.on_device(x):
-            text += "<p>There is no Sigma rule yet.</p>"
-        else:
-            text += "<p>The technique itself takes place off the device, so it has no Sigma rule of its own.</p>"
-        return text
-
     def prevention(self, x):
         advice = [p["advice"] for p in x.get("prevention", [])]
         return f"<h3>For organisations</h3>{ul(advice)}" if advice else ""
 
     def coverage_page(self):
-        places = self.schema["properties"]["detection"]["properties"]
         link = lambda x: f'<a href="techniques/{e(x["id"])}.html">{e(x["name"])}</a>'
-        rows = [(link(x) + self.report_label(x), [*(self.cell(x, slot) for slot in SLOT_ORDER), self.rule_cell(x)]) for x in self.entries]
-        table = self.table("Checks and Sigma rules for each technique", ("Technique", *(places[s]["title"] for s in SLOT_ORDER), "Sigma rules"), rows)
+        looks = ""
+        for slot, title in PLACES.items():
+            found = "".join(f"<h3>{link(x)}</h3>{self.report_label(x)}{self.checks(x, slot)}" for x in self.entries if x["detection"][slot])
+            looks += f"<section><h2>{e(title)}</h2>{found}</section>" if found else ""
         rules = ""
         for name, path in self.rules.items():
             users = [x for x in self.entries if name in [r["name"] for r in x.get("rules", [])]]
@@ -258,18 +230,15 @@ class Site:
             logs = self.log_sources({"rules": [{"name": name}]})[0]
             rules += (f'<li><h3>{e(rule["title"])}</h3><p>{", ".join(map(link, users))}</p><p class="quiet">Needs: {e(logs)}. Level: {e(rule["level"])}.</p>'
                       f'<p><a href="rules/{e(path.name)}" download>Download<span class="sr"> the rule {e(rule["title"])}</span></a></p></li>')
+        without = [link(x) for x in self.entries if self.on_device(x) and not x.get("rules")]
+        rules += f'<li><p>No Sigma rule yet: {", ".join(without)}.</p></li>' if without else ""
         rules = f'<section><h2>Sigma rules</h2><ul class="rules">{rules}</ul></section>' if rules else ""
         feeds = ('<section><h2>Indicators</h2><p>The hosts, files, packages and repositories from the cases are in the '
                  '<a href="indicators.html">feeds</a>.</p></section>') if self.feed else ""
-        body = f"""<div class="intro"><h1>Coverage</h1>
-<p>The table counts the checks and Sigma rules for each technique.</p></div>
-<dl class="terms"><div><dt>Seen</dt><dd>A published case describes this sign, from a run or from code that was read.</dd></div>
-<div><dt>Suggested</dt><dd>The cases did not test this check.</dd></div>
-<div><dt>Gap</dt><dd>There is nothing yet.</dd></div>
-<div><dt>None</dt><dd>The technique itself takes place off the device.</dd></div></dl>
-{table}
-<div class="prose">{rules}{feeds}</div>"""
-        return self.page(f"Coverage | {self.name}", "Which checks and Sigma rules exist for each technique, and where the gaps are.", body, current="coverage")
+        body = f"""<div class="intro"><h1>Detection</h1>
+<p>What to look for, sorted by where it shows.</p></div>
+<div class="prose">{looks}{rules}{feeds}</div>"""
+        return self.page(f"Detection | {self.name}", "What to look for on a device, in network logs and on GitHub, with Sigma rules to download.", body, current="coverage")
 
     # --- other pages
 

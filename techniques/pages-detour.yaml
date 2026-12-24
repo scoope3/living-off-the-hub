@@ -70,8 +70,7 @@ detection:
   account: []
   package_registry: []
   network:
-  - look_for: Search your logs, the older ones too, for connections to the outside hosts named on this
-      page, and block these hosts.
+  - look_for: Search your logs, the older ones too, for connections to the outside hosts named on the Pages Detour page, and block these hosts.
     status: seen in cases
     basis:
     - github-lure-page-hops
