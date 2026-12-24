@@ -134,6 +134,11 @@ class Contribute(unittest.TestCase):
                 for tag in tags:
                     self.assertTrue(any(p.startswith(f"sample-technique.yaml: {tag}") for p in found), found)
 
+    def test_advice_that_rests_on_a_case_is_refused(self):
+        self.assertEqual(list(check.evidence_problems(self.entry)), [])
+        self.assertEqual(list(check.evidence_problems({**self.entry, "prevention": []})),
+                         ["[evidence] prevention: an entry based on a public report has no prevention"])
+
     def test_an_entry_with_a_case_keeps_its_rule(self):
         path = self.root / "techniques/hot-swap.yaml"
         text = path.read_text(encoding="utf-8")

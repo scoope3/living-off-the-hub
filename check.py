@@ -102,8 +102,9 @@ def evidence_problems(entry):
     for slot, check in checks:
         if check["status"] != "suggested" or "basis" in check:
             yield f"[evidence] detection.{slot}: a check based on a public report is 'suggested' and has no basis"
-    if "rules" in entry:
-        yield "[evidence] rules: an entry based on a public report has no rules"
+    for field in ("rules", "prevention"):    # both rest on a case
+        if field in entry:
+            yield f"[evidence] {field}: an entry based on a public report has no {field}"
 
 
 def text_problems(where, text, config, programs=False):
