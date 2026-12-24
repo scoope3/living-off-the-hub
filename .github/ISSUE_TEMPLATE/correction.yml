@@ -1,0 +1,52 @@
+name: Correction or false positive
+description: A mistake, or a rule, check or indicator that matches something harmless
+title: "Correction: "
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Issues are public. Leave out:
+        - live addresses. Write `example[.]com`. Only the link to a public report stays as it is.
+        - commands that can be run. Describe what they do.
+        - files, samples and stolen data.
+        - names, account names and e-mail addresses of possible victims.
+  - type: dropdown
+    id: kind
+    attributes:
+      label: Kind
+      description: What this is about.
+      options:
+        - Correction
+        - False positive
+    validations:
+      required: true
+  - type: input
+    id: place
+    attributes:
+      label: Place
+      description: The page, the rule or the indicator. Write an indicator as `example[.]com`.
+    validations:
+      required: true
+  - type: textarea
+    id: problem
+    attributes:
+      label: What is wrong
+      description: For a false positive, describe the harmless activity. Remove user names, host names and addresses from log lines.
+    validations:
+      required: true
+  - type: textarea
+    id: source
+    attributes:
+      label: Source
+      description: How this can be confirmed, such as the link to a public report.
+    validations:
+      required: false
+  - type: checkboxes
+    id: safe
+    attributes:
+      label: Before you send it
+      options:
+        - label: It has no live addresses, no commands that can be run, no files and no stolen data.
+          required: true
+        - label: It has no names, account names or e-mail addresses of possible victims.
+          required: true

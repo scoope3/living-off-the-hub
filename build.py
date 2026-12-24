@@ -50,7 +50,8 @@ class Site:
         self.where = library.closed_list(self.schema, "where")
         self.entries = []
         for _, x in sorted(pairs, key=lambda pair: pair[1]["name"].lower()):
-            kept = [r for r in x.get("rules", []) if library.rule_path(root, r["name"]).name not in left_out]
+            named = [] if library.from_report(x) else x.get("rules", [])    # only a Groundwork case puts a rule on the site
+            kept = [r for r in named if library.rule_path(root, r["name"]).name not in left_out]
             self.entries.append({k: kept if k == "rules" else v for k, v in x.items() if k != "rules" or kept})
         self.name = self.config["name"]
         self.rules = {r["name"]: library.rule_path(root, r["name"]) for x in self.entries for r in x.get("rules", [])}
@@ -79,7 +80,7 @@ class Site:
 <a class="skip" href="#main">Skip to content</a>
 <header class="top wrap">
 <a class="brand" href="{up}index.html">{HOOK}<span>{brand}</span></a>
-<nav aria-label="Main">{nav("index.html", "Techniques", "index")}{nav("indicators.html", "Feeds", "indicators") if self.feed else ""}{nav("about.html", "About", "about")}</nav>
+<nav aria-label="Main">{nav("index.html", "Techniques", "index")}{nav("indicators.html", "Feeds", "indicators") if self.feed else ""}{nav("contribute.html", "Contribute", "contribute")}{nav("about.html", "About", "about")}</nav>
 </header>
 <main id="main" class="wrap" tabindex="-1">
 {body}
@@ -110,11 +111,18 @@ class Site:
     def index(self):
         rows = "".join(
             f'<li class="entry"><h2><a href="techniques/{e(x["id"])}.html">{e(x["name"])}</a></h2>'
-            f'<p>{e(x["summary"])}</p></li>' for x in self.entries)
+            f'<div><p>{e(x["summary"])}</p>{self.report_label(x)}</div></li>' for x in self.entries)
         body = f"""<div class="intro">
 <h1>Techniques</h1></div>
 <ul class="entries">{rows}</ul>"""
         return self.page(f"{self.name} | GitHub abuse techniques for defenders", self.config["tagline"], body, current="index")
+
+    def report_label(self, x, link=False):
+        """The label of an entry that rests on a public report. Every other entry has none."""
+        if not library.from_report(x):
+            return ""
+        label = e(library.closed_list(self.schema, "evidence_source")["public-report"][0])
+        return f'<p class="note">{label}: {self.outside(x["references"][0])}</p>' if link else f'<p class="quiet">{label}</p>'
 
     def outside(self, r):
         when = f'<time datetime="{e(r["date"])}">{e(r["date"])}</time>'
@@ -148,14 +156,16 @@ class Site:
             f'<li><p>{e(s["shows"])}</p><p class="quiet">{e(s["dates"])}, <a href="{e(self.case_link(s["case"], s["source"]))}" '
             f'rel="noopener noreferrer">{e("corrections log" if s["source"] == "corrections-log" else self.config["cases"][s["case"]])}'
             f'</a></p></li>' for s in x["seen_in"])
-        add("Sightings", f'<ul class="cases">{seen}</ul>')
+        if seen:
+            add("Sightings", f'<ul class="cases">{seen}</ul>')
         checks = [c["look_for"] for slot in SLOT_ORDER for c in x["detection"][slot]]
         look = f"<h3>Checks</h3>{ul(checks)}" if checks else ""
         add("Detection", f'{ul(x["for_visitors"]["how_to_tell"])}{look}<h3>Look-alikes</h3>{ul(x["honest_lookalikes"])}')
         if x.get("rules"):
             add("Rules", "".join(self.rule(r) for r in x["rules"]))
         add("Defense", f'{ul(x["for_visitors"]["what_to_do"])}<h3>Reporting</h3>{ul(x["report_to"])}')
-        add("Unknowns", f'<p>{e(self.levels[x["evidence_level"]][1])}</p>{ul(x["limits"])}')
+        level = "" if library.from_report(x) else f'<p>{e(self.levels[x["evidence_level"]][1])}</p>'
+        add("Unknowns", f'{level}{ul(x["limits"])}')
         first = x["earliest_public_report"]
         reports = ([first] if first["status"] == "found" else []) + x["references"]
         if reports:
@@ -167,7 +177,7 @@ class Site:
         body = f"""<article>
 <div class="head"><p class="back"><a href="../index.html">All techniques</a></p>
 <h1>{e(x["name"])}</h1>
-<p class="lead">{e(x["summary"])}</p>{known}{note}</div>
+<p class="lead">{e(x["summary"])}</p>{known}{self.report_label(x, link=True)}{note}</div>
 <div class="panel">{self.route(x, "large")}{self.legend()}</div>
 <div class="body">{"".join(sections)}{attack}</div>
 </article>"""
@@ -186,9 +196,47 @@ class Site:
 <li>If it leads to another host or to a package, report that to the hosting provider or the package store too.</li>
 <li>If the repository is honest and only its instructions are abused, tell the maintainer.</li></ol></section>
 <section><h2>Reuse</h2>
-<p>The text and the data are under <a href="https://creativecommons.org/licenses/by/4.0/" rel="noopener noreferrer">CC BY 4.0</a> with credit to {e(self.config["short_name"])}, and the code is under the MIT License. You can also get the techniques <a href="entries.json">as JSON</a>, and if something should be different, you can <a href="{e(self.config["repository_url"])}" rel="noopener noreferrer">suggest a change on GitHub</a>.</p></section>
+<p>The text and the data are under <a href="https://creativecommons.org/licenses/by/4.0/" rel="noopener noreferrer">CC BY 4.0</a> with credit to {e(self.config["short_name"])}, and the code is under the MIT License. You can also get the techniques <a href="entries.json">as JSON</a>, and if something should be different, you can <a href="contribute.html">suggest a change</a>.</p></section>
 </div>"""
         return self.page(f"About | {self.name}", f"What {self.config['short_name']} is and how to report a lure.", body, current="about")
+
+    def contribute(self):
+        repo = e(self.config["repository_url"])
+        label = e(library.closed_list(self.schema, "evidence_source")["public-report"][0])
+
+        def link(path, text):
+            return f'<a href="{repo}/{path}" rel="noopener noreferrer">{text}</a>'
+
+        def way(title, text, form, action):
+            return f'<li><h2>{title}</h2><div><p>{text}</p><p>{link(f"issues/new?template={form}.yml", action)}</p></div></li>'
+        ways = (
+            way("Technique", "A way of abusing GitHub that is not listed yet. It needs a public report or a Groundwork case as its source.",
+                "technique", "Open the technique form"),
+            way("Detection rule", "A new Sigma rule for a technique with a Groundwork case, or a better version of a rule.", "rule", "Open the rule form"),
+            way("Correction", "A mistake in a text, a link or an ATT&amp;CK number.", "correction", "Open the correction form"),
+            way("False positive", "A rule, a check or an indicator that matches something harmless.", "correction", "Open the false positive form"))
+        body = f"""<div class="intro"><h1>Contribute</h1>
+<p>Send a technique, a detection rule, a correction or a false positive with a form on GitHub. You need a GitHub account, and everything you send is public.</p></div>
+<ul class="feeds" aria-label="What to send">{"".join(ways)}</ul>
+<div class="prose">
+<section><h2>Leave out</h2>
+<ul><li>Live addresses. Write example[.]com. Only the link to a public report stays as it is.</li>
+<li>Commands that can be run. Describe what they do.</li>
+<li>Files, samples and stolen data.</li>
+<li>Names, account names and e-mail addresses of possible victims.</li></ul></section>
+<section><h2>Pull requests</h2>
+<ol><li>For a technique, copy the {link("blob/main/templates/technique.yaml", "template")} into techniques/ and fill it in. For a rule, add a Sigma file to rules/.</li>
+<li>Run check.py. It names what is missing or not allowed.</li>
+<li>Open a pull request. {link("blob/main/CONTRIBUTING.md", "CONTRIBUTING.md")} has the commands and the rules.</li></ol></section>
+<section><h2>Checks</h2>
+<ul><li>Every pull request is checked for missing fields, live addresses, commands and names.</li>
+<li>A person reads every change before it goes on the site.</li>
+<li>A technique without a Groundwork case gets the label “{label}”.</li>
+<li>The feeds hold only indicators from the Groundwork cases. Addresses sent here are not added.</li></ul></section>
+<section><h2>Abuse and vulnerabilities</h2>
+<p>Don't post these here. <a href="about.html#report">Report a malicious repository or account</a> to GitHub, and send a vulnerability in GitHub to its <a href="https://bounty.github.com/" rel="noopener noreferrer">bug bounty program</a>.</p></section>
+</div>"""
+        return self.page(f"Contribute | {self.name}", "How to send a technique, a detection rule, a correction or a false positive.", body, current="contribute")
 
     def indicators(self):
         """The addresses of the feeds. The indicators themselves are only in the feeds."""
@@ -265,6 +313,7 @@ def render(root=library.ROOT, cases=None, left_out=()):
     """Every file of the site: relative path -> bytes."""
     site = Site(root, cases, left_out)
     files = {"index.html": site.index(), "about.html": site.about(), "entries.json": site.export(), ".nojekyll": ""}
+    files["contribute.html"] = site.contribute()
     for x in site.entries:
         files[f'techniques/{x["id"]}.html'] = site.entry(x)
     for path in site.rules.values():

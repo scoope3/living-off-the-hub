@@ -1,0 +1,49 @@
+name: New technique
+description: A way of abusing GitHub that is not listed yet
+title: "Technique: "
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Issues are public. Leave out:
+        - live addresses. Write `example[.]com`. Only the link to a public report stays as it is.
+        - commands that can be run. Describe what they do.
+        - files, samples and stolen data.
+        - names, account names and e-mail addresses of possible victims.
+  - type: input
+    id: name
+    attributes:
+      label: Name
+      description: A short name for the technique.
+    validations:
+      required: true
+  - type: textarea
+    id: attack
+    attributes:
+      label: What happens
+      description: Which GitHub feature is abused, what the visitor sees, and what follows.
+    validations:
+      required: true
+  - type: input
+    id: source
+    attributes:
+      label: Source
+      description: The link to a public report, or the name of a Groundwork case.
+    validations:
+      required: true
+  - type: textarea
+    id: detection
+    attributes:
+      label: Detection and prevention
+      description: Signs to look for, and ways to block it.
+    validations:
+      required: false
+  - type: checkboxes
+    id: safe
+    attributes:
+      label: Before you send it
+      options:
+        - label: It has no live addresses, no commands that can be run, no files and no stolen data.
+          required: true
+        - label: It has no names, account names or e-mail addresses of possible victims.
+          required: true

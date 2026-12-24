@@ -1,0 +1,8 @@
+blank_issues_enabled: false
+contact_links:
+  - name: Malicious repository or account
+    url: https://docs.github.com/en/communities/maintaining-your-safety-on-github/reporting-abuse-or-spam
+    about: Report it to GitHub, not here.
+  - name: Vulnerability in GitHub
+    url: https://bounty.github.com/
+    about: Report it to GitHub, not here.

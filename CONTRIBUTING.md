@@ -1,52 +1,72 @@
-# Adding or changing an entry
+# Contributing
 
-## What belongs here
+## Without writing a file
 
-A technique gets an entry when both of these are true:
+Open an issue with one of the [forms](https://github.com/scoope3/living-off-the-hub/issues/new/choose): a new technique, a detection rule, or a correction or false positive.
 
-1. A person, or a tool acting for a person, is reached through a GitHub feature.
-2. At least one public Groundwork case shows it.
+Report a malicious repository or account [to GitHub](https://docs.github.com/en/communities/maintaining-your-safety-on-github/reporting-abuse-or-spam), and a vulnerability in GitHub to its [bug bounty program](https://bounty.github.com/). Don't post either one here.
 
-Write one entry per technique, not one per campaign. Reports by others go under `references`. They do not replace a case.
+## Leave out
 
-## Steps
+Issues and pull requests are public.
 
-1. Copy the file in `techniques/` that is closest to yours. Name the new file after its `id`.
-2. Fill in every field. `schema.json` lists the fields, the allowed values and what each value means.
-3. Run `python3 check.py --cases PATH`, where PATH is a local copy of the case repository.
-4. Run `python3 -m unittest discover tests` if you changed any code. Some of the tests need the packages in `requirements-test.txt`.
-5. Commit the entry. GitHub checks it again, builds the website and publishes it.
+- Live addresses. Write `example[.]com`. Only the link to a public report stays as it is.
+- Commands that can be run. Describe what they do.
+- Files, samples and stolen data.
+- Names of accounts, repositories and people, e-mail addresses and wallet addresses. Many accounts belong to victims.
 
-## Rules the check enforces
+## A technique
 
-- No live addresses. Write `example[.]com`. Links go only in the `url` fields, and only to hosts listed in `config.yaml`.
-- No commands that somebody could run. Describe what the command does.
-- No names of accounts, repositories or people. Many accounts are stolen or belong to people who were fooled. Credit reports to an organisation or a publication.
-- No e-mail addresses and no wallet addresses.
-- Only values from the closed lists.
-- `related` works in both directions.
-- A check marked `seen in cases` names its `basis`. A `suggested` one has none.
+A technique belongs here when a person, or a tool acting for a person, is reached through a GitHub feature. It needs a source, which is a public report or a Groundwork case. Write one entry per technique, not one per campaign.
 
-The check catches known shapes. It cannot catch everything, so read your entry again before you send it.
+1. Fork this repository and copy `templates/technique.yaml` to `techniques/`. Name the file after its `id`.
+2. Replace every text that starts with `FILL IN`. `schema.json` says what each value means.
+3. Run the check with Python 3.13. It names what is missing or not allowed.
 
-## Detection rules
+   ```
+   python3 -m venv .venv
+   . .venv/bin/activate
+   python3 -m pip install -r requirements.txt
+   python3 check.py
+   ```
 
-A rule is one Sigma file in `rules/`. The entry names it under `rules`, with one sentence on what it catches and which logs must be switched on.
+4. Open a pull request.
 
-- A rule is for the reader's own systems. It does not search GitHub or other public places.
-- Every rule rests on what a case page shows, or on recorded runs of the malware.
-- A person reads each new rule before it goes in. Only the values inside `detection` may hold command words and program names, and `check.py` cannot tell a pattern from a lure line in every case.
-- Hosts, e-mail addresses, wallets, names and comments are refused in the whole file.
-- A rule that fails the check is left off the website. Everything else is still published, and the job on GitHub then fails.
+The template is for an entry based on a public report:
 
-## Rules for people
+- The report comes first under `references`, with its title. Its host must be in `allowed_link_hosts` in `config.yaml`, and a new host goes into that list in the same pull request.
+- Every check under `detection` is `suggested`.
+- The entry has no `seen_in` and no `rules`.
+- The page says "Based on a public report, not verified in a Groundwork case".
 
-- Say only what the case text says. If you concluded something, say so.
-- Say what is not known under `limits`.
-- Give at least two checks under `detection` that readers can use on their own systems, or on a tool before they run it. The page shows all of them.
-- Give a report's `title` only as the source prints it. Leave the field out if you have not seen it.
-- Set `earliest_public_report` to `not checked yet` unless you opened the source yourself. Otherwise give the earliest report you found, and use `match: part` if it covers only part of the technique.
+### With a Groundwork case
+
+Remove `evidence_source`, set `evidence_level` to `followed`, `seen` or `partly-inferred`, and list the case under `seen_in`. A check marked `seen in cases` names the case as its `basis`, and a `suggested` one has none.
+
+### Text
+
+- Say only what the source says, and mark what you concluded. Put what is not known under `limits`.
+- Use plain words and full sentences, and no text copied from other libraries.
+- Give a report's `title` only as the source prints it.
+- Leave `earliest_public_report` at `not checked yet` unless you opened the source. Use `match: part` for a report that covers only part of the technique.
 - Set an ATT&CK number to `checked` only after you compared it with the ATT&CK site.
-- Use plain words and full sentences. Make no claims about who was earliest.
-- Do not copy text from other libraries.
+- `related` works in both directions.
 - Set `updated` to the date of your change.
+
+## A detection rule
+
+A rule is one Sigma file in `rules/`. The entry of its technique names it under `rules`, with one sentence on what it catches and which logs must be switched on.
+
+- It rests on what a Groundwork case shows, or on recorded runs of the malware.
+- It is for the reader's own systems, and does not search GitHub or other public places.
+- Only the values inside `detection` may hold command words and program names. Hosts, e-mail addresses, wallets, names and comments are refused in the whole file.
+- `author` is `LOLHub`.
+
+## After you open a pull request
+
+- GitHub runs `check.py` and the tests. To run the tests yourself, install `requirements-test.txt` too and run `python3 -m unittest discover tests`.
+- A person reads every change before it is merged. The check knows common patterns and cannot catch everything.
+- The website is published from the main branch only.
+- The feeds hold only indicators from the Groundwork cases. Nothing from a pull request or an issue is added to them.
+
+Text, data and rules are published under [CC BY 4.0](LICENSE-TEXT) and code under the [MIT License](LICENSE). The Git history shows who contributed what, and the pages name no contributors.

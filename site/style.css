@@ -142,3 +142,8 @@ footer { margin-top: 4rem; padding-block: 1.5rem 2.5rem; border-top: 1px solid v
 @media (max-width: 42rem) { .feeds li { grid-template-columns: 1fr; justify-items: start; } }
 
 .brand span span { display: inline-block; }
+
+/* The Contribute page, and the longer menu on a phone. */
+.feeds p + p { margin-top: 0.25rem; }
+.entry p + p { margin-top: 0.4rem; }
+@media (max-width: 42rem) { .top nav { flex-wrap: wrap; gap: 0 0.4rem; } }

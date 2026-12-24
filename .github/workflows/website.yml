@@ -35,6 +35,11 @@ jobs:
           python-version: "3.13"
       - run: "python -m pip install --require-hashes --only-binary :all: -r requirements.txt"
         working-directory: library
+      # Only in a pull request: a problem in one rule must not hold back the hourly build.
+      - name: Check the entries and the rules
+        if: github.event_name == 'pull_request'
+        run: python check.py --cases ../groundwork
+        working-directory: library
       - run: python -m unittest discover tests
         working-directory: library
       - id: site

@@ -1,0 +1,50 @@
+name: Detection rule
+description: A new Sigma rule, or a better version of one
+title: "Rule: "
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Issues are public. Leave out:
+        - live addresses. Write `example[.]com`. Only the link to a public report stays as it is.
+        - commands that can be run. Describe what they do.
+        - files, samples and stolen data.
+        - names, account names and e-mail addresses of possible victims.
+  - type: input
+    id: technique
+    attributes:
+      label: Technique or rule
+      description: The listed technique that the rule belongs to, or the rule that it replaces.
+    validations:
+      required: true
+  - type: textarea
+    id: rule
+    attributes:
+      label: Sigma rule
+      description: Patterns may hold single command words and program names, but no hosts and no full commands.
+      render: yaml
+    validations:
+      required: true
+  - type: textarea
+    id: source
+    attributes:
+      label: Source
+      description: The Groundwork case that shows this behavior.
+    validations:
+      required: true
+  - type: textarea
+    id: tests
+    attributes:
+      label: Tests and false positives
+      description: What the rule was tested on, and what harmless activity it may match.
+    validations:
+      required: false
+  - type: checkboxes
+    id: safe
+    attributes:
+      label: Before you send it
+      options:
+        - label: It has no live addresses, no commands that can be run, no files and no stolen data.
+          required: true
+        - label: It has no names, account names or e-mail addresses of possible victims.
+          required: true

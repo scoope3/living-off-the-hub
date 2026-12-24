@@ -9,7 +9,12 @@ ROOT = pathlib.Path(__file__).resolve().parent
 
 
 class StrictLoader(yaml.SafeLoader):
-    """Safe YAML that rejects a repeated key and leaves dates as text."""
+    """Safe YAML that rejects a repeated key and an alias, and leaves dates as text."""
+
+    def compose_node(self, parent, index):
+        if self.check_event(yaml.AliasEvent):    # a few of them can stand for millions of texts
+            raise yaml.composer.ComposerError(None, None, "an alias (*) is not allowed", self.peek_event().start_mark)
+        return super().compose_node(parent, index)
 
     def construct_mapping(self, node, deep=False):
         seen = set()
@@ -32,6 +37,22 @@ def read_yaml(path):
     return yaml.load(path.read_text(encoding="utf-8"), Loader=StrictLoader)
 
 
+def read_entry(path):
+    """One entry. What is wrong with the YAML is said with the name of the file and the line."""
+    try:
+        return read_yaml(path)
+    except yaml.MarkedYAMLError as error:
+        line = f" line {error.problem_mark.line + 1}:" if error.problem_mark else ""
+        raise ValueError(f"{path.name}:{line} {error.problem}") from None
+    except (yaml.YAMLError, ValueError, TypeError, RecursionError) as error:
+        raise ValueError(f"{path.name}: {type(error).__name__}, this is not plain YAML text") from None
+
+
+def from_report(entry):
+    """Whether an entry rests on a public report and not on a Groundwork case."""
+    return "evidence_source" in entry
+
+
 def rule_path(root, name):
     return root / "rules" / f"{name}.yml"
 
@@ -40,7 +61,7 @@ def load(root=ROOT):
     """Return config, schema and a sorted list of (path, entry)."""
     config = read_yaml(root / "config.yaml")
     schema = json.loads((root / "schema.json").read_text(encoding="utf-8"))
-    entries = [(p, read_yaml(p)) for p in sorted((root / "techniques").glob("*.yaml"))]
+    entries = [(p, read_entry(p)) for p in sorted((root / "techniques").glob("*.yaml"))]
     return config, schema, entries
 
 

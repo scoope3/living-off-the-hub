@@ -11,6 +11,7 @@ import fnmatch
 import pathlib
 import re
 import sys
+import unicodedata
 from urllib.parse import urlsplit
 
 import yaml
@@ -54,6 +55,55 @@ DOT_IN_PATTERN = re.compile(r"\\\.|\[\\?\.\]|\((?:\?:)?\\?\.\)|\\x2e|\\u002e", r
 # A command word together with what it runs on, an encoded command, or a pipe into a shell.
 LINE = re.compile(r"\b(?:curl|wget|irm|iwr|mshta|certutil|msiexec|bitsadmin|invoke-webrequest|invoke-restmethod)(?:\.exe)?\s+\S|"
                   r"\s-e[a-z]*\s+[a-z0-9+/=]{16}|\|\s*(?:ba|z)?sh\b", re.I)
+
+
+ENTRY_FILE = re.compile(r"[a-z0-9]+(?:-[a-z0-9]+)*\.yaml")
+ENTRY_TEXT = 1000        # characters in one text of an entry
+UNFILLED = "FILL IN"     # how every open field of templates/technique.yaml starts
+
+
+def folder_problems(folder):
+    """Files in techniques/ that would be passed over, or that are not files of their own."""
+    if folder.is_symlink():
+        yield "[file] techniques/ is a link and not a folder"
+        return
+    for path in sorted(folder.iterdir()):
+        if path.name != ".DS_Store" and (path.is_symlink() or not path.is_file() or not ENTRY_FILE.fullmatch(path.name)):
+            yield f"[file] techniques/{path.name}: only files named like some-name.yaml belong in techniques/"
+
+
+def form_problems(where, text):
+    """What makes the other checks of a text useless: an open field, a hidden sign, or too much text."""
+    if UNFILLED in text:
+        yield f"[template] {where}: still holds the text of the template"
+    elif len(text) > ENTRY_TEXT:
+        yield f"[text] {where}: is longer than {ENTRY_TEXT} characters"
+    elif any(c != "\n" and unicodedata.category(c)[0] == "C" or c in "\u2028\u2029" for c in text):
+        yield f"[text] {where}: holds a hidden sign"
+
+
+def evidence_problems(entry):
+    """What an entry must rest on: a Groundwork case, or one named public report and nothing that only a case can show."""
+    checks = [(slot, check) for slot, found in entry["detection"].items() for check in found]
+    if len(checks) < 2:
+        yield "[evidence] detection: needs at least two checks"
+    if not library.from_report(entry):
+        if not entry["seen_in"]:
+            yield "[evidence] seen_in: needs a Groundwork case, or evidence_source: public-report"
+        if entry["evidence_level"] == "reported":
+            yield "[evidence] evidence_level: 'reported' is only for evidence_source: public-report"
+        return
+    if not entry["references"] or "title" not in entry["references"][0]:
+        yield "[evidence] references: the public report comes first here, with its title and url"
+    if entry["evidence_level"] != "reported":
+        yield "[evidence] evidence_level: must be 'reported' for an entry based on a public report"
+    if entry["seen_in"]:
+        yield "[evidence] seen_in: must be empty for an entry based on a public report"
+    for slot, check in checks:
+        if check["status"] != "suggested" or "basis" in check:
+            yield f"[evidence] detection.{slot}: a check based on a public report is 'suggested' and has no basis"
+    if "rules" in entry:
+        yield "[evidence] rules: an entry based on a public report has no rules"
 
 
 def text_problems(where, text, config, programs=False):
@@ -218,11 +268,12 @@ def examine(root, cases=None):
     """What is wrong with the library, what is wrong with single files in rules/ (file name -> messages), and the number of entries."""
     problems, bad_rules = [], {}
     try:
+        problems += folder_problems(root / "techniques")
         config, schema, entries = library.load(root)
     except (yaml.YAMLError, ValueError, OSError) as error:
-        return [f"[yaml] {error}"], {}, 0
+        return problems + [f"[yaml] {error}"], {}, 0
     if not entries:
-        return ["[schema] no entries found"], {}, 0
+        return problems + ["[schema] no entries found"], {}, 0
     if set(library.closed_list(schema, "basis")) - {"corrections-log"} != set(config["cases"]):
         problems.append("[schema] the cases in config.yaml and schema.json differ")
 
@@ -264,7 +315,8 @@ def examine(root, cases=None):
         if not isinstance(entry, dict):
             continue
         for where, text in library.strings(entry):
-            for message in text_problems(where, text, config):
+            form = list(form_problems(where, text))
+            for message in form or text_problems(where, text, config):
                 add(message)
             if name_rx and (m := name_rx.search(text)):
                 add(f"[name] {where}: {m.group()!r} is an account, repository or person name")
@@ -276,6 +328,8 @@ def examine(root, cases=None):
         good[entry["id"]] = (path, entry)
         if path.stem != entry["id"]:
             add(f"[id] the file name and the id {entry['id']!r} differ")
+        for message in evidence_problems(entry):
+            add(message)
         if entry["updated"] < entry["created"]:
             add("[schema] updated is earlier than created")
         for slot, checks in entry["detection"].items():
@@ -286,7 +340,7 @@ def examine(root, cases=None):
                     w = "CHANGELOG.md" if key == "corrections-log" else f"cases/{key}/index.md"
                     if not (cases / w).is_file():
                         add(f"[case link] {w} does not exist in {cases}")
-        for rule in entry.get("rules", []):
+        for rule in [] if library.from_report(entry) else entry.get("rules", []):
             used.add(rule["name"])
             if library.rule_path(root, rule["name"]) not in rules:
                 add(f"[rule] rules/{rule['name']}.yml does not exist")
@@ -322,6 +376,8 @@ def main():
     if not args.cases:
         print("Note: case links and account names were not checked. Give --cases to check them.")
     print(f"{count} entries, {len(problems)} problem(s)")
+    if problems:
+        print("CONTRIBUTING.md explains the rules.")
     return 1 if problems else 0
 
 

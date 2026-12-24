@@ -1,0 +1,95 @@
+# A new technique, based on a public report.
+# 1. Copy this file to techniques/ and name it after its id, such as techniques/some-technique.yaml.
+# 2. Replace every text that starts with FILL IN. Put quotes around a text that holds a colon or a number sign.
+# 3. Run check.py. CONTRIBUTING.md has the commands.
+#
+# Write example[.]com for an address. Leave out commands and the names of accounts, repositories and people.
+# With a Groundwork case as the source, read "With a Groundwork case" in CONTRIBUTING.md too.
+
+id: FILL IN the file name without its ending
+name: FILL IN a short name
+aliases: []
+summary: FILL IN what the attacker does, in one or two sentences
+
+# One or more: get-found, look-trusted, hand-over, run, hide
+stage:
+- FILL IN
+# One or more: readme, releases, pages, stars, accounts, forks, commits, not-stated
+github_feature:
+- FILL IN
+feature_abused: FILL IN how the GitHub feature is abused, in one sentence
+# One or more: software-seekers, tool-setup, ai-tools, not-stated
+target:
+- FILL IN
+# lure: the attacker controls the repository. honest: the project is real and is being abused.
+repository_role: FILL IN
+
+# Leave these two as they are.
+evidence_source: public-report
+evidence_level: reported
+
+# Three to five steps, each at most 44 characters. where: github, elsewhere, device or unknown
+route:
+- step: FILL IN the start
+  where: FILL IN
+- step: FILL IN the middle
+  where: FILL IN
+- step: FILL IN the end
+  where: FILL IN
+
+what_the_visitor_sees: FILL IN what the page shows and asks for
+how_it_works:
+- FILL IN the start
+- FILL IN what follows
+variants: []
+
+# Only Groundwork cases go here.
+seen_in: []
+
+# At least two checks in all, in the places that fit. A place without a check stays [].
+detection:
+  repository:
+  - look_for: FILL IN a sign in the repository
+    status: suggested
+  account: []
+  package_registry: []
+  network: []
+  endpoint:
+  - look_for: FILL IN a sign on the device
+    status: suggested
+
+honest_lookalikes:
+- FILL IN what looks the same and is harmless
+for_visitors:
+  how_to_tell:
+  - FILL IN a sign that a visitor can see
+  what_to_do:
+  - FILL IN what to do after a visit or a download
+report_to:
+- Report the repository to GitHub.
+
+# ATT&CK techniques, or [] if none fits. Set check to checked after comparing with the ATT&CK site.
+# - id: T1204.002
+#   name: 'User Execution: Malicious File'
+#   check: to be checked
+attack: []
+
+earliest_public_report:
+  status: not checked yet
+
+# The report that the entry rests on comes first. Its host must be in allowed_link_hosts in config.yaml.
+# A new host goes into that list in the same pull request.
+references:
+- title: FILL IN the title as printed
+  publisher: FILL IN who published it
+  date: FILL IN as '2026-01-31'
+  url: FILL IN the link to the report
+  about: FILL IN what the report shows, in one sentence
+
+# Ids of other techniques. Each of them must name this one too.
+related: []
+limits:
+- FILL IN what is not known
+status: published
+created: FILL IN as '2026-01-31'
+updated: FILL IN as '2026-01-31'

@@ -86,6 +86,9 @@
     "repository_role": {
       "$ref": "#/$defs/repository_role"
     },
+    "evidence_source": {
+      "$ref": "#/$defs/evidence_source"
+    },
     "evidence_level": {
       "$ref": "#/$defs/evidence_level"
     },
@@ -161,7 +164,7 @@
           }
         }
       },
-      "minItems": 1
+      "minItems": 0
     },
     "detection": {
       "type": "object",
@@ -534,6 +537,20 @@
           "const": "partly-inferred",
           "title": "Partly inferred",
           "description": "Part of this entry is inferred from the recorded signs."
+        },
+        {
+          "const": "reported",
+          "title": "Reported",
+          "description": "Described in a public report. For entries with evidence_source only."
+        }
+      ]
+    },
+    "evidence_source": {
+      "oneOf": [
+        {
+          "const": "public-report",
+          "title": "Based on a public report, not verified in a Groundwork case",
+          "description": "An entry without this field rests on a Groundwork case."
         }
       ]
     },
