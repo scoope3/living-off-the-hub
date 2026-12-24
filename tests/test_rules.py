@@ -219,7 +219,7 @@ class Rules(unittest.TestCase):
             shown = set()
             for entry in build.Site(root, left_out=bad).entries:
                 page = files[f'techniques/{entry["id"]}.html'].decode()
-                self.assertEqual("rules" in entry, "<h2>Detect it</h2>" in page)
+                self.assertEqual("rules" in entry, "<h2>Rules</h2>" in page)
                 self.assertEqual("rules" in entry, "<pre" in page)
                 self.assertNotIn("<script", page)
                 self.assertEqual("rules" in entry, "rules" in exported[entry["id"]])
@@ -291,7 +291,7 @@ class Rules(unittest.TestCase):
         code, printed, out = self.build(root, cases)
         self.assertEqual(code, build.RULES_LEFT_OUT, printed)
         self.assertFalse((out / "rules").exists())
-        self.assertNotIn("Detect it", (out / "techniques/hot-swap.html").read_text())
+        self.assertNotIn("<h2>Rules</h2>", (out / "techniques/hot-swap.html").read_text())
         self.assertFalse([x for x in json.loads((out / "entries.json").read_text())["entries"] if "rules" in x])
 
     def test_any_other_problem_still_stops_the_build(self):

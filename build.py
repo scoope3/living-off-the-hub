@@ -113,7 +113,7 @@ class Site:
             f'<li class="entry"><h2><a href="techniques/{e(x["id"])}.html">{e(x["name"])}</a></h2>'
             f'<p>{e(x["summary"])}</p></li>' for x in self.entries)
         body = f"""<div class="intro">
-<h1>How attackers use GitHub to reach people</h1>
+<h1>Techniques</h1>
 <p>{e(self.config["tagline"])}</p></div>
 <ul class="entries">{rows}</ul>"""
         return self.page(f"{self.name} | How attackers use GitHub to reach people", self.config["tagline"], body, current="index")
@@ -141,24 +141,24 @@ class Site:
         def add(title, inner):
             sections.append(f"<section><h2>{title}</h2>{inner}</section>")
 
-        add("What the visitor sees", f'<p>{e(x["what_the_visitor_sees"])}</p>')
+        add("The lure", f'<p>{e(x["what_the_visitor_sees"])}</p>')
         how = f'<ol class="steps">{"".join(f"<li>{e(s)}</li>" for s in x["how_it_works"])}</ol>'
         if x["variants"]:
             how += f'<h3>Variants</h3>{ul(x["variants"])}'
-        add("How it works", how)
+        add("The attack", how)
         seen = "".join(
             f'<li><p>{e(s["shows"])}</p><p class="quiet">{e(s["dates"])} <a href="{e(self.case_link(s["case"], s["source"]))}" '
             f'rel="noopener noreferrer">{e("Corrections log" if s["source"] == "corrections-log" else self.config["cases"][s["case"]])}'
             f'</a></p></li>' for s in x["seen_in"])
-        add("What we observed", f'<ul class="cases">{seen}</ul>')
+        add("Sightings", f'<ul class="cases">{seen}</ul>')
         checks = [c["look_for"] for slot in SLOT_ORDER for c in x["detection"][slot]]
-        look = f"<h3>Checks for defenders</h3>{ul(checks)}" if checks else ""
-        add("How to spot it", f'{ul(x["for_visitors"]["how_to_tell"])}{look}<h3>Honest look-alikes</h3>{ul(x["honest_lookalikes"])}')
+        look = f"<h3>Checks</h3>{ul(checks)}" if checks else ""
+        add("Detection", f'{ul(x["for_visitors"]["how_to_tell"])}{look}<h3>Look-alikes</h3>{ul(x["honest_lookalikes"])}')
         if x.get("rules"):
-            add("Detect it", "".join(self.rule(r) for r in x["rules"]))
-        add("What to do", f'{ul(x["for_visitors"]["what_to_do"])}<h3>Report it to</h3>{ul(x["report_to"])}')
+            add("Rules", "".join(self.rule(r) for r in x["rules"]))
+        add("Defense", f'{ul(x["for_visitors"]["what_to_do"])}<h3>Reporting</h3>{ul(x["report_to"])}')
         level = self.levels[x["evidence_level"]]
-        add("What we do not know", f'<p><strong>{e(level[0])}.</strong> {e(level[1])}</p>{ul(x["limits"])}')
+        add("Unknowns", f'<p><strong>{e(level[0])}.</strong> {e(level[1])}</p>{ul(x["limits"])}')
         first = x["earliest_public_report"]
         reports = ([first] if first["status"] == "found" else []) + x["references"]
         if reports:
@@ -183,7 +183,7 @@ class Site:
         body = f"""<div class="intro"><h1>About</h1>
 <p>Ways attackers use GitHub to reach people, each with the cases it was seen in. The evidence, screenshots and corrections are in the <a href="{home}" rel="noopener noreferrer">{cases} cases</a>.</p></div>
 <div class="prose">
-<section id="report"><h2>How to report a lure</h2>
+<section id="report"><h2>Reporting</h2>
 <ol><li>Do not run anything from the page or open its downloads.</li>
 <li>Write down the address, the date, and what the page asks people to do.</li>
 <li>Use GitHub's own option to report abuse, on the repository or on the owner's profile.</li>
