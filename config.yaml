@@ -4,7 +4,7 @@ name: "LOLHub: Living off the Hub"
 # The same name inside a sentence.
 short_name: LOLHub
 
-tagline: I write down the ways attackers use GitHub to reach people, based on my Groundwork cases.
+tagline: Techniques that attackers use on GitHub, with detection and indicators.
 
 # Public address of this repository, for the "suggest a change" links.
 repository_url: "https://github.com/scoope3/living-off-the-hub"

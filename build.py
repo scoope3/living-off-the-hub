@@ -85,7 +85,6 @@ class Site:
 {body}
 </main>
 <footer class="wrap">
-<p>{e(self.config["tagline"])}</p>
 <p>Last updated {e(updated)}</p>
 </footer>
 </body>
@@ -113,8 +112,7 @@ class Site:
             f'<li class="entry"><h2><a href="techniques/{e(x["id"])}.html">{e(x["name"])}</a></h2>'
             f'<p>{e(x["summary"])}</p></li>' for x in self.entries)
         body = f"""<div class="intro">
-<h1>Techniques</h1>
-<p>{e(self.config["tagline"])}</p></div>
+<h1>Techniques</h1></div>
 <ul class="entries">{rows}</ul>"""
         return self.page(f"{self.name} | How attackers use GitHub to reach people", self.config["tagline"], body, current="index")
 
@@ -147,12 +145,12 @@ class Site:
             how += f'<h3>Variants</h3>{ul(x["variants"])}'
         add("The attack", how)
         seen = "".join(
-            f'<li><p>{e(s["shows"])}</p><p class="quiet">{e(s["dates"])}, from my {"" if s["source"] == "corrections-log" else "case “"}<a href="{e(self.case_link(s["case"], s["source"]))}" '
+            f'<li><p>{e(s["shows"])}</p><p class="quiet">{e(s["dates"])}, <a href="{e(self.case_link(s["case"], s["source"]))}" '
             f'rel="noopener noreferrer">{e("corrections log" if s["source"] == "corrections-log" else self.config["cases"][s["case"]])}'
-            f'</a>{"" if s["source"] == "corrections-log" else "”"}</p></li>' for s in x["seen_in"])
+            f'</a></p></li>' for s in x["seen_in"])
         add("Sightings", f'<ul class="cases">{seen}</ul>')
         checks = [c["look_for"] for slot in SLOT_ORDER for c in x["detection"][slot]]
-        look = f"<h3>Checks</h3><p>This is what I would check on your own systems.</p>{ul(checks)}" if checks else ""
+        look = f"<h3>Checks</h3>{ul(checks)}" if checks else ""
         add("Detection", f'{ul(x["for_visitors"]["how_to_tell"])}{look}<h3>Look-alikes</h3>{ul(x["honest_lookalikes"])}')
         if x.get("rules"):
             add("Rules", "".join(self.rule(r) for r in x["rules"]))
@@ -179,7 +177,7 @@ class Site:
         cases = e(self.config["cases_name"])
         home = e(self.config["cases_url"].split("/blob/")[0])
         body = f"""<div class="intro"><h1>About</h1>
-<p>These are ways attackers use GitHub to reach people, and each one lists the cases it was seen in. If you want the evidence, the screenshots or the corrections, you can find them in my <a href="{home}" rel="noopener noreferrer">{cases} cases</a>.</p></div>
+<p>LOLHub is a list of techniques that attackers use on GitHub. The evidence, screenshots and corrections are in the <a href="{home}" rel="noopener noreferrer">{cases} cases</a>.</p></div>
 <div class="prose">
 <section id="report"><h2>Reporting</h2>
 <ol><li>Don't run anything from the page, and don't open its downloads.</li>
