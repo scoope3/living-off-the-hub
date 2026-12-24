@@ -247,7 +247,7 @@ def rule_problems(path, config, schema, name_rx=None):
 
 
 def case_names(cases):
-    """Owner and repository names, and e-mail addresses, listed in the indicator files of the cases."""
+    """Owner and repository names, and e-mail addresses, listed in the indicator files of the cases, without the common words."""
     names = set()
     for path in sorted((cases / "cases").glob("*/indicators.csv")):
         with path.open(encoding="utf-8", newline="") as f:
@@ -256,12 +256,11 @@ def case_names(cases):
                     names.update(n for n in m.groups() if n)
                 elif row["type"] == "email":
                     names.add(row["value"])
-    return names
+    return {name for name in names if name.lower() not in COMMON_NAMES}
 
 
 def names_pattern(names):
-    names = sorted(name for name in names if name.lower() not in COMMON_NAMES)
-    return re.compile(r"(?<![\w-])(?:" + "|".join(map(re.escape, names)) + r")(?![\w-])", re.I) if names else None
+    return re.compile(r"(?<![\w-])(?:" + "|".join(map(re.escape, sorted(names))) + r")(?![\w-])", re.I) if names else None
 
 
 class Found(typing.NamedTuple):
