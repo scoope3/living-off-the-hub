@@ -5,7 +5,7 @@ summary: The download link goes through ordinary sharing, publishing or redirect
   page, before it reaches a large ZIP file. The link is in the README or in the release notes. In the
   fake desktop app case, the files read from three of the five routes held an installer.
 stage:
-- hand-over
+- initial-access
 github_feature:
 - readme
 - releases

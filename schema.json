@@ -445,28 +445,23 @@
     "stage": {
       "oneOf": [
         {
-          "const": "get-found",
-          "title": "Get found",
-          "description": "The lure is made to turn up when people search or browse."
+          "const": "resource-development",
+          "title": "Resource Development",
+          "description": "Accounts, stars and other resources are set up so that a lure can be found and looks trustworthy."
         },
         {
-          "const": "look-trusted",
-          "title": "Look trusted",
-          "description": "The repository or its account is made to look older, busier or better liked than it is."
+          "const": "initial-access",
+          "title": "Initial Access",
+          "description": "The visitor is moved from GitHub to the place that holds the download or the package."
         },
         {
-          "const": "hand-over",
-          "title": "Hand over",
-          "description": "The visitor is moved from the GitHub page to the place that holds the download or the package."
-        },
-        {
-          "const": "run",
-          "title": "Run",
+          "const": "execution",
+          "title": "Execution",
           "description": "The visitor, or a tool acting for the visitor, is brought to start the attacker's code."
         },
         {
-          "const": "hide",
-          "title": "Hide",
+          "const": "stealth",
+          "title": "Stealth",
           "description": "The lure becomes harder to list or follow. This describes the effect. The reason is often not known."
         }
       ]

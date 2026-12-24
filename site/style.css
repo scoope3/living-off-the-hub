@@ -1,10 +1,10 @@
 /* A lake at night, and by day in light mode. On a route, blue means the step happens on GitHub, red means the visitor has left it.
-   On the Techniques page each stage of the attack has a colour of its own. */
+   On the Techniques page each ATT&CK tactic has a colour of its own. */
 :root {
   color-scheme: dark;
   --water: #0d1d2b; --panel: #15293a; --ink: #e7eef4; --soft: #a4b8c8; --line: #2c465b;
   --blue: #74c8f2; --red: #ff8f75;
-  --found: #7ed6a5; --trusted: #f0c052; --handed: #74c8f2; --ran: #ff8f75; --hidden: #bda9ff;
+  --resource: #f0c052; --access: #74c8f2; --execution: #ff8f75; --stealth: #bda9ff;
   --slab: Rockwell, "Rockwell Nova", "Roboto Slab", "Sitka Heading", "DejaVu Serif", Georgia, serif;
   --text: Seravek, "Gill Sans Nova", "Segoe UI", Ubuntu, Roboto, "Noto Sans", sans-serif;
 }
@@ -12,13 +12,13 @@
   color-scheme: light;
   --water: #e9eff3; --panel: #f7fafb; --ink: #12293a; --soft: #47606f; --line: #b9c9d3;
   --blue: #0f5f85; --red: #b3321a;
-  --found: #1b6a45; --trusted: #7b5300; --handed: #0f5f85; --ran: #b3321a; --hidden: #5f43ab;
+  --resource: #7b5300; --access: #0f5f85; --execution: #b3321a; --stealth: #5f43ab;
 }
 @media print { :root {
   color-scheme: light;
   --water: #e9eff3; --panel: #f7fafb; --ink: #12293a; --soft: #47606f; --line: #b9c9d3;
   --blue: #0f5f85; --red: #b3321a;
-  --found: #1b6a45; --trusted: #7b5300; --handed: #0f5f85; --ran: #b3321a; --hidden: #5f43ab;
+  --resource: #7b5300; --access: #0f5f85; --execution: #b3321a; --stealth: #5f43ab;
 } }
 * { box-sizing: border-box; }
 [hidden] { display: none !important; }
@@ -69,12 +69,11 @@ main { padding-bottom: 4rem; }
 .route li.on-elsewhere::before, .route li.on-device::before { border-top: 2px dashed var(--red); }
 .route li.on-unknown::before { border-top: 2px dotted var(--soft); }
 
-/* The Techniques page: one block for each stage, in the order of the attack. */
-.at-get-found { --stage: var(--found); }
-.at-look-trusted { --stage: var(--trusted); }
-.at-hand-over { --stage: var(--handed); }
-.at-run { --stage: var(--ran); }
-.at-hide { --stage: var(--hidden); }
+/* The Techniques page: one block for each ATT&CK tactic. */
+.at-resource-development { --stage: var(--resource); }
+.at-initial-access { --stage: var(--access); }
+.at-execution { --stage: var(--execution); }
+.at-stealth { --stage: var(--stealth); }
 .stages { display: grid; gap: 1.25rem; }
 .stage { display: grid; grid-template-columns: minmax(0, 2fr) minmax(0, 5fr); gap: 1rem 2.5rem; background: var(--panel); border-left: 6px solid var(--stage); border-radius: 0.5rem; padding: 1.5rem 1.75rem; }
 .stage h2 { color: var(--stage); font-size: 1.6rem; }

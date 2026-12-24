@@ -5,7 +5,7 @@ summary: Attackers change the host in the download command after the lure reposi
   On 2026-11-11 at least five repositories were switched from powershell[.]lat to monolit[.]sbs, and a
   blocklist with only the old host misses the new one.
 stage:
-- hide
+- stealth
 github_feature:
 - readme
 - pages

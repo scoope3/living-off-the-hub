@@ -6,7 +6,7 @@ summary: Groups of accounts, in one case newly created, star a lure repository i
   star count no longer shows real interest. Such bursts are recorded in the cracked-software case and
   in the fake desktop app case.
 stage:
-- look-trusted
+- resource-development
 github_feature:
 - stars
 feature_abused: Stars, the public counter on every repository that many people read as a sign of approval.

@@ -31,7 +31,7 @@ CANARY = "canarytext"
 SAMPLE = next(name for i in itertools.count() if not (ROOT / "techniques" / f"{(name := f'test-entry-{i}')}.yaml").exists())
 # What a contributor writes into the open fields of the template.
 FILLED = {
-    "id": SAMPLE, "name": "Sample Technique", "summary": f"A sample with the word {CANARY}.", "stage[1]": "run", "github_feature[1]": "readme",
+    "id": SAMPLE, "name": "Sample Technique", "summary": f"A sample with the word {CANARY}.", "stage[1]": "execution", "github_feature[1]": "readme",
     "feature_abused": "The README tells the visitor what to do.", "target[1]": "software-seekers", "repository_role": "lure",
     "route[1].step": "README", "route[1].where": "github", "route[2].step": "Download page", "route[2].where": "elsewhere",
     "route[3].step": "Program", "route[3].where": "device", "what_the_visitor_sees": "A page that offers a program.",

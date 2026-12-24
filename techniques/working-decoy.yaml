@@ -6,8 +6,8 @@ summary: The repository holds a tool that seems to do its job, and a hidden load
   Lighter exchange, and one of its Python files downloads a Windows program that is written to swap copied
   wallet addresses. The tools of the MIOU campaign also carry a hidden loader.
 stage:
-- run
-- hide
+- execution
+- stealth
 github_feature:
 - readme
 feature_abused: The trust people place in source code they can read and in a tool that gives the right

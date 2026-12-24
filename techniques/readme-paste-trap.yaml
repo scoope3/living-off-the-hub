@@ -5,7 +5,7 @@ summary: The README tells you to paste one line into PowerShell, and that line d
   another host and runs it. One of these repositories offered a free copy of Cyberpunk 2077, and its scripts
   are written to install a hidden remote-control client.
 stage:
-- run
+- execution
 github_feature:
 - readme
 feature_abused: The README, which GitHub shows on the front page of a repository. The owner can write

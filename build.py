@@ -117,7 +117,7 @@ class Site:
     # --- pages
 
     def index(self):
-        """The techniques under the stage they start at, in the order of the attack. A later stage is named on the entry."""
+        """The techniques under their first ATT&CK tactic, in the order of the list in the schema. A second tactic is named on the entry."""
         stages, groups = library.closed_list(self.schema, "stage"), ""
         for key, (title, about) in stages.items():
             rows = ""

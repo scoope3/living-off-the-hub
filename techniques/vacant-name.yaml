@@ -7,8 +7,8 @@ summary: A README names a package that is not in the package store, and someone 
   of that name was seen on PyPI, and the code of that package takes trading keys and sends them out. No
   link between it and the project with the instructions is known.
 stage:
-- hand-over
-- run
+- initial-access
+- execution
 github_feature:
 - readme
 feature_abused: The trust readers place in a project's README. The gap is in the package store (PyPI in

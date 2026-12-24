@@ -5,7 +5,7 @@ summary: The lure repository has a website on GitHub Pages, and the website send
   GitHub. By 2026-12-24, 3,750 repositories had been recorded that lead to verify-node[.]cc, verify-unlock[.]cc
   or bot-protect[.]cc this way. Pages on those hosts ask for a verification before they give out a command.
 stage:
-- hand-over
+- initial-access
 github_feature:
 - readme
 - pages

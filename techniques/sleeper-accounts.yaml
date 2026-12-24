@@ -5,7 +5,7 @@ summary: GitHub accounts are created in batches and left alone with one placehol
   or months later the lure goes in. Most lures that the cracked-software case recorded before 2026-12-24 are on accounts created in
   June, August and September 2026.
 stage:
-- look-trusted
+- resource-development
 github_feature:
 - accounts
 feature_abused: GitHub accounts, their public creation date, and repositories that can sit unused and
