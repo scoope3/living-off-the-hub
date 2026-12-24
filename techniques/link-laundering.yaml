@@ -108,7 +108,7 @@ for_visitors:
     may have been taken, and replace them from a different device.
 prevention:
 - kind: block
-  advice: Block the hosts in the feeds, and leave the sharing and publishing services as a whole
+  advice: Block the hosts in the feeds that have no warning, and leave the sharing and publishing services as a whole
     open.
   basis:
   - fake-desktop-app-share-links

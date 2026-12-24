@@ -125,12 +125,12 @@ for_visitors:
   - It is safer to reinstall the system than to remove one program.
 prevention:
 - kind: block
-  advice: Block the delivery hosts in the feeds.
+  advice: Block the hosts in the feeds that have no warning.
   basis:
   - encrypted-powershell-kit
 - kind: allow-list
-  advice: Before you allow a remote-control client, compare the client code in its service name with
-    your own.
+  advice: If you use ScreenConnect for your own support, compare the client code in the service name
+    with your own.
   basis:
   - github-game-lure-hidden-screenconnect
 - kind: switch on

@@ -239,7 +239,7 @@ class Site:
         elif self.on_device(x):
             text += "<p>There is no Sigma rule yet.</p>"
         else:
-            text += "<p>The technique itself leaves no trace on the device, so there is no Sigma rule.</p>"
+            text += "<p>The technique itself takes place off the device, so it has no Sigma rule of its own.</p>"
         return text
 
     def prevention(self, x):
@@ -263,10 +263,10 @@ class Site:
                  '<a href="indicators.html">feeds</a>.</p></section>') if self.feed else ""
         body = f"""<div class="intro"><h1>Coverage</h1>
 <p>The table counts the checks and Sigma rules for each technique.</p></div>
-<dl class="terms"><div><dt>Seen</dt><dd>A published case shows this sign.</dd></div>
+<dl class="terms"><div><dt>Seen</dt><dd>A published case describes this sign, from a run or from code that was read.</dd></div>
 <div><dt>Suggested</dt><dd>The cases did not test this check.</dd></div>
 <div><dt>Gap</dt><dd>There is nothing yet.</dd></div>
-<div><dt>None</dt><dd>The technique itself leaves no trace on the device.</dd></div></dl>
+<div><dt>None</dt><dd>The technique itself takes place off the device.</dd></div></dl>
 {table}
 <div class="prose">{rules}{feeds}</div>"""
         return self.page(f"Coverage | {self.name}", "Which checks and Sigma rules exist for each technique, and where the gaps are.", body, current="coverage")

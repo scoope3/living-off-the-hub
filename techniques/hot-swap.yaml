@@ -80,12 +80,12 @@ for_visitors:
   - If you report the repository, give the date on which you saw it and the host it named then.
 prevention:
 - kind: block
-  advice: Block both the old and the new hosts in the feeds.
+  advice: Block both the old and the new hosts in the feeds that have no warning.
   basis:
   - windows-defender-cc-lure-repos
   - github-lure-page-hops
 - kind: switch on
-  advice: Switch on DNS and proxy logs, so that visits from before and after a change can be found.
+  advice: Keep DNS and proxy logs switched on, so that visits from before and after a change can be found.
   basis:
   - windows-defender-cc-lure-repos
   - github-lure-page-hops

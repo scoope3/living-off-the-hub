@@ -3,7 +3,7 @@ id: d3b7e915-84c2-4f60-a1d8-5e92c06b3f7a
 status: experimental
 description: |
     A folder or file under a temporary folder is added to the paths that Microsoft Defender does not scan.
-    A script behind pasted README commands does this for a folder of its own when it has administrator rights.
+    A script behind pasted README commands is written to do this for one folder when it has administrator rights.
 author: LOLHub
 date: 2026-12-23
 license: CC-BY-4.0

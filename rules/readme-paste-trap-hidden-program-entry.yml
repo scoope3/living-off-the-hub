@@ -3,7 +3,7 @@ id: 6f0c4a8e-2b57-4d19-9e3a-c81d5b7042f6
 status: experimental
 description: |
     PowerShell sets the value that keeps a program out of the list of installed programs.
-    A script behind a pasted README command does this to the remote-control client that it has just installed.
+    A script behind a pasted README command is written to do this to the remote-control client that it installs.
 author: LOLHub
 date: 2026-12-23
 license: CC-BY-4.0

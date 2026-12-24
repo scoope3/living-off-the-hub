@@ -3,7 +3,7 @@ id: 1c9e62d4-70ab-4e35-b8f7-29d4a35e8b10
 status: experimental
 description: |
     Windows Installer writes the Node.js program somewhere other than its normal folder.
-    Installers behind laundered download links bring Node.js along to start a stealer with it. Some honest programs bring it too, so a match is a lead to check.
+    Three installers behind laundered download links unpack Node.js to start a stealer with it. They were read and not run, and the file name in this rule is the usual one for Node.js. Some honest programs bring it too, so a match is a lead to check.
 author: LOLHub
 date: 2026-12-23
 license: CC-BY-4.0

@@ -107,11 +107,11 @@ for_visitors:
     your passwords from a different device and sign out of all other sessions.
 prevention:
 - kind: block
-  advice: Block the outside hosts in the feeds.
+  advice: Block the outside hosts in the feeds that have no warning.
   basis:
   - github-lure-page-hops
 - kind: switch on
-  advice: Switch on DNS and proxy logs, so that past connections to these hosts can be found.
+  advice: Keep DNS and proxy logs switched on, so that past connections to these hosts can be found.
   basis:
   - github-lure-page-hops
 report_to:

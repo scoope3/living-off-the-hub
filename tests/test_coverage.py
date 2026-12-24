@@ -111,7 +111,7 @@ class Coverage(unittest.TestCase):
         self.assertLessEqual({"hot-swap", "leftover-forks", "sleeper-accounts", "star-stuffing"}, without)
         for x in self.site.entries:
             page = self.files[f'techniques/{x["id"]}.html'].decode()
-            self.assertEqual("The technique itself leaves no trace on the device" in page, x["id"] in without and "rules" not in x)
+            self.assertEqual("The technique itself takes place off the device" in page, x["id"] in without and "rules" not in x)
             self.assertIn("<h2>Coverage</h2>", page)
 
     @unittest.skipUnless(sigma, "left to the library tests, because a failure in the website job would stop the feeds")
@@ -133,13 +133,13 @@ class Coverage(unittest.TestCase):
                 self.assertIn(f'<li>{build.e(advice["advice"])}</li>', page)
 
     def test_faults_in_the_advice_are_named(self):
-        good = "  advice: Block the delivery hosts in the feeds.\n  basis:\n  - encrypted-powershell-kit\n"
+        good = "  advice: Block the hosts in the feeds that have no warning.\n  basis:\n  - encrypted-powershell-kit\n"
         faults = {
-            "no basis": ("[schema]", good, "  advice: Block the delivery hosts in the feeds.\n"),
+            "no basis": ("[schema]", good, "  advice: Block the hosts in the feeds that have no warning.\n"),
             "unknown basis": ("[schema]", good, good.replace("encrypted-powershell-kit", "no-such-case")),
             "unknown kind": ("[schema]", "- kind: block\n" + good, "- kind: hope\n" + good),
-            "live host": ("[live address]", good, good.replace("the delivery hosts", "bad-host.cc")),
-            "command": ("[command]", good, good.replace("the delivery hosts", "irm")),
+            "live host": ("[live address]", good, good.replace("the hosts", "bad-host.cc")),
+            "command": ("[command]", good, good.replace("the hosts", "irm")),
         }
         for label, (tag, old, new) in faults.items():
             with self.subTest(label), tempfile.TemporaryDirectory() as tmp:
