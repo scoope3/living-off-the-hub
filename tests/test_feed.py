@@ -110,7 +110,7 @@ class FeedTest(unittest.TestCase):
                     self.assertNotIn(tag, text, name)
 
     def test_the_page_sends_misp_users_to_the_misp_feed(self):
-        self.assertIn("Please don't import the STIX files into MISP, because importing one again won't update or withdraw anything there.",
+        self.assertIn("Don't import the STIX files into MISP, because importing one again won't update or withdraw anything there.",
                       self.files()["indicators.html"])
 
     def test_every_address_on_the_feeds_page_opens(self):
@@ -468,7 +468,7 @@ class FeedTest(unittest.TestCase):
                          {"domain": "", "ip": "not for detection", "url": "", "email": "may belong to a victim", "package": "",
                           "contract_address": "", "crypto_address": ""})
         self.assertEqual([r["warning"] for r in self.table("feed/by-type/ip-addresses.csv")], ["not for detection"])
-        self.assertIn("Please don't use any of these for detection, which is also what the warning column in the file says.", files["indicators.html"])
+        self.assertIn("Don't use any of these for detection. The warning column in the file says the same.", files["indicators.html"])
 
     def packages(self):
         """The objects of the package in both STIX files, with their public record in the case row."""
