@@ -63,8 +63,8 @@ detection:
     basis:
     - fake-mcp-servers-clipboard-wallet-swap
   endpoint:
-  - look_for: Look for the hashes of the loader files listed with the case in folders cloned from GitHub.
-      The loader differs between repositories, so no match does not clear a folder.
+  - look_for: Compare the folders cloned from GitHub with the hashes of the loader files listed with the
+      case. The loader differs between repositories, so a folder without a match can still be bad.
     status: suggested
 honest_lookalikes:
 - Forking is a normal way to work on GitHub, and a fork is not malicious for that reason alone.
@@ -126,13 +126,15 @@ references:
 related:
 - working-decoy
 limits:
-- The case doesn't say which of the originals were gone on 2026-12-22.
-- I don't know whether the forks were made to outlive a takedown.
-- I don't know who controls the accounts that hold the forks.
-- I can't give an exact number of forks online, because the case gives an estimate from a sample.
+- I can't say which of the originals were gone on 2026-12-22.
+- I don't know who controls the accounts that hold the forks, or whether the forks were made to outlive
+  a takedown.
+- I don't have an exact number of forks online, only an estimate from a sample for all repositories with
+  the loader.
 - I don't know how often a search leads people to a fork, and GitHub leaves forks out of its search results
   unless the search asks for them.
-- I also don't know how many people ran a tool from a fork, and all of this rests on one case.
+- I also don't know how many people ran a tool from a fork.
+- All of this rests on one case, the MIOU campaign.
 status: published
 created: '2026-12-23'
 updated: '2026-12-23'

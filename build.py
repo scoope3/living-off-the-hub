@@ -147,12 +147,12 @@ class Site:
             how += f'<h3>Variants</h3>{ul(x["variants"])}'
         add("The attack", how)
         seen = "".join(
-            f'<li><p>{e(s["shows"])}</p><p class="quiet">{e(s["dates"])}, in the {"" if s["source"] == "corrections-log" else "case "}<a href="{e(self.case_link(s["case"], s["source"]))}" '
+            f'<li><p>{e(s["shows"])}</p><p class="quiet">{e(s["dates"])}, from my {"" if s["source"] == "corrections-log" else "case “"}<a href="{e(self.case_link(s["case"], s["source"]))}" '
             f'rel="noopener noreferrer">{e("corrections log" if s["source"] == "corrections-log" else self.config["cases"][s["case"]])}'
-            f'</a></p></li>' for s in x["seen_in"])
+            f'</a>{"" if s["source"] == "corrections-log" else "”"}</p></li>' for s in x["seen_in"])
         add("Sightings", f'<ul class="cases">{seen}</ul>')
         checks = [c["look_for"] for slot in SLOT_ORDER for c in x["detection"][slot]]
-        look = f"<h3>Checks</h3>{ul(checks)}" if checks else ""
+        look = f"<h3>Checks</h3><p>This is what I would check on your own systems.</p>{ul(checks)}" if checks else ""
         add("Detection", f'{ul(x["for_visitors"]["how_to_tell"])}{look}<h3>Look-alikes</h3>{ul(x["honest_lookalikes"])}')
         if x.get("rules"):
             add("Rules", "".join(self.rule(r) for r in x["rules"]))
@@ -179,7 +179,7 @@ class Site:
         cases = e(self.config["cases_name"])
         home = e(self.config["cases_url"].split("/blob/")[0])
         body = f"""<div class="intro"><h1>About</h1>
-<p>These are the ways attackers use GitHub to reach people, and each one lists the cases it was seen in. If you want the evidence, the screenshots or the corrections, you can find them in my <a href="{home}" rel="noopener noreferrer">{cases} cases</a>.</p></div>
+<p>These are ways attackers use GitHub to reach people, and each one lists the cases it was seen in. If you want the evidence, the screenshots or the corrections, you can find them in my <a href="{home}" rel="noopener noreferrer">{cases} cases</a>.</p></div>
 <div class="prose">
 <section id="report"><h2>Reporting</h2>
 <ol><li>Don't run anything from the page, and don't open its downloads.</li>

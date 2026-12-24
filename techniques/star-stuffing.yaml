@@ -2,8 +2,8 @@ id: star-stuffing
 name: Star Stuffing
 aliases:
 - Fake stars
-summary: In November 2026 sets of newly created accounts starred cracked-software lures on GitHub in bursts.
-  The star count of a lure like that no longer shows you real interest.
+summary: Sets of newly created accounts starred the cracked-software lures I recorded on GitHub, and they
+  did it in bursts. The star count of a lure like that no longer shows you real interest.
 stage:
 - look-trusted
 github_feature:
@@ -22,8 +22,8 @@ route:
   where: github
 - step: Star count looks like interest
   where: github
-what_the_visitor_sees: You see a repository with some stars, but the number does not show you who gave
-  them or when.
+what_the_visitor_sees: The repository has some stars, but the number does not show you who gave them or
+  when.
 how_it_works:
 - A group of accounts is available, and often they are newly created.
 - The accounts star a lure in a short burst, and other lures get stars in the same way.
@@ -56,13 +56,13 @@ seen_in:
     it too. That suggests that such accounts are used to make a few originals look popular.
 detection:
   repository:
-  - look_for: Check for allow rules or review steps that accept a repository or a tool because of its
-      star count.
+  - look_for: Some allow rules or review steps accept a repository or a tool because of its star count,
+      so check whether yours do.
     status: suggested
   account: []
   package_registry: []
   network:
-  - look_for: Look for connections to the hosts named in these cases.
+  - look_for: Search your logs for connections to the hosts named in these cases.
     status: suggested
   endpoint: []
 honest_lookalikes:
@@ -117,9 +117,9 @@ related:
 - link-laundering
 limits:
 - I don't know who controls the accounts that gave the stars.
-- The cases don't show whether stars brought more visitors to a lure.
+- My cases don't show whether stars brought more visitors to a lure.
 - Some lures have no stars, and the repository in the game case had none on 2026-12-17.
-- The cases don't show that the stars were bought, although the cracked-software case credits a researcher
+- My cases don't show that the stars were bought, although the cracked-software case credits a researcher
   who described such repositories with bought stars on 2026-09-04.
 status: published
 created: '2026-12-22'

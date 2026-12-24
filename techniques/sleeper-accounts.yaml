@@ -1,9 +1,9 @@
 id: sleeper-accounts
 name: Sleeper Accounts
 aliases: []
-summary: The accounts behind most of the cracked-software lures I recorded were created in batches in
-  June, August and September 2026, and each got one placeholder repository. Weeks or months later some
-  of them started to carry a lure.
+summary: Most of the cracked-software lures I recorded sit on GitHub accounts that were created in batches
+  in June, August and September 2026. Each account got one placeholder repository and was left alone,
+  and weeks or months later the lure went in.
 stage:
 - look-trusted
 github_feature:
@@ -23,8 +23,8 @@ route:
   where: github
 - step: Lure text goes in
   where: github
-what_the_visitor_sees: You see an account that is some months old and has one or two repositories. One
-  of them may be a placeholder that holds nothing of use.
+what_the_visitor_sees: The account is some months old and has one or two repositories. One of them may
+  be a placeholder that holds nothing of use.
 how_it_works:
 - Many accounts are created on GitHub in batches, close together in time.
 - Each account gets one placeholder repository and is then left alone.
@@ -42,12 +42,13 @@ seen_in:
 detection:
   repository: []
   account:
-  - look_for: Check for allow rules or review steps that accept a repository because its account is old,
-      since the age does not show what the account did in that time.
+  - look_for: Some allow rules or review steps accept a repository because its account is old. Check whether
+      yours do, since the age does not show what the account did in that time.
     status: suggested
   package_registry: []
   network:
-  - look_for: Look for connections to the delivery hosts of this case, which are listed in the feeds.
+  - look_for: Search your logs for connections to the delivery hosts of this case, which are listed in
+      the feeds.
     status: suggested
   endpoint: []
 honest_lookalikes:
@@ -57,7 +58,7 @@ honest_lookalikes:
   with a different lure kit.
 for_visitors:
   how_to_tell:
-  - Don't trust a page because the account is some months old, and look at what the account did in that
+  - Don't trust a page just because the account is some months old. Look at what the account did in that
     time.
   - Open the list of repositories, because a second repository that holds nothing of use, beside a free
     copy of paid software, is a warning sign.

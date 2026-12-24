@@ -1,8 +1,9 @@
 id: readme-paste-trap
 name: README Paste Trap
 aliases: []
-summary: A GitHub page offered a free copy of Cyberpunk 2077 and told you to paste one line into PowerShell.
-  That line downloads a script from another host and runs it on the spot, and I found no game behind it.
+summary: I read the scripts behind a GitHub page that offered a free copy of Cyberpunk 2077, and I found
+  no game. The page tells you to paste one line into PowerShell, which downloads a script from another
+  host and runs it on the spot.
 stage:
 - run
 github_feature:
@@ -62,13 +63,12 @@ detection:
   account: []
   package_registry: []
   network:
-  - look_for: Look for PowerShell that fetches a script from a recently registered host, followed closely
-      by an archive and an unpacking tool. In one run curl made the last two downloads, so don't look
-      at PowerShell alone.
+  - look_for: PowerShell fetches a script from a recently registered host, and an archive and an unpacking
+      tool follow closely. In one run curl made the last two downloads, so don't look at PowerShell alone.
     status: seen in cases
     basis:
     - windows-defender-cc-lure-repos
-  - look_for: Look for PowerShell that asks a public lookup service which country the computer is in.
+  - look_for: PowerShell asks a public lookup service which country the computer is in.
     status: seen in cases
     basis:
     - encrypted-powershell-kit
@@ -79,13 +79,13 @@ detection:
     basis:
     - github-game-lure-hidden-screenconnect
     - encrypted-powershell-kit
-  - look_for: Check for an unpacking tool started with a password, and then a program from the folder
-      it has just filled.
+  - look_for: An unpacking tool starts with a password, and then a program starts from the folder it has
+      just filled.
     status: seen in cases
     basis:
     - windows-defender-cc-lure-repos
     - encrypted-powershell-kit
-  - look_for: Check for a new remote-control service that your own support did not install. In the game
+  - look_for: A new remote-control service shows up that your own support did not install. In the game
       case the client is hidden from the list of installed programs.
     status: seen in cases
     basis:
@@ -146,7 +146,7 @@ limits:
 - I read the code of the stealer and never saw it taking anything. I also read the two scripts of the
   game case, but ran only the short one, in a sandbox.
 - I don't know how many people ran one of these commands.
-- The cases don't say who runs the repositories with these lures.
+- I can't say who runs the repositories with these lures.
 status: published
 created: '2026-12-22'
 updated: '2026-12-23'

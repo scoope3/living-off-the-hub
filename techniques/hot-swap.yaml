@@ -3,7 +3,7 @@ name: Hot Swap
 aliases: []
 summary: On 2026-11-11 at least five lure repositories on GitHub were switched from powershell[.]lat to
   monolit[.]sbs in the command they ask you to paste. The repositories themselves stayed where they were,
-  so a blocklist that holds only the old address would then miss the new one.
+  so a blocklist that holds only the old address would miss the new one.
 stage:
 - hide
 github_feature:
@@ -21,7 +21,7 @@ route:
   where: github
 - step: README or linked page is edited
   where: github
-- step: Visitors go to a different host
+- step: You land on a different host
   where: elsewhere
 what_the_visitor_sees: You see the same repository under the same address, with a different host in the
   command or behind the link. The front page doesn't show you which host was named before.
@@ -76,8 +76,8 @@ for_visitors:
   - Look at the commit history, because a README whose only real change is the host in the command is
     a warning sign.
   what_to_do:
-  - Don't use the command or the link, and if you report the repository, give the date on which you saw
-    it and the host it named then.
+  - Don't use the command or the link, even if it was judged safe before.
+  - If you report the repository, give the date on which you saw it and the host it named then.
 report_to:
 - Report the repository to GitHub, because a report about the host alone can leave the page online.
 - Report the new host to its registrar or hosting provider.
@@ -107,7 +107,7 @@ related:
 - pages-detour
 - link-laundering
 limits:
-- I don't know why the hosts were changed, and the cases don't show that it was done to avoid a block.
+- I don't know why the hosts were changed, and my cases don't show that it was done to avoid a block.
 - I also don't know how many repositories were switched, but for the README command, at least five were.
 - Whoever makes a commit also sets the date on it.
 status: published

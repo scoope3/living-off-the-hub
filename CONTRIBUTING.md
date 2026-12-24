@@ -47,6 +47,6 @@ A rule is one Sigma file in `rules/`. The entry names it under `rules`, with one
 - Give a report's `title` only as the source prints it. Leave the field out if you have not seen it.
 - Set `earliest_public_report` to `not checked yet` unless you opened the source yourself. Otherwise give the earliest report you found, and use `match: part` if it covers only part of the technique.
 - Set an ATT&CK number to `checked` only after you compared it with the ATT&CK site.
-- Use plain words and short sentences. Make no claims about who was earliest.
+- Use plain words and full sentences. Make no claims about who was earliest.
 - Do not copy text from other libraries.
 - Set `updated` to the date of your change.

@@ -1,8 +1,8 @@
 id: working-decoy
 name: Working Decoy
 aliases: []
-summary: I read the GitHub code of lighter-points-mcp, a small helper that looks up airdrop points on
-  the Lighter exchange. Two of its tools really do ask Lighter, but one of its Python files also fetches
+summary: I read the code of lighter-points-mcp on GitHub, a small helper that looks up airdrop points
+  on the Lighter exchange. Two of its tools really do ask Lighter, but one of its Python files also fetches
   a second program in the background without telling you.
 stage:
 - run
@@ -19,7 +19,7 @@ evidence_level: followed
 route:
 - step: Repository with a useful tool
   where: github
-- step: Reader or AI tool starts it
+- step: You or an AI tool starts it
   where: device
 - step: Hidden loader asks a server
   where: elsewhere
@@ -67,22 +67,21 @@ detection:
     status: seen in cases
     basis:
     - fake-mcp-servers-clipboard-wallet-swap
-  - look_for: Look for large data files and encoded text in the source, and check the code that reads
-      them.
+  - look_for: The source may hold large data files and encoded text, so check the code that reads them.
     status: suggested
   account: []
   package_registry: []
   network:
   - look_for: Search your logs for connections to lp[.]78[.]17[.]213[.]106[.]sslip[.]io (the airdrop helper)
-      or to api[.]failproxy[.]space and api[.]nailproxy[.]space (MIOU). In general, look for a helper
-      for one service that connects to an unrelated host.
+      or to api[.]failproxy[.]space and api[.]nailproxy[.]space (MIOU). In general, a helper for one service
+      should not connect to an unrelated host.
     status: seen in cases
     basis:
     - fake-mcp-servers-clipboard-wallet-swap
   endpoint:
-  - look_for: Look for a hidden Python process that reads a program from standard input and was started
-      by another Python process, as OpenSourceMalware reports for MIOU. Also check for a hidden Python
-      process that keeps running after you close the tool.
+  - look_for: A hidden Python process reads a program from standard input and was started by another Python
+      process, as OpenSourceMalware reports for MIOU. A hidden Python process may also keep running after
+      you close the tool.
     status: suggested
 rules:
 - name: working-decoy-windows-component-takeover

@@ -2,9 +2,10 @@ id: vacant-name
 name: Vacant Name
 aliases:
 - Unclaimed package name
-summary: Public setup instructions for the crypto exchange Aevo named a package called mcp-aevo-server
-  for about eight months before a package of that name was seen on PyPI. What showed up there was malware
-  that someone else had published under the free name.
+summary: Public setup instructions for connecting an AI tool to the crypto exchange Aevo named mcp-aevo-server
+  for about eight months before a package of that name was seen on PyPI. I read the code of that package,
+  and it takes trading keys and sends them out. I know of no link between it and the project with the
+  instructions.
 stage:
 - hand-over
 - run
@@ -24,7 +25,7 @@ route:
   where: elsewhere
 - step: Someone else publishes under it
   where: elsewhere
-- step: Reader or AI tool runs it
+- step: You or an AI tool runs it
   where: device
 what_the_visitor_sees: You see the normal instructions of a project, with an install line or a short block
   of settings for an AI tool. Nothing looks unusual, because the line itself is written by the project
@@ -57,7 +58,7 @@ seen_in:
     bot.
 detection:
   repository:
-  - look_for: In your own projects, look for install lines and AI tool settings that name a package the
+  - look_for: In your own projects, an install line or an AI tool setting may name a package that the
       store does not have.
     status: suggested
   account: []
@@ -68,11 +69,10 @@ detection:
     basis:
     - mcp-aevo-server-unclaimed-name
     - weex-mcp-unclaimed-name
-  - look_for: Look for a publisher in the package store who has no visible link to the project named as
-      home page.
+  - look_for: The publisher in the package store has no visible link to the project named as home page.
     status: suggested
   network:
-  - look_for: Look for a helper for one service that connects to an unrelated service or to a bare address.
+  - look_for: A helper for one service connects to an unrelated service or to a bare address.
     status: seen in cases
     basis:
     - mcp-aevo-server-unclaimed-name
@@ -145,7 +145,8 @@ limits:
 - I read only one version of each package, and I don't know how many people installed either of them.
 - For the package of 2026-11-16, I can't rule out an older project of the same name that was deleted before.
 - Both cases concern helpers for crypto trading, so they say nothing about other fields.
-- The case doesn't say on which site the instructions of the 2026-03-20 file are hosted.
+- I don't name the repository with the instructions of 2026-03-20, because its owner and its readers are
+  possible victims.
 status: published
 created: '2026-12-22'
 updated: '2026-12-23'

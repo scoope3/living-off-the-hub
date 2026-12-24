@@ -39,9 +39,9 @@ how_it_works:
 - You unpack the ZIP file and start the installer in it. I read four of these installers, and each of
   them carries an information stealer.
 variants:
-- A share link leads to a telegra[.]ph page, and that page links to the file.
-- A share link leads through a redirect host to a file on GitLab.
-- A share link starts a download from a Cloudflare Worker address.
+- On one route a share link leads to a telegra[.]ph page that links to the file.
+- On another it goes through a redirect host to a file on GitLab.
+- There are also share links that start a download from a Cloudflare Worker address.
 - The link sits in the release notes and not in the README.
 - A page for macOS on the same route offers you a command in place of a file.
 seen_in:
@@ -66,22 +66,22 @@ detection:
   account: []
   package_registry: []
   network:
-  - look_for: Look for a visit to a share link, then a publishing page or a cloud worker address, then
-      a large ZIP file. The files change often, so the hash of one ZIP file is a poor sign.
+  - look_for: Somebody visits a share link, then a publishing page or a cloud worker address, and then
+      a large ZIP file arrives. The files change often, so the hash of one ZIP file is a poor sign.
     status: seen in cases
     basis:
     - fake-desktop-app-share-links
   endpoint:
-  - look_for: Look for Node.js unpacked by an MSI installer on a computer where nobody installed it.
+  - look_for: An MSI installer unpacks Node.js on a computer where nobody installed it.
     status: seen in cases
     basis:
     - fake-desktop-app-share-links
-  - look_for: Check for new Microsoft Defender exclusions that cover files from a downloaded installer.
+  - look_for: New Microsoft Defender exclusions cover files from a downloaded installer.
     status: seen in cases
     basis:
     - fake-desktop-app-share-links
-  - look_for: Check for a program other than a browser that reads a telegra[.]ph page or a smart contract
-      on Polygon, because the stealer can look up its server there.
+  - look_for: A program other than a browser reads a telegra[.]ph page or a smart contract on Polygon,
+      where the stealer can look up its server.
     status: seen in cases
     basis:
     - fake-desktop-app-share-links

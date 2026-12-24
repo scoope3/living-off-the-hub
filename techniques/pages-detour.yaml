@@ -2,8 +2,8 @@ id: pages-detour
 name: Pages Detour
 aliases: []
 summary: By 2026-12-23 I had recorded 3,101 repositories with a website on GitHub Pages that opens a page
-  on verify-node[.]cc, verify-unlock[.]cc or bot-protect[.]cc. A website like that sends you on to an
-  outside host for a download or for a PowerShell command to paste.
+  on verify-node[.]cc, verify-unlock[.]cc or bot-protect[.]cc. Those pages ask you to verify before they
+  give out a command, while on some earlier lures the website used an outside host for the download.
 stage:
 - hand-over
 github_feature:
@@ -70,26 +70,26 @@ detection:
   account: []
   package_registry: []
   network:
-  - look_for: Look for connections to the outside hosts named on this page, also in your older logs, and
-      block these hosts.
+  - look_for: Search your logs, the older ones too, for connections to the outside hosts named on this
+      page, and block these hosts.
     status: seen in cases
     basis:
     - github-lure-page-hops
-  - look_for: Look for a visit to a github[.]io page, followed at once by a host that was registered only
-      days or weeks before.
+  - look_for: A visit to a github[.]io page is followed at once by a host that was registered only days
+      or weeks before.
     status: seen in cases
     basis:
     - github-lure-page-hops
   endpoint:
-  - look_for: Check for PowerShell started from the Windows Run box or a terminal soon after a browser
-      visited a github[.]io page.
+  - look_for: PowerShell starts from the Windows Run box or a terminal soon after a browser visited a
+      github[.]io page.
     status: suggested
   - look_for: In the PowerShell script-block logs, look for one line that downloads a script and runs
       it at once. I never saw the command behind these pages, but the README lures of other cases work
       this way. Windows keeps these logs only where they are switched on.
     status: suggested
-  - look_for: Check for a downloaded archive or installer whose recorded source is an unknown host, soon
-      after a visit to a github[.]io page.
+  - look_for: A downloaded archive or installer has an unknown host as its recorded source, soon after
+      a visit to a github[.]io page.
     status: suggested
 honest_lookalikes:
 - GitHub Pages is made for project websites, so a github[.]io link in a README is normal.
