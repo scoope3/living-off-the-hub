@@ -148,8 +148,22 @@ FAULTS = {
     "nested too deep": ("[yaml]", "RecursionError", "'PLANT'", "[" * 1500 + "]" * 1500),
     "not a mapping": ("[schema]", "must be of type object", RULE, "- irm\n"),
     "nested repetition": ("[rule]", "repeats a part that repeats itself", r"(?:gcm|irm|iwr)\s", r"(\w+\s?)+$"),
+    "many repeats": ("[rule]", "contains|all", r"(?:gcm|irm|iwr)\s", r"\w*\w*\w*\w*\w*!"),
+    "pattern that the check cannot follow": ("[rule]", "cannot follow", r"(?:gcm|irm|iwr)\s", r"(.)\1{5,}"),
+    "very long number": ("[yaml]", "ValueError", RULE, "a: 0x" + "f" * 4000),
     "large file": ("[rule]", "larger than", "- Test scripts", "- Test scripts\n" + "    - Test scripts of ours\n" * 160),
 }
+
+
+def mutual(root):
+    """Drop every `related` that points one way only, so that a copy starts without that warning whatever the entries here hold."""
+    paths = {path.stem: path for path in (root / "techniques").glob("*.yaml")}
+    related = {key: library.read_yaml(path)["related"] for key, path in paths.items()}
+    for key, path in paths.items():
+        kept = [other for other in related[key] if key in related.get(other, [])]
+        if kept != related[key]:
+            text = re.sub(r"(?m)^related:.*\n(?:- .*\n)*", f"related: {json.dumps(kept)}\n", path.read_text(encoding="utf-8"))
+            path.write_text(text, encoding="utf-8")
 
 
 class Rules(unittest.TestCase):
@@ -168,6 +182,7 @@ class Rules(unittest.TestCase):
         """A copy of the library in which one entry shows the sample rule and no other rule exists."""
         root = self.tmp / "copy"
         shutil.copytree(ROOT, root, ignore=shutil.ignore_patterns(".git", "internal", "__pycache__"))
+        mutual(root)
         add_rule(root, about, rule)
         return root
 
@@ -268,9 +283,9 @@ class Rules(unittest.TestCase):
                 mock.patch.object(sys, "argv", ["build.py", "--cases", str(cases), "--out", str(out)]):
             return build.main(), printed.getvalue(), out
 
-    def cases(self, repository):
+    def cases(self, repository, owner="some-owner"):
         """A case repository with one indicator, the address of a repository with this name."""
-        cases, address = self.tmp / "cases-repo", f"https://github.com/some-owner/{repository}"
+        cases, address = self.tmp / "cases-repo", f"https://github.com/{owner}/{repository}"
         for case in library.load(ROOT)[0]["cases"]:
             (cases / "cases" / case).mkdir(parents=True)
             (cases / "cases" / case / "index.md").write_text(f"# {case}\n")
@@ -291,16 +306,17 @@ class Rules(unittest.TestCase):
         return cases
 
     def test_a_bad_rule_is_left_out_and_the_rest_is_published(self):
-        """The name of a new lure repository can turn a good rule into a bad one, without any change here."""
         root = self.copy()
         text = (root / "rules/sample-rule.yml").read_text().replace("11111111", "22222222").replace("'PLANT'", "'some words'")
         (root / "rules/good-rule.yml").write_text(text)
         with (root / "techniques/hot-swap.yaml").open("a", encoding="utf-8") as f:
             f.write("- name: good-rule\n  about: Another sentence.\n")
-        cases = self.cases("PLANT")
+        rule = root / "rules/sample-rule.yml"
+        rule.write_text(rule.read_text().replace("A line for the tests.", "See bad-host.cc now."))
+        cases = self.cases("thing")
         code, printed, out = self.build(root, cases)
         self.assertEqual(code, build.RULES_LEFT_OUT, printed)
-        self.assertIn("rules/sample-rule.yml: [name]", printed)
+        self.assertIn("rules/sample-rule.yml: [live address]", printed)
         self.assertNotIn("rules/good-rule.yml", printed)
         self.assertEqual([p.name for p in (out / "rules").iterdir()], ["good-rule.yml"])
         for path in out.rglob("*"):

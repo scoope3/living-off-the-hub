@@ -78,7 +78,7 @@ class Master:
         for (kind, value), rows in self.found.items():
             row = {k: "; ".join(sorted({r[k] for r in rows} - {""})) for k in COLUMNS if k not in ("cases", "warning")}
             row["cases"] = "; ".join(sorted({r["case"] for r in rows}))
-            row["linked_to"] = BAR.join(sorted({x for r in rows for x in r["linked_to"].split(BAR)} - {""}))
+            row["linked_to"] = BAR.join(sorted({x for r in rows for x in r["linked_to"].split(BAR)} - {""}, key=lambda x: (feed.runs(x), x)))
             row["recorded"] = min((r["recorded"] for r in rows if r["recorded"]), default="")
             row["warning"] = feed.warning(rows)
             name = group(kind, value)

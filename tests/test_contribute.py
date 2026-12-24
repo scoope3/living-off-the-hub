@@ -10,6 +10,7 @@ import subprocess
 import sys
 import tempfile
 import unittest
+from unittest import mock
 
 import yaml
 
@@ -109,8 +110,9 @@ class Contribute(unittest.TestCase):
         test_rules.add_rule(self.root)
         for folder in ("techniques", "rules"):
             (self.root / folder / "a\n::error::b.yaml").write_text("id: [")
+        self.save({**self.entry, "a\n::error::b": "See evil.com", "\ud800": "See evil.com"})    # the name of a field is in the message too
         for text in check.run(self.root)[0]:
-            self.assertNotIn("\n", text)
+            self.assertTrue(text.isprintable(), ascii(text))
 
     # --- what an entry rests on
 
@@ -270,7 +272,7 @@ class Contribute(unittest.TestCase):
                     if step.get("uses", "").startswith("actions/checkout@"):
                         self.assertIs(step["with"]["persist-credentials"], False)
         self.assertEqual(expressions, {"github.ref", "steps.site.outputs.rules", "steps.deployment.outputs.page_url",
-                                       "!cancelled() && needs.build.outputs.rules == 'left-out'"})
+                                       "steps.tests.outputs.tests", "!cancelled() && (needs.build.outputs.rules != '' || needs.build.outputs.tests != '')"})
         jobs = library.read_yaml(folder / "website.yml")["jobs"]
         self.assertEqual(jobs["publish"]["if"], "github.ref == 'refs/heads/main' && github.event_name != 'pull_request'")
         self.assertEqual(jobs["publish"]["environment"]["name"], "github-pages")
@@ -280,20 +282,61 @@ class Contribute(unittest.TestCase):
         step, tests = [s for s in steps if "check.py" in s.get("run", "")]
         self.assertEqual((step["if"], step["run"]), ("github.event_name == 'pull_request'", "python check.py --pull-request --cases ../groundwork"))
         self.assertNotIn("if", tests)
+        # One message for a file that is left out, and one for a check that only warned.
+        left, warned = jobs["rules"]["steps"]
+        self.assertEqual((left["if"], warned["if"]), ("needs.build.outputs.rules != 'warned' || needs.build.outputs.tests != ''", "needs.build.outputs.rules == 'warned'"))
+        for step, words in ((left, "was left off the website"), (warned, "Nothing was left off the website, but a check warned")):
+            self.assertIn(words, step["run"])
+            self.assertTrue(step["run"].endswith("exit 1\n"))
 
     def test_failing_tests_stop_everything_but_a_build_that_leaves_an_entry_out(self):
-        """The step of the workflow, run with a stand-in for Python: (event, tests pass, check passes, tests of the feeds pass) -> step passes."""
+        """The step of the workflow, run with a stand-in for Python: (event, tests pass, exit code of --left-out, tests of the feeds pass)
+        -> the step passes, the tests of the feeds decided. A bad sample or a crash of the check is no reason to use them."""
         steps = library.read_yaml(ROOT / ".github/workflows/website.yml")["jobs"]["build"]["steps"]
         script, = [s["run"] for s in steps if "unittest" in s.get("run", "")]
-        python = self.root / "python"
-        python.write_text('#!/bin/sh\ncase "$*" in *test_feed.py) exit $FEED;; *unittest*) exit $TESTS;; check.py\\ --pull-request) exit $CHECK;; esac\nexit 9\n')
+        python, output = self.root / "python", self.root / "output"
+        python.write_text('#!/bin/sh\ncase "$*" in *test_feed.py) exit $FEED;; *unittest*) exit $TESTS;; check.py\\ --left-out) exit $LEFT;; '
+                          'check.py\\ --pull-request) exit 1;; esac\nexit 9\n')
         python.chmod(0o755)
-        for event, tests, checked, feeds, passes in (("schedule", 0, 1, 1, True), ("pull_request", 0, 0, 0, True), ("pull_request", 1, 1, 0, False),
-                                                     ("schedule", 1, 0, 0, False), ("schedule", 1, 1, 0, True), ("push", 1, 1, 1, False)):
-            with self.subTest(event=event, tests=tests, checked=checked, feeds=feeds):
-                env = {"PATH": f"{self.root}{os.pathsep}/usr/bin:/bin", "GITHUB_EVENT_NAME": event, "TESTS": str(tests), "CHECK": str(checked), "FEED": str(feeds)}
+        for event, tests, left, feeds, passes, fallback in (
+                ("schedule", 0, 3, 1, True, False), ("pull_request", 0, 0, 0, True, False), ("pull_request", 1, 3, 0, False, False),
+                ("schedule", 1, 0, 0, False, False), ("schedule", 1, 1, 0, False, False), ("schedule", 1, 3, 0, True, True),
+                ("push", 1, 3, 1, False, True)):
+            with self.subTest(event=event, tests=tests, left=left, feeds=feeds):
+                output.write_text("")
+                env = {"PATH": f"{self.root}{os.pathsep}/usr/bin:/bin", "GITHUB_EVENT_NAME": event, "GITHUB_OUTPUT": str(output),
+                       "TESTS": str(tests), "LEFT": str(left), "FEED": str(feeds)}
                 result = subprocess.run(["bash", "-e", "-c", script], env=env, capture_output=True)
                 self.assertEqual(result.returncode == 0, passes)
+                self.assertEqual(output.read_text(), "tests=feeds-only\n" if fallback else "")
+
+    def test_only_a_file_that_is_left_out_counts_as_left_out(self):
+        command = [sys.executable, str(ROOT / "check.py"), "--left-out", "--root", str(self.root)]
+        code = lambda: subprocess.run(command, capture_output=True).returncode
+        self.assertEqual(code(), 0)
+        test_rules.add_rule(self.root)
+        with (self.root / "tests/samples/sample-rule.yaml").open("a") as f:
+            f.write("- {Image: 'evil.com'}\n")
+        self.assertEqual(code(), 0)
+        self.save(name="other.yml")
+        self.assertEqual(code(), check.LEFT_OUT)
+
+    def test_a_check_that_could_not_run_does_not_count_as_left_out(self):
+        test_rules.add_rule(self.root)
+        self.save(name="other.yml")    # a file that is left out
+        for name, old, new in (("check.py", "def evidence_problems(entry):\n", "def evidence_problems(entry):\n    undefined_name\n"),
+                               ("check.py", "def detection_problems(detection, config):\n", "def detection_problems(detection, config):\n    undefined_name\n"),
+                               ("check.py", "import library\n", "import library\nimport no_such_module\n"), ("check.py", "import library\n", "import library\n(\n"),
+                               ("config.yaml", "allowed_link_hosts:", "other_hosts:"), ("config.yaml", "cases:\n", "cases: [\n"),
+                               ("schema.json", "{", "[")):
+            with self.subTest(name, new=new):
+                path = self.root / name
+                text = path.read_text(encoding="utf-8")
+                self.assertIn(old, text)
+                path.write_text(text.replace(old, new, 1), encoding="utf-8")
+                result = subprocess.run([sys.executable, str(self.root / "check.py"), "--left-out"], capture_output=True, text=True)
+                self.assertEqual(result.returncode, 1, result.stdout + result.stderr)
+                path.write_text(text, encoding="utf-8")
 
     # --- what only a pull request is checked for
 
@@ -383,10 +426,28 @@ class Contribute(unittest.TestCase):
 
     def test_patterns_that_repeat_a_repeated_part(self):
         for text in (r"(\w+\s?)+", r"(\w+\s?)+$-p", r"(a|a)+", r"(\w+\d-?)+", r"(a*)*", r"((a+))+", r"(\w+\w+-)+", r"(?:a|aa)+x", r"(\w+){2,9}", r"(x(a+)+)?",
-                     r"(?=(a+)+)b", r"(a+?)+", r"(\w+|\d-)+"):
+                     r"(?=(a+)+)b", r"(a+?)+", r"(\w+|\d-)+", r"(?:ab|a|b)+", r"(?:a{2}b|aab)+", r"(?:a{0}b|b)+", r"(?:\s*-?\w+)*",
+                     r"\w*" * 8, "a?" * 24, "a?" * 24 + "a" * 24, r"(?:\w*)?" * 8, r".*a" * 6, r"(?:[^a]+\xfc)+$", r"(?:\s+\xa0)+$", r"(?:\W+\u2013)+$",
+                     r"(?:-*|\w*)a" * 6 + "!", r"(?:\w*|-*)a" * 6 + "!", r"\w*\w*\w*\w*!", r"\w*\w*-" * 6 + "!", r".*\s+.*\s+.*x"):
             self.assertTrue(patterns.unsafe(text), text)
-        for text in (r"\w+\s?", r"(ab)+", r"(?:a|b)+", r"(?:-[a-z]+[\s:]+|alias\s+|cmdlet\s+)*", r"\s*\(+", r"(?:a+)?", r"a{3}(b|c)"):
+        for text in (r"\w+\s?", r"(ab)+", r"(?:a|b)+", r"(?:-[a-z]+[\s:]+|alias\s+|cmdlet\s+)*", r"\s*\(+", r"(?:a+)?", r"a{3}(b|c)", r"(?:gcm|gal)+", r"(?:\s*-\w+)*", r"(?:a{2}b|aac)+",
+                     r"\w*-" * 8, r"\s+\S+" * 8, r".*one.*two.*", r"one.{0,50}two.{0,50}three.{0,50}four.{0,50}five", r".*one\s+two\s+three\s+four",
+                     r"(?:[^\u2013]+\u2013)+$", r"\s[-\u2013\u2014]\w+\s"):
             self.assertFalse(patterns.unsafe(text), text)
+
+    def test_a_refused_pattern_gets_the_reason_that_fits(self):
+        for reason, texts in {
+                patterns.NESTED: (r"(\w+\s?)+", r"(a|a)+", r"(\w+){2,9}"),
+                patterns.CROWDED: (r"\w*\w*\w*\w*!", r"(?:\w*|-*)a" * 6 + "!", r"\w*" * 5 + "$", r"(x)?(?(1)\w*\w*\w*\w*|a)!", r"\w*\w*\w*\w*+!",
+                                   r"\w*\w*" + r"(?:a.|.a)" * 8 + "!"),
+                patterns.UNCLEAR: (r"(?:\s+-(?:nop|noni|sta))+", r"(?:\w+(?:\.\w+)?\\)+", r"(?:\bfoo\s+)+", r"(.)\1{5,}", r"(?a)\w+", r"(?a:\w)+", r"x(?a:\w)y",
+                                   r"(?:\u0142+\u0144)+", r"(?=\w*\w*\w*\w*!)a", r"(?:a*|b*)" * 8)}.items():
+            for text in texts:
+                with self.subTest(text):
+                    self.assertEqual(patterns.unsafe(text), reason)
+        for text in (r"\w*\w*", r"(x)?(?(1)\w*|-*)", r"(?=\w*!)a"):
+            self.assertEqual(patterns.unsafe(text), "", text)
+        self.assertEqual(patterns.before(patterns.parser.parse("$"), patterns.Rest()).first, {"\n"})    # only a line break can follow it
 
     def test_the_check_ends_with_plain_words(self):
         self.entry["name"] = "See bad-host.cc"
@@ -442,6 +503,7 @@ class LeftOut(test_rules.Rules):
         self.root = self.tmp / "library"
         shutil.copytree(ROOT, self.root, ignore=shutil.ignore_patterns(".git", "internal", "__pycache__"))
         test_rules.add_rule(self.root, rule=test_rules.RULE.replace("PLANT", "some words"))
+        test_rules.mutual(self.root)
 
     def built(self, cases):
         code, printed, out = self.build(self.root, cases)
@@ -458,13 +520,210 @@ class LeftOut(test_rules.Rules):
         self.assertIn("techniques/readme-paste-trap.html", files)
         self.assertEqual(check.examine(self.root, self.tmp / "cases-repo")[0], [])
 
-    def test_a_name_that_some_entries_hold(self):
-        cases = self.cases("zebra")
+    def command(self, *more):
+        return subprocess.run([sys.executable, str(ROOT / "check.py"), "--root", str(self.root), *more], capture_output=True, text=True)
+
+    def test_a_tag_with_an_odd_value_leaves_out_one_entry(self):
+        path, cases = self.root / "techniques/hot-swap.yaml", self.cases("README")
+        good = path.read_text(encoding="utf-8")
+        for value in ('!!timestamp "x"', '!!int ""', '!!bool "x"'):
+            with self.subTest(value):
+                path.write_text(good.replace("name: Hot Swap\n", f"name: {value}\n", 1), encoding="utf-8")
+                code, printed, files = self.built(cases)
+                self.assertEqual(code, build.RULES_LEFT_OUT, printed)
+                self.assertNotIn("techniques/hot-swap.html", files)
+                self.assertIn("feed/all.json", files)
+
+    def test_the_name_of_a_repository_only_warns_in_the_build(self):
+        """Anybody can choose the name of a lure repository, so it must not take a page or a rule off the site."""
         path = self.root / "techniques/hot-swap.yaml"
         path.write_text(path.read_text(encoding="utf-8").replace("limits:\n", "limits:\n- It may use a zebra.\n"), encoding="utf-8")
+        cases = self.cases("zebra")
         code, printed, files = self.built(cases)
-        self.assertEqual(code, build.RULES_LEFT_OUT)
+        self.assertEqual(code, build.WARNED, printed)
         self.assertIn("hot-swap.yaml: [name] limits[1]: 'zebra' is an account", printed)
+        self.assertIn("techniques/hot-swap.html", files)
+        self.assertIn(b"some-owner/zebra", files["feed/indicators.csv"])
+        for more in ((), ("--pull-request",)):    # a pull request is refused as before
+            result = self.command("--cases", str(cases), *more)
+            self.assertEqual(result.returncode, 1, result.stdout + result.stderr)
+            self.assertIn("hot-swap.yaml: [name] limits[1]: 'zebra'", result.stdout)
+
+    def test_a_name_from_the_cases_keeps_a_rule(self):
+        root, self.root = self.root, self.copy()
+        cases = self.cases("PLANT")
+        code, printed, files = self.built(cases)
+        self.assertEqual(code, build.WARNED, printed)
+        self.assertIn("rules/sample-rule.yml: [name]", printed)
+        self.assertIn("rules/sample-rule.yml", files)
+        self.assertEqual(self.command("--cases", str(cases)).returncode, 1)
+
+    def say(self, text, path="techniques/hot-swap.yaml", old="limits:\n", new="limits:\n- {}\n"):
+        path = self.root / path
+        path.write_text(path.read_text(encoding="utf-8").replace(old, new.format(text), 1), encoding="utf-8")
+
+    def commit(self, day, place=None):
+        """The library, or the cases, as they are now, committed on a day long before or after the first commit of the cases, or at a time of it."""
+        git = ["git", "-C", str(place or self.root), "-c", "user.name=t", "-c", "user.email=t@example.org", "-c", "commit.gpgsign=false"]
+        for command in (["init", "-q"], ["add", "-A"], ["commit", "-qm", "x", "--allow-empty"]):
+            subprocess.run(git + command, check=True, capture_output=True, env={**os.environ, "GIT_COMMITTER_DATE": day if "T" in day else f"{day}T00:00:00Z"})
+
+    def git(self, place, *args):
+        env = {**os.environ, "GIT_COMMITTER_DATE": "2090-06-01T00:00:00Z"}
+        subprocess.run(["git", "-C", str(place), "-c", "user.name=t", "-c", "user.email=t@example.org", "-c", "commit.gpgsign=false", *args],
+                       check=True, capture_output=True, env=env)
+
+    def is_out(self, cases, name="techniques/hot-swap.html"):
+        code, printed, files = self.built(cases)
+        self.assertEqual(name not in files, code == build.RULES_LEFT_OUT, printed)
+        self.assertIn("[name]", printed)
+        self.assertIn("feed/indicators.csv", files)
+        return name not in files
+
+    def test_an_owner_in_the_cases_leaves_a_new_text_out_for_good(self):
+        """An owner may be a victim. The entry stays out in every later build, until the name is gone."""
+        cases = self.cases("thing", owner="zebra")
+        self.commit("2020-01-01")
+        self.assertEqual(self.built(cases)[0], 0)
+        self.say("Seen with Zebra here.")
+        self.assertTrue(self.is_out(cases))    # not committed
+        self.commit("2090-01-01")
+        self.assertTrue(self.is_out(cases))
+        self.say("Another line.", "techniques/star-stuffing.yaml")
+        self.commit("2090-01-02")
+        self.say("Another line.")
+        self.commit("2090-01-03")
+        self.assertTrue(self.is_out(cases))
+        self.assertEqual(self.command("--cases", str(cases)).returncode, 1)
+
+    def add_owner(self, cases, name, day):
+        path = cases / "cases/weex-mcp-unclaimed-name/indicators.csv"
+        path.write_text(path.read_text() + f"publisher_account,github.com/{name},,operator,role,words,,2026-12-01,,,\n")
+        self.commit(day, cases)
+
+    def test_a_draft_from_just_before_the_case_leaves_the_entry_out(self):
+        """A commit can be made before the cases have the owner and reach the main branch after it."""
+        for draft, out in (("2090-01-02T11:00:00Z", True), ("2089-12-31T12:00:00Z", False)):
+            with self.subTest(draft):
+                shutil.rmtree(self.tmp / "cases-repo", ignore_errors=True)
+                shutil.rmtree(self.root / ".git", ignore_errors=True)
+                self.say("Seen with a zebra.") if out else None
+                self.commit(draft)
+                cases = self.cases("thing")
+                self.add_owner(cases, "zebra", "2090-01-02T12:00:00Z")
+                found = check.findings(self.root, cases)
+                self.assertEqual(("hot-swap.yaml" in found.entries, bool(found.warnings)), (out, not out))
+
+    def test_a_draft_counts_from_its_merge(self):
+        self.commit("2020-01-01")
+        self.git(self.root, "checkout", "-qb", "side")
+        self.say("Seen with a zebra.")
+        self.commit("2020-01-02")
+        cases = self.cases("thing", owner="zebra")
+        self.git(self.root, "checkout", "-q", "-")
+        self.git(self.root, "merge", "-q", "--no-ff", "-m", "x", "side")
+        self.assertIn("hot-swap.yaml", check.findings(self.root, cases).entries)
+
+    def test_a_side_branch_of_the_cases_hides_no_owner(self):
+        cases = self.cases("thing")
+        self.git(cases, "branch", "side")
+        self.add_owner(cases, "zebra", "2090-01-01")
+        self.git(cases, "checkout", "-q", "side")
+        (cases / "CHANGELOG.md").write_text("y")
+        self.commit("2090-01-05", cases)
+        self.git(cases, "checkout", "-q", "-")
+        self.git(cases, "merge", "-q", "--no-ff", "-m", "x", "side")
+        self.say("Seen with a zebra.")
+        self.commit("2090-01-10")
+        self.assertIn("hot-swap.yaml", check.findings(self.root, cases).entries)
+
+    def test_a_version_that_could_not_be_read_ends_the_time_of_a_name(self):
+        path = self.root / "techniques/hot-swap.yaml"
+        self.say("Seen with a zebra.")
+        text = path.read_text(encoding="utf-8")
+        self.commit("2020-01-01")
+        path.write_text("[")
+        self.commit("2020-01-02")
+        cases = self.cases("thing", owner="zebra")
+        path.write_text(text, encoding="utf-8")
+        self.commit("2090-01-01")
+        self.assertIn("hot-swap.yaml", check.findings(self.root, cases).entries)
+
+    def test_an_owner_who_takes_a_word_of_a_page_only_warns(self):
+        """A stranger chooses the name of an account, so it must not take off a page that held the word before."""
+        self.say("It may use a zebra.")
+        self.commit("2020-01-01")
+        cases = self.cases("thing", owner="zebra")
+        self.assertFalse(self.is_out(cases))
+        self.say("Another line.")
+        self.commit("2090-01-01")
+        self.assertFalse(self.is_out(cases))
+        self.assertEqual(self.command("--cases", str(cases), "--pull-request").returncode, 1)
+        self.say("No such animal.", old="It may use a zebra.", new="{}")
+        self.commit("2090-01-02")
+        self.assertEqual(self.built(cases)[0], 0)
+        self.say("It may use a zebra.")    # the word comes back when the cases have the owner
+        self.commit("2090-01-03")
+        self.assertTrue(self.is_out(cases))
+
+    def test_a_new_owner_beside_an_old_word_leaves_the_entry_out(self):
+        self.say("It may use a zebra.")
+        self.commit("2020-01-01")
+        cases = self.cases("thing", owner="zebra")
+        path = cases / "cases/weex-mcp-unclaimed-name/indicators.csv"
+        path.write_text(path.read_text() + "email,okapi@example.org,lure_commit_author,operator,role,words,,2026-12-01,,,\n"
+                        "publisher_account,github.com/okapi,,operator,role,words,,2026-12-01,,,\n")
+        self.commit("2089-01-01", cases)
+        self.say("Seen with a zebra and okapi.")
+        self.commit("2090-01-01")
+        found = check.findings(self.root, cases)
+        self.assertEqual(found.entries, {"hot-swap.yaml": ["[name] limits[1]: 'okapi' is an account, repository or person name"]})
+        self.assertIn("okapi@example.org", check.Listed(cases).owners)
+
+    def test_without_the_history_an_owner_leaves_the_entry_out(self):
+        self.say("It may use a zebra.")
+        cases = self.cases("thing", owner="zebra")
+        self.assertTrue(self.is_out(cases))
+        self.commit("2020-01-01")
+        self.assertFalse(self.is_out(cases))
+        self.commit("2080-01-01", cases)
+        subprocess.run(["git", "clone", "-q", "--depth", "1", f"file://{cases}", str(self.tmp / "shallow-cases")], check=True)
+        self.assertIn("hot-swap.yaml", check.findings(self.root, self.tmp / "shallow-cases").entries)
+        self.commit("2020-01-02")
+        whole, self.root = self.root, self.tmp / "shallow"
+        subprocess.run(["git", "clone", "-q", "--depth", "1", f"file://{whole}", str(self.root)], check=True)
+        self.assertTrue(self.is_out(cases))
+
+    def test_an_owner_in_a_rule(self):
+        self.root = self.copy()
+        self.commit("2020-01-01")
+        cases = self.cases("thing", owner="PLANT")
+        self.assertFalse(self.is_out(cases, "rules/sample-rule.yml"))
+        self.say("- 'other'\n            - 'by PLANT'", "rules/sample-rule.yml", "- 'PLANT'", "{}")
+        self.commit("2090-01-01")
+        self.assertFalse(self.is_out(cases, "rules/sample-rule.yml"))
+        path = cases / "cases/weex-mcp-unclaimed-name/indicators.csv"
+        path.write_text(path.read_text().replace("/PLANT/", "/okapi/"))
+        self.commit("2090-01-01", cases)
+        self.say("By okapi.", "rules/sample-rule.yml", "A line for the tests.", "{}")
+        self.commit("2090-01-02")
+        self.assertIn("sample-rule.yml", check.findings(self.root, cases).rules)
+
+    def test_a_name_in_the_private_notes_still_leaves_the_entry_out(self):
+        (self.root / "internal").mkdir()
+        (self.root / "internal/names.txt").write_text("zebra\n")
+        path = self.root / "techniques/hot-swap.yaml"
+        path.write_text(path.read_text(encoding="utf-8").replace("limits:\n", "limits:\n- It may use a zebra.\n"), encoding="utf-8")
+        code, printed, files = self.built(self.cases("zebra"))
+        self.assertEqual(code, build.RULES_LEFT_OUT, printed)
+        self.assertNotIn("techniques/hot-swap.html", files)
+
+    def test_a_live_host_beside_a_name_from_the_cases_leaves_the_entry_out(self):
+        path = self.root / "techniques/hot-swap.yaml"
+        path.write_text(path.read_text(encoding="utf-8").replace("limits:\n", "limits:\n- A zebra at bad-host.cc now.\n"), encoding="utf-8")
+        cases = self.cases("zebra")
+        code, printed, files = self.built(cases)
+        self.assertEqual(code, build.RULES_LEFT_OUT, printed)
         self.assertNotIn("techniques/hot-swap.html", files)
         self.assertIn(b"some-owner/zebra", files["feed/indicators.csv"])
         entries = json.loads(files["entries.json"])["entries"]
@@ -472,6 +731,22 @@ class LeftOut(test_rules.Rules):
         self.assertNotIn("hot-swap", {key for x in entries for key in x["related"]})
         for name, data in files.items():
             self.assertNotIn(b"hot-swap", data, name)
+
+    def test_related_in_one_direction_drops_no_entry(self):
+        cases = self.cases("thing")
+        for key, related in (("hot-swap", []), ("star-stuffing", ["hot-swap"])):
+            path = self.root / f"techniques/{key}.yaml"
+            path.write_text(yaml.safe_dump({**library.read_yaml(path), "related": related}, sort_keys=False), encoding="utf-8")
+        test_rules.mutual(self.root)    # what the other entries had with these two
+        path = self.root / "techniques/star-stuffing.yaml"
+        path.write_text(yaml.safe_dump({**library.read_yaml(path), "related": ["hot-swap"]}, sort_keys=False), encoding="utf-8")
+        code, printed, files = self.built(cases)
+        self.assertEqual(code, build.WARNED, printed)
+        self.assertIn("[related] star-stuffing.yaml names 'hot-swap', and hot-swap.yaml does not name 'star-stuffing'", printed)
+        self.assertIn("techniques/star-stuffing.html", files)
+        self.assertIn("techniques/hot-swap.html", files)
+        self.assertEqual(self.command().returncode, 1)
+        self.assertEqual(self.command("--left-out").returncode, 0)
 
     def test_a_bad_entry_changes_nothing_in_the_feeds_and_rules(self):
         cases = self.cases("thing")
@@ -484,8 +759,10 @@ class LeftOut(test_rules.Rules):
         path, link = self.root / f"techniques/{SAMPLE}.yaml", self.root / "techniques/link.yaml"
         (self.root / "rules/canary-rule.yml").write_text(test_rules.RULE.replace("11111111", "22222222"))
         for label, data in {"broken": "a: [", "address": text(name="See evil.com"), "rule": text(rules=[rule]), "case claimed": text(evidence_level="followed"),
-                            "alias": "a: &a [x]\nb: *a\n", "other id": text(id="hot-swap"), "relation": text(related=["hot-swap"]), "draft": text(status="draft"),
-                            "deep": "a: " + "[" * 30000, "large": text() + "#" * 40000}.items():
+                            "alias": "a: &a [x]\nb: *a\n", "other id": text(id="hot-swap"), "relation": text(related=["no-such-entry"]), "draft": text(status="draft"),
+                            "unreadable address": text(references=[{**entry["references"][0], "url": "https://evil[.]example/a"}]), "long id": text(id="a" * 900),
+                            "field with a number and a text as names": text(aliases=[{1: "a", "b": "c"}]), "bytes": text(aliases=[b"a"]),
+                            "very long number": text().replace(f"id: {SAMPLE}", "id: 0x" + "f" * 4000), "deep": "a: " + "[" * 30000, "large": text() + "#" * 40000}.items():
             with self.subTest(label):
                 path.write_text(data)
                 link.unlink(missing_ok=True)
@@ -495,16 +772,36 @@ class LeftOut(test_rules.Rules):
                 self.assertIn(f"{SAMPLE}.yaml: ", printed)
                 self.assertEqual(files, clean)
 
-    def test_the_feeds_go_out_without_any_entry(self):
+    def test_the_feeds_go_out_with_one_entry_left_and_nothing_without_any(self):
+        """No page at all means that the check or its settings are broken, so the last good website stays."""
         cases = self.cases("thing")
         clean = self.built(cases)[2]
-        for path in (self.root / "techniques").iterdir():
+        first, *others = sorted((self.root / "techniques").iterdir())
+        texts = {path: path.read_text(encoding="utf-8") for path in others}
+        for path in others:
             path.write_text("[")
         code, _, files = self.built(cases)
         self.assertEqual(code, build.RULES_LEFT_OUT)
         data = lambda files: {k: v for k, v in files.items() if k.startswith("feed/") and not k.endswith(".html")}
         self.assertEqual(data(files), data(clean))
-        self.assertFalse([k for k in files if k.startswith(("techniques/", "rules/"))])
+        self.assertEqual([k for k in files if k.startswith("techniques/")], [f"techniques/{first.stem}.html"])
+        text = first.read_text(encoding="utf-8")
+        first.write_text("[")
+        code, printed, files = self.built(cases)
+        self.assertEqual((code, files), (1, {}))
+        self.assertIn("no technique would have a page", printed)
+        first.write_text(text, encoding="utf-8")
+        with mock.patch.object(check, "evidence_problems", side_effect=NameError("x")):
+            code, printed, files = self.built(cases)
+        self.assertEqual((code, files), (1, {}))
+        self.assertIn("NameError: could not be checked", printed)
+        real = check.evidence_problems
+        with mock.patch.object(check, "evidence_problems", side_effect=lambda entry: {}["x"] if entry["id"] == first.stem else real(entry)):
+            for path, text in texts.items():
+                path.write_text(text, encoding="utf-8")
+            code, printed, files = self.built(cases)    # the check of one entry failed, and the others are in order
+        self.assertEqual((code, files), (1, {}))
+        self.assertIn("KeyError: could not be checked", printed)
 
     def test_a_link_in_the_site_folder_stops_the_build(self):
         icon = self.root / "site/icon.svg"

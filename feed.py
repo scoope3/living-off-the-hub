@@ -12,6 +12,7 @@ import json
 import re
 import subprocess
 import unicodedata
+import urllib.parse
 import uuid
 from collections import Counter
 from datetime import datetime, timezone
@@ -32,7 +33,12 @@ NO_DETECTION = "not for detection"
 FILE = "File named in the case"  # the description of a hash that is only in the case's list of files
 BAR = " | "  # between several links, addresses or descriptions in one cell
 HOST = re.compile(r"(?=.{4,253}$)([a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?\.)+[a-z][a-z0-9-]{1,62}")
-MAIL = re.compile(r"[\w.+-]+@(?:[a-z0-9-]+\.)+[a-z]{2,24}(?![\w-])", re.I)  # not name@1.2.3 of a package, not a /@user/ path
+MAIL = re.compile(r"(?<![\w.+-])[\w.+-]+@(?:[a-z0-9-]+\.)+[a-z]{2,24}(?![\w-])", re.I)  # not name@1.2.3 of a package, not a /@user/ path
+PROVIDER = re.compile(r"://[^/?#\\\s]*@(?:gmail|googlemail|outlook|hotmail|live|msn|yahoo|ymail|icloud|me|mac|aol|gmx|web|proton|protonmail|pm|mail|yandex|qq"
+                      r"|163|126|zoho|tutanota|tuta|fastmail|foxmail|naver|daum|hanmail|t-online|freenet|comcast|verizon|att|sbcglobal|cox|btinternet|orange"
+                      r"|wanadoo|libero|rediffmail|sina|sohu|139|hey|duck|mailbox|posteo|seznam|wp|onet|interia|rambler|bk|inbox|list"
+                      r"|users\.noreply\.github)(?:\.[a-z]{2,3}){1,2}(?!\.?[\w-])", re.I)  # of a link: a mail provider as its host
+USERINFO = re.compile(r"((?<![^\s'\"(])[a-z][a-z0-9+.-]*://[^/?#\\\s]*)@", re.I)  # of a link: up to the last @ before its host
 # Services everybody uses. One of these as a bare host is a mistake in the source, and blocking it would hurt people.
 SHARED = {"github.com", "github.io", "githubusercontent.com", "raw.githubusercontent.com", "gitlab.com", "google.com", "share.google",
           "telegra.ph", "t.me", "telegram.org", "mediafire.com", "dropbox.com", "discord.com", "cloudflare.com", "workers.dev",
@@ -41,7 +47,7 @@ SHARED = {"github.com", "github.io", "githubusercontent.com", "raw.githubusercon
           "medium.com", "youtube.com", "youtu.be", "bit.ly", "discord.gg", "discordapp.com", "cdn.discordapp.com", "codeload.github.com",
           "objects.githubusercontent.com", "gist.githubusercontent.com", "bitbucket.org", "huggingface.co", "registry.npmjs.org",
           "files.pythonhosted.org", "pythonhosted.org", "windows.net", "azurewebsites.net", "cloudfront.net", "apple.com", "pypi.org", "npmjs.com", "microsoft.com", "amazonaws.com"}
-# The next three sets are also used to read the history. After a change of one of them, an indicator that was sent can be missing without
+# The next three sets, and MAIL, USERINFO and PROVIDER above, are also used to read the history. After a change of one of them, an indicator that was sent can be missing without
 # being revoked, or a revoked id can be live again. Such a change first needs a record of the ids already sent, which does not exist yet.
 # The evidence that marks a host or a link for detection, by the rule of Groundwork's own feed files.
 DETECT = {"lure_repo", "lure_delivery_domain", "lure_page_host", "lure_page_site", "next_stage_host", "archive_path_host", "clickfix_page_host",
@@ -97,13 +103,31 @@ def plain(word):
     return word if re.fullmatch("[a-z0-9_]{1,40}", word) else "(not a plain word)"
 
 
+def runs(text):
+    """Whether a spreadsheet could run a cell with this text."""
+    return unicodedata.normalize("NFKC", text).lstrip()[:1] in tuple("=+-@")
+
+
+def decoded(link):
+    """A link as it is, and with its percent signs decoded once and twice."""
+    once = urllib.parse.unquote(link)
+    return [unicodedata.normalize("NFKC", x) for x in (link, once, urllib.parse.unquote(once))]
+
+
+def holds_mail(text):
+    """Whether a text holds an e-mail address. A lure link can name a brand before its host, as in https://brand.example@evil.example/x, and that
+    is none. What stands before the host is searched on its own, decoded, and a mail provider as the host makes it an address. A name at any other host cannot be told from a brand."""
+    apart = USERINFO.sub(lambda m: unicodedata.normalize("NFKC", urllib.parse.unquote(m[1])) + " ", text)
+    return bool(MAIL.search(apart) or PROVIDER.search(text))
+
+
 def safe(text, address=False, package=False):
     """The checks of a cell on finished text, because joined cells and copied objects are new text."""
     if any(unicodedata.category(c) in ("Cc", "Cf", "Zl", "Zp") for c in text):
         raise ValueError("a cell of the full list holds a control character")
-    if not package and unicodedata.normalize("NFKC", text).lstrip()[:1] in tuple("=+-@"):
+    if not package and runs(text):
         raise ValueError("a cell of the full list could run in a spreadsheet")
-    if not address and MAIL.search(text):
+    if not address and holds_mail(text):
         raise ValueError("a cell of the full list holds an e-mail address in the wrong place")
     return text
 
@@ -221,12 +245,28 @@ class Feed:
                                       "evidence_types": "file_hash", "description": FILE})
         if any(cell is None for row in self.rows for cell in row.values()):
             raise ValueError("a row of a case is not complete")
+        # A stranger can choose an e-mail address or another cell that a spreadsheet could run. It must not stop the feeds, so it is left out here,
+        # where the history is read too: a row with such a value, and any other such cell alone.
+        # So is a link that holds an address, with every cell that points to it.
+        clean = [r for r in self.rows if r["type"] != "url" or not any(map(holds_mail, decoded(r["value"])))]
+        self.named, self.rows = len(self.rows) - len(clean), clean
+        whole = [r for r in self.rows if r["type"] == "package" or not runs(r["value"])]
+        self.unsafe = {"rows": len(self.rows) - len(whole), "cells": 0, "links": 0}
+        self.rows = whole
+        for row in self.rows:
+            for key in COLUMNS:
+                if key not in ("type", "value", "case", "linked_to") and runs(row[key]):
+                    row[key] = ""
+                    self.unsafe["cells"] += 1
         # What was withdrawn also leaves the cells of other rows that point to it.
         listed = {r["value"] for r in self.rows}
         for row in self.rows:
-            links = row["linked_to"].split(BAR)
-            kept = [x for x in links if x in listed or not x]
+            links = [x for x in row["linked_to"].split(BAR) if x]
+            kept = sorted((x for x in links if x in listed), key=runs)  # a package can be named @scope/name, but may not come first
             self.dropped += len(links) - len(kept)
+            if runs(kept[0] if kept else ""):
+                self.unsafe["links"] += len(kept)
+                kept = []
             row["linked_to"] = BAR.join(kept)
         self.stix_objects, self.misp_attributes = {}, {}
         for path in sorted(files):
@@ -240,6 +280,11 @@ class Feed:
         """Stop at a row that must not be sent, and tell the build log what was left out."""
         for name, count in sorted(self.strange.items()):
             print(f"unknown indicator type {name} on {count} rows: left out of every file")
+        for name, count in self.unsafe.items():
+            if count:
+                print(f"::warning::{count} {name} that could run in a spreadsheet: left out of every file")  # GitHub shows it on the page of the run
+        if self.named:
+            print(f"::warning::{self.named} links with an e-mail address in them: left out of every file")
         if not self.rows:
             raise ValueError("the case repository holds no indicators")
         for row in self.rows:
@@ -249,7 +294,8 @@ class Feed:
                 scoped_package = key == "value" and row["type"] == "package"
                 if not scoped_package and unicodedata.normalize("NFKC", cell).lstrip()[:1] in tuple("=+-@"):
                     raise ValueError(f"a cell of case {row['case']} could run in a spreadsheet")
-                if MAIL.search(cell) and (key != "value" or row["type"] != "email"):
+                link = key == "linked_to" or (key, row["type"]) == ("value", "url")
+                if (holds_mail(cell) if link else MAIL.search(cell)) and (key, row["type"]) != ("value", "email"):
                     raise ValueError(f"a cell of case {row['case']} holds an e-mail address in the wrong place")
             if row["type"] == "domain" and (not HOST.fullmatch(row["value"]) or row["value"].removeprefix("www.") in SHARED):
                 raise ValueError(f"case {row['case']} lists something that must not be blocked as a host")
