@@ -62,7 +62,8 @@ class Site:
         def nav(href, label, key):
             here = ' aria-current="page"' if key == current else ""
             return f'<a href="{up}{href}"{here}>{label}</a>'
-        updated = max(x["updated"] for x in self.entries)
+        # The pages in feed/ have the date of the entries with a case, so that no other entry changes anything there.
+        updated = max(x["updated"] for x in self.entries if current != "indicators" or not library.from_report(x))
         brand = " ".join(f"<span>{e(part)}</span>" for part in re.split(r"(?<=:) ", self.name))    # a narrow screen breaks after the colon
         return f"""<!doctype html>
 <html lang="en">

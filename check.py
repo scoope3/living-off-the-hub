@@ -69,7 +69,7 @@ def folder_problems(folder):
         return
     for path in sorted(folder.iterdir()):
         if path.name != ".DS_Store" and (path.is_symlink() or not path.is_file() or not ENTRY_FILE.fullmatch(path.name)):
-            yield f"[file] techniques/{path.name}: only files named like some-name.yaml belong in techniques/"
+            yield f"[file] techniques/{path.name!r}: only files named like some-name.yaml belong in techniques/"
 
 
 def form_problems(where, text):
@@ -262,7 +262,7 @@ def run(root, cases=None):
 
 
 def rule_messages(bad_rules):
-    return [f"rules/{name}: {message}" for name, messages in bad_rules.items() for message in messages]
+    return [f"rules/{name if RULE_FILE.fullmatch(name) else repr(name)}: {message}" for name, messages in bad_rules.items() for message in messages]
 
 
 def examine(root, cases=None):
@@ -270,11 +270,13 @@ def examine(root, cases=None):
     problems, bad_rules = [], {}
     try:
         problems += folder_problems(root / "techniques")
+        if problems:
+            return problems, {}, 0
         config, schema, entries = library.load(root)
     except (yaml.YAMLError, ValueError, OSError) as error:
-        return problems + [f"[yaml] {error}"], {}, 0
+        return [f"[yaml] {error}"], {}, 0
     if not entries:
-        return problems + ["[schema] no entries found"], {}, 0
+        return ["[schema] no entries found"], {}, 0
     if set(library.closed_list(schema, "basis")) - {"corrections-log"} != set(config["cases"]):
         problems.append("[schema] the cases in config.yaml and schema.json differ")
 

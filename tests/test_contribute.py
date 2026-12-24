@@ -96,7 +96,13 @@ class Contribute(unittest.TestCase):
         (self.root / "techniques/link.yaml").symlink_to(self.save(folder="templates"))
         (self.root / "techniques/folder").mkdir()
         found = [p for p in self.problems() if p.startswith("[file]")]
-        self.assertEqual([p.split(":")[0] for p in found], [f"[file] techniques/{n}" for n in ("folder", "link.yaml", "other.yml")])
+        self.assertEqual([p.split(":")[0] for p in found], [f"[file] techniques/{n!r}" for n in ("folder", "link.yaml", "other.yml")])
+
+    def test_a_file_name_cannot_write_a_line_of_its_own(self):
+        for folder in ("techniques", "rules"):
+            (self.root / folder / "a\n::error::b.yaml").write_text("id: [")
+        for text in check.run(self.root)[0]:
+            self.assertNotIn("\n", text)
 
     # --- what an entry rests on
 
@@ -279,6 +285,7 @@ class Boundary(test_feed.FeedTest):
         self.assertTrue(any(k.startswith("rules/") for k in before) and "feed/all.csv" in before)
         entry = fill(library.read_yaml(TEMPLATE))
         # As bad as an entry can be: it names a rule file of its own and one that is there. The build is asked without the check.
+        entry["updated"] = "2099-01-01"
         entry["rules"] = [{"name": "canary-rule", "about": CANARY}, {"name": "readme-paste-trap-hidden-runner", "about": CANARY}]
         for folder in ("techniques", "templates"):
             (self.root / folder / "sample-technique.yaml").write_text(yaml.safe_dump(entry), encoding="utf-8")
