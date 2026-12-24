@@ -110,7 +110,7 @@ class FeedTest(unittest.TestCase):
                     self.assertNotIn(tag, text, name)
 
     def test_the_page_sends_misp_users_to_the_misp_feed(self):
-        self.assertIn("Do not use the STIX files for MISP, because a STIX file imported again does not update or withdraw anything there.",
+        self.assertIn("Please don't import the STIX files into MISP, because importing one again won't update or withdraw anything there.",
                       self.files()["indicators.html"])
 
     def test_every_address_on_the_feeds_page_opens(self):
@@ -401,7 +401,7 @@ class FeedTest(unittest.TestCase):
                 row, = self.table(name)
                 self.assertEqual([row[k] for k in master.OWNER],
                                  ["someone@example.org", basis, "may belong to a victim"] if basis else ["", "", ""])
-                self.assertEqual("1 with the owner's e-mail address" in self.files()["indicators.html"], bool(basis))
+                self.assertEqual("the file also has the owner's e-mail address" in self.files()["indicators.html"], bool(basis))
 
     def test_two_owner_addresses_keep_their_own_basis(self):
         link = "https://github.com/a/<b>"
@@ -468,7 +468,7 @@ class FeedTest(unittest.TestCase):
                          {"domain": "", "ip": "not for detection", "url": "", "email": "may belong to a victim", "package": "",
                           "contract_address": "", "crypto_address": ""})
         self.assertEqual([r["warning"] for r in self.table("feed/by-type/ip-addresses.csv")], ["not for detection"])
-        self.assertIn("None of these are for detection. The warning column says so.", files["indicators.html"])
+        self.assertIn("Please don't use any of these for detection, which is also what the warning column in the file says.", files["indicators.html"])
 
     def packages(self):
         """The objects of the package in both STIX files, with their public record in the case row."""
@@ -499,12 +499,12 @@ class FeedTest(unittest.TestCase):
 
     def test_the_page_names_only_warnings_that_the_column_holds(self):
         files = self.files()
-        text, = re.findall(r"One list with the cases of each indicator\. ([^<]*)", files["indicators.html"])
-        self.assertEqual(text, "E-mail addresses may belong to victims, and some other indicators are not for detection. The warning column marks them.")
+        text, = re.findall(r"This is the whole list in one table, with the cases each indicator comes from\. ([^<]*)", files["indicators.html"])
+        self.assertEqual(text, "Check the warning column before you use it for detection, because the e-mail addresses may belong to victims and some other rows are not for detection.")
         warnings = {r["type"]: r["warning"] for r in csv.DictReader(io.StringIO(files["feed/all.csv"]))}
         self.assertEqual((warnings["email"], warnings["ip"]), ("may belong to a victim", "not for detection"))
         self.assertEqual((warnings["url"], "repositor" in text.lower()), ("", False))
-        self.assertIn("Some may belong to victims.", files["indicators.html"])
+        self.assertIn("Some of these repositories may belong to victims", files["indicators.html"])
 
     def test_network_and_account_rows_are_context(self):
         rows = self.repo / "cases/one/indicators.csv"
@@ -539,6 +539,14 @@ class FeedTest(unittest.TestCase):
         for folder in ("feed/misp/", "feed/all/misp/"):  # one deletion, for the host, and none for a row that was never sent
             events = [json.loads(v)["Event"] for k, v in files.items() if k.startswith(folder) and '"Event"' in v]
             self.assertEqual(sum(a.get("deleted", False) for x in events for a in x["Attribute"]), 1)
+
+    def test_the_page_counts_the_hosts_that_are_not_for_detection(self):
+        day = self.repo / "feed/2026-01-01.misp.json"
+        misp = json.loads(day.read_text())
+        misp["Event"]["Attribute"].append({"type": "domain", "category": "Network activity", "value": "context.example", "to_ids": False})
+        day.write_text(json.dumps(misp))
+        self.second_case("domain,context.example,same_page_host,operator,role,words,,2026-01-01,,readme,\n")
+        self.assertIn("The warning column shows which 1 of these 2 you shouldn't use for detection.", self.files()["indicators.html"])
 
     def test_warning_column_by_case(self):
         """It comes last, and each row has its own: a host can be for detection in one case and context in another."""
