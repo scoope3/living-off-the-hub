@@ -372,11 +372,40 @@ class FeedTest(unittest.TestCase):
 
     def test_bad_input_stops_the_build(self):
         for rows in ([], [("url", "a\u202eb", "", True, [])], [("domain", "github.com", "", True, [])], [("domain", "vercel.app", "", True, [])], [("ip", "224.0.0.1", "", True, [])], [("domain", "x y#z", "", True, [])],
-                     [("ip", "0.0.0.0/0", "", True, [])], [("url", "https://x.example/a@b.example", "", True, [])],
-                     [("url", "https://x.example/?u=https://a@b.example", "", True, [])], [("url", "https://a@b.example@x.example/", "", True, [])]):
+                     [("ip", "0.0.0.0/0", "", True, [])]):
             with self.subTest(rows):
                 self.write(rows)
                 self.assertRaises(ValueError, self.files)
+
+    def test_a_link_that_holds_an_address_leaves_its_row_out(self):
+        """Somebody else can choose the link. The address must not go out, and the feeds must not stop."""
+        page = "https://pages.example/x/y"
+        self.add_to_day_files(("url", page))
+        self.row("url", page, evidence="lure_page_host", words="Lure for the page in linked_to")
+        self.commit("2026-01-02T00:00:00Z")
+        before, path = self.files(), self.repo / "cases/one/indicators.csv"
+        good = path.read_text()
+        for link in ("https://x.example/a@b.example", "https://x.example/?u=https://a@b.example", "https://a@b.example@x.example/", "https://somebody@gmail.com/",
+                     "https://somebody@yahoo.co.uk:8080/x", "https://a%40b.example@x.example/", "https://a@b%2Eexample@x.example/", "https://a\uff20b.example@x.example/"):
+            with self.subTest(link):
+                path.write_text(good)
+                self.row("url", link, evidence="lure_page_host")
+                with contextlib.redirect_stdout(io.StringIO()) as said:
+                    files = self.files()
+                self.assertEqual({k for k in files if files[k] != before[k]}, set())
+                self.assertNotIn(link, said.getvalue())
+                self.assertIn("::warning::1 links with an e-mail address in them", said.getvalue())
+        path.write_text(good)
+        for link in ("https://brand.example@evil.example/x", "https://evil.example/@me.com", "https://x@gmail.com.evil.example/", "https://x@mygmail.com/"):
+            self.assertFalse(feed.holds_mail(link), link)
+
+    def test_an_empty_part_between_two_links_stops_nothing(self):
+        path = self.repo / "cases/one/indicators.csv"
+        self.row("url", "https://pages.example/x/y", evidence="lure_page_host", link="bad.example | ")
+        self.add_to_day_files(("url", "https://pages.example/x/y"))
+        self.assertIn("pages.example", path.read_text())
+        links = {r["value"]: r["linked_to"] for r in json.loads(self.files()["feed/all.json"])["indicators"]}
+        self.assertEqual(links["https://pages.example/x/y"], ["bad.example"])
 
     def test_a_link_with_a_brand_before_its_host_stops_nothing(self):
         """The brand and the host look like an e-mail address together. The link goes out as the case has it, also where another row points to it."""

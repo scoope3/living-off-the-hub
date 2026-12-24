@@ -523,6 +523,17 @@ class LeftOut(test_rules.Rules):
     def command(self, *more):
         return subprocess.run([sys.executable, str(ROOT / "check.py"), "--root", str(self.root), *more], capture_output=True, text=True)
 
+    def test_a_tag_with_an_odd_value_leaves_out_one_entry(self):
+        path, cases = self.root / "techniques/hot-swap.yaml", self.cases("README")
+        good = path.read_text(encoding="utf-8")
+        for value in ('!!timestamp "x"', '!!int ""', '!!bool "x"'):
+            with self.subTest(value):
+                path.write_text(good.replace("name: Hot Swap\n", f"name: {value}\n", 1), encoding="utf-8")
+                code, printed, files = self.built(cases)
+                self.assertEqual(code, build.RULES_LEFT_OUT, printed)
+                self.assertNotIn("techniques/hot-swap.html", files)
+                self.assertIn("feed/all.json", files)
+
     def test_the_name_of_a_repository_only_warns_in_the_build(self):
         """Anybody can choose the name of a lure repository, so it must not take a page or a rule off the site."""
         path = self.root / "techniques/hot-swap.yaml"

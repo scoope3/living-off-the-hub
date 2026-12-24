@@ -12,6 +12,7 @@ import json
 import re
 import subprocess
 import unicodedata
+import urllib.parse
 import uuid
 from collections import Counter
 from datetime import datetime, timezone
@@ -33,6 +34,8 @@ FILE = "File named in the case"  # the description of a hash that is only in the
 BAR = " | "  # between several links, addresses or descriptions in one cell
 HOST = re.compile(r"(?=.{4,253}$)([a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?\.)+[a-z][a-z0-9-]{1,62}")
 MAIL = re.compile(r"[\w.+-]+@(?:[a-z0-9-]+\.)+[a-z]{2,24}(?![\w-])", re.I)  # not name@1.2.3 of a package, not a /@user/ path
+PROVIDER = re.compile(r"://[^/?#\\\s]*@(?:gmail|googlemail|outlook|hotmail|live|msn|yahoo|ymail|icloud|me|mac|aol|gmx|web|proton|protonmail|pm|mail|yandex|qq"
+                      r"|163|126|zoho|tutanota)(?:\.[a-z]{2,3}){1,2}(?![\w.-])", re.I)  # of a link: a mail provider as its host
 USERINFO = re.compile(r"((?<![^\s'\"(])[a-z][a-z0-9+.-]*://[^/?#\\\s]*)@", re.I)  # of a link: up to the last @ before its host
 # Services everybody uses. One of these as a bare host is a mistake in the source, and blocking it would hurt people.
 SHARED = {"github.com", "github.io", "githubusercontent.com", "raw.githubusercontent.com", "gitlab.com", "google.com", "share.google",
@@ -105,8 +108,9 @@ def runs(text):
 
 def holds_mail(text):
     """Whether a text holds an e-mail address. A lure link can name a brand before its host, as in https://brand.example@evil.example/x, and that
-    is none. What stands before the host is searched on its own."""
-    return bool(MAIL.search(USERINFO.sub(r"\1 ", text)))
+    is none. What stands before the host is searched on its own, decoded, and a mail provider as the host makes it an address."""
+    apart = USERINFO.sub(lambda m: unicodedata.normalize("NFKC", urllib.parse.unquote(m[1])) + " ", text)
+    return bool(MAIL.search(apart) or PROVIDER.search(text))
 
 
 def safe(text, address=False, package=False):
@@ -235,6 +239,9 @@ class Feed:
             raise ValueError("a row of a case is not complete")
         # A stranger can choose an e-mail address or another cell that a spreadsheet could run. It must not stop the feeds, so it is left out here,
         # where the history is read too: a row with such a value, and any other such cell alone.
+        # So is a link that holds an address, with every cell that points to it.
+        clean = [r for r in self.rows if r["type"] != "url" or not holds_mail(r["value"])]
+        self.named, self.rows = len(self.rows) - len(clean), clean
         whole = [r for r in self.rows if r["type"] == "package" or not runs(r["value"])]
         self.unsafe = {"rows": len(self.rows) - len(whole), "cells": 0, "links": 0}
         self.rows = whole
@@ -246,8 +253,8 @@ class Feed:
         # What was withdrawn also leaves the cells of other rows that point to it.
         listed = {r["value"] for r in self.rows}
         for row in self.rows:
-            links = row["linked_to"].split(BAR)
-            kept = sorted((x for x in links if x in listed or not x), key=runs)  # a package can be named @scope/name, but may not come first
+            links = [x for x in row["linked_to"].split(BAR) if x]
+            kept = sorted((x for x in links if x in listed), key=runs)  # a package can be named @scope/name, but may not come first
             self.dropped += len(links) - len(kept)
             if runs(kept[0] if kept else ""):
                 self.unsafe["links"] += len(kept)
@@ -268,6 +275,8 @@ class Feed:
         for name, count in self.unsafe.items():
             if count:
                 print(f"::warning::{count} {name} that could run in a spreadsheet: left out of every file")  # GitHub shows it on the page of the run
+        if self.named:
+            print(f"::warning::{self.named} links with an e-mail address in them: left out of every file")
         if not self.rows:
             raise ValueError("the case repository holds no indicators")
         for row in self.rows:

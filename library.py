@@ -46,7 +46,7 @@ def read_entry(path):
     except yaml.MarkedYAMLError as error:
         line = f"line {error.problem_mark.line + 1}: " if error.problem_mark else ""
         raise ValueError(f"{line}{error.problem}") from None
-    except (yaml.YAMLError, ValueError, TypeError, RecursionError) as error:
+    except Exception as error:    # a tag such as !!int raises errors of its own kind for an odd value
         raise ValueError(f"{type(error).__name__}, this is not plain YAML text") from None
 
 
