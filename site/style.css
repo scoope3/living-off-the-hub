@@ -149,6 +149,7 @@ footer { margin-top: 4rem; padding-block: 1.5rem 2.5rem; border-top: 1px solid v
 .entry p + p { margin-top: 0.4rem; }
 
 /* Detection. */
+.top nav { flex-wrap: wrap; }
 .prose .rules { list-style: none; padding: 0; }
 .prose .rules li { max-width: none; padding-block: 1rem; border-top: 1px solid var(--line); }
 .prose .rules h3 { margin-top: 0; }

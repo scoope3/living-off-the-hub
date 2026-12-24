@@ -199,8 +199,8 @@ class Site:
         return {**count, "rules": len(x.get("rules", [])), "on_device": self.on_device(x)}
 
     def checks(self, x, slot):
-        """What to look for in one place. A check that no case has tested says so."""
-        untested = ' <span class="quiet">(not tested yet)</span>'
+        """What to look for in one place. A check that no case shows says so."""
+        untested = ' <span class="quiet">(not seen in a case yet)</span>'
         items = "".join(f'<li>{e(c["look_for"])}{untested if c["status"] == "suggested" else ""}</li>' for c in x["detection"][slot])
         return f"<ul>{items}</ul>"
 
@@ -230,13 +230,13 @@ class Site:
             logs = self.log_sources({"rules": [{"name": name}]})[0]
             rules += (f'<li><h3>{e(rule["title"])}</h3><p>{", ".join(map(link, users))}</p><p class="quiet">Needs: {e(logs)}. Level: {e(rule["level"])}.</p>'
                       f'<p><a href="rules/{e(path.name)}" download>Download<span class="sr"> the rule {e(rule["title"])}</span></a></p></li>')
-        without = [link(x) for x in self.entries if self.on_device(x) and not x.get("rules")]
-        rules += f'<li><p>No Sigma rule yet: {", ".join(without)}.</p></li>' if without else ""
+        without = [link(x) for x in self.entries if not x.get("rules")]
+        rules += f'<li><p>Techniques without a Sigma rule: {", ".join(without)}.</p></li>' if without else ""
         rules = f'<section><h2>Sigma rules</h2><ul class="rules">{rules}</ul></section>' if rules else ""
         feeds = ('<section><h2>Indicators</h2><p>The hosts, files, packages and repositories from the cases are in the '
                  '<a href="indicators.html">feeds</a>.</p></section>') if self.feed else ""
         body = f"""<div class="intro"><h1>Detection</h1>
-<p>What to look for, sorted by where it shows.</p></div>
+<p>What to look for, sorted by where it shows. The signs come from published cases, and an idea that no case has shown yet is marked.</p></div>
 <div class="prose">{looks}{rules}{feeds}</div>"""
         return self.page(f"Detection | {self.name}", "What to look for on a device, in network logs and on GitHub, with Sigma rules to download.", body, current="coverage")
 

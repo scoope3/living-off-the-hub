@@ -86,8 +86,7 @@ detection:
     basis:
     - windows-defender-cc-lure-repos
     - encrypted-powershell-kit
-  - look_for: A new remote-control service shows up that your own support did not install. In the game
-      case the client is hidden from the list of installed programs.
+  - look_for: A new remote-control service shows up that your own support did not install. In the fake game case the client is hidden from the list of installed programs.
     status: seen in cases
     basis:
     - github-game-lure-hidden-screenconnect

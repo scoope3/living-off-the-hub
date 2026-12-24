@@ -84,7 +84,7 @@ detection:
       github[.]io page.
     status: suggested
   - look_for: In the PowerShell script-block logs, look for one line that downloads a script and runs
-      it at once. The command behind these pages was not seen, but the README lures of other cases work
+      it at once. The command behind the github[.]io pages was not seen, but the README lures of other cases work
       this way. Windows keeps these logs only where they are switched on.
     status: suggested
   - look_for: A downloaded archive or installer has an unknown host as its recorded source, soon after

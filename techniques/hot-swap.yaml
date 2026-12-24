@@ -57,8 +57,7 @@ detection:
   account: []
   package_registry: []
   network:
-  - look_for: Search your logs for both the old and the new hosts, because a visit may have come before
-      or after the change.
+  - look_for: Search your logs for the old host in a download command and for the new one, such as powershell[.]lat and monolit[.]sbs, because a visit may have come before or after the change.
     status: suggested
   endpoint:
   - look_for: Look at the behaviour of the installer, such as Node.js unpacked by an MSI installer or

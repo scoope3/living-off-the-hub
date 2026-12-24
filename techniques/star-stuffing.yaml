@@ -63,7 +63,7 @@ detection:
   account: []
   package_registry: []
   network:
-  - look_for: Search your logs for connections to the hosts listed in the feeds.
+  - look_for: Search your logs for connections to the hosts named in the cracked-software case, the fake desktop app case and the MIOU case.
     status: suggested
   endpoint: []
 honest_lookalikes:

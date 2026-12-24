@@ -90,6 +90,8 @@ class Coverage(unittest.TestCase):
         exported = {x["id"]: x["coverage"] for x in json.loads(self.files["entries.json"])["entries"]}
         sections = dict(re.findall(r"<section><h2>([^<]*)</h2>(.*?)</section>", self.page, re.S))
         self.assertEqual(set(build.PLACES), set(build.SLOT_ORDER))
+        shown = [t for slot, t in build.PLACES.items() if any(x["detection"][slot] for x in self.site.entries)]
+        self.assertEqual(list(sections)[:len(shown)], shown)
         for slot, title in build.PLACES.items():
             groups = re.findall(r'<h3><a href="techniques/([a-z0-9-]+)\.html">.*?</h3>.*?<ul>(.*?)</ul>', sections.get(title, ""), re.S)
             entries = [x for x in self.site.entries if x["detection"][slot]]
@@ -99,12 +101,19 @@ class Coverage(unittest.TestCase):
                 self.assertEqual(len(items), len(x["detection"][slot]))
                 for item, c in zip(items, x["detection"][slot]):
                     self.assertTrue(item.startswith(build.e(c["look_for"])))
-                    self.assertEqual("(not tested yet)" in item, c["status"] == "suggested")
+                    self.assertEqual("(not seen in a case yet)" in item, c["status"] == "suggested")
         for x in self.site.entries:
             for slot in build.SLOT_ORDER:
                 seen = [c["status"] for c in x["detection"][slot]].count("seen in cases")
                 self.assertEqual(exported[x["id"]][slot], {"seen_in_cases": seen, "suggested": len(x["detection"][slot]) - seen})
             self.assertEqual(exported[x["id"]]["rules"], len(x.get("rules", [])))
+
+    def test_names_and_checks_are_escaped(self):
+        x = next(x for x in self.site.entries if x["detection"]["network"])
+        x["name"] = x["detection"]["network"][0]["look_for"] = "<b>bold</b>"
+        for page in (self.site.coverage_page(), self.site.entry(x)):
+            self.assertNotIn("<b>", page)
+            self.assertIn("&lt;b&gt;bold", page)
 
     def test_the_page_has_no_counts_or_gaps(self):
         for word in ("<table", " seen<", " suggested<", ">gap<", ">none<"):
@@ -119,10 +128,10 @@ class Coverage(unittest.TestCase):
                 for c in x["detection"][slot]:
                     self.assertIn(f"<li>{build.e(c['look_for'])}", page)
 
-    def test_techniques_on_the_device_without_a_rule_are_named(self):
-        named = self.page.partition("No Sigma rule yet: ")[2].partition("</p>")[0]
+    def test_techniques_without_a_rule_are_named(self):
+        named = self.page.partition("Techniques without a Sigma rule: ")[2].partition("</p>")[0]
         self.assertEqual(set(re.findall(r'techniques/([a-z0-9-]+)\.html', named)),
-                         {x["id"] for x in self.site.entries if self.site.on_device(x) and not x.get("rules")})
+                         {x["id"] for x in self.site.entries if not x.get("rules")})
 
     @unittest.skipUnless(sigma, "left to the library tests, because a failure in the website job would stop the feeds")
     def test_every_rule_is_listed_with_its_log(self):

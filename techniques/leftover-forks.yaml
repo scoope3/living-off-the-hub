@@ -48,8 +48,7 @@ seen_in:
     forks were made after those reports.
 detection:
   repository:
-  - look_for: Before you run a copy, open the start-up file (__init__.py) of every folder in it. In the
-      MIOU tools of the case, the loader sits in such a file, in a folder with a harmless name.
+  - look_for: Before you run a copy, open the start-up file (__init__.py) of every folder in it. In the MIOU tools, the loader sits in such a file, in a folder with a harmless name.
     status: seen in cases
     basis:
     - fake-mcp-servers-clipboard-wallet-swap
@@ -63,8 +62,7 @@ detection:
     basis:
     - fake-mcp-servers-clipboard-wallet-swap
   endpoint:
-  - look_for: Compare the folders cloned from GitHub with the hashes of the loader files listed with the
-      case. The loader differs between repositories, so a folder without a match can still be bad.
+  - look_for: Compare the folders cloned from GitHub with the hashes of the loader files listed with the MIOU case. The loader differs between repositories, so a folder without a match can still be bad.
     status: suggested
 honest_lookalikes:
 - Forking is a normal way to work on GitHub, and a fork is not malicious for that reason alone.
