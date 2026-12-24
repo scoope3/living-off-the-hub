@@ -307,7 +307,7 @@ class Site:
             way("False positive", "A rule, a check or an indicator that matches something harmless.", "correction", "Open the false positive form"))
         private = f'<a href="{repo}/security/advisories/new" rel="noopener noreferrer">private report</a>'
         body = f"""<div class="intro"><h1>Contribute</h1>
-<p>Send a technique, a detection rule, a correction or a false positive with a form on GitHub. You need a GitHub account, and everything you send is public.</p></div>
+<p>Send a technique, a detection rule, a correction or a false positive with a form on GitHub. You need a GitHub account, and everything in a form is public.</p></div>
 <ul class="feeds" aria-label="What to send">{"".join(ways)}</ul>
 <div class="prose">
 <section><h2>Leave out</h2>

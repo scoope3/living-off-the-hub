@@ -457,7 +457,10 @@ def sample_shape(data):
 
 def pull_request_problems(root, cases=None):
     """What is wrong with tests/samples/ and templates/."""
-    config = library.settings(root)[0]
+    try:
+        config = library.settings(root)[0]
+    except (yaml.YAMLError, ValueError, OSError):
+        return []    # findings() names this one
     name_rx = names_pattern(case_names(cases)) if cases else None
     rules = {path.stem for path in (root / "rules").glob("*.yml")}
     out = []

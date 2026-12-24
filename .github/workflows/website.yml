@@ -40,10 +40,11 @@ jobs:
         if: github.event_name == 'pull_request'
         run: python check.py --pull-request --cases ../groundwork
         working-directory: library
-      # On the main branch an entry that fails the check is left out below. Its tests then fail too, and the tests of the feeds decide.
+      # On the main branch a file that fails the check may not stop the feeds: a bad entry is left out below, and samples are not published.
+      # The tests for that file then fail too, and the tests of the feeds decide.
       - run: |
           python -m unittest discover tests && exit 0
-          if [ "$GITHUB_EVENT_NAME" = pull_request ] || python check.py; then exit 1; fi
+          if [ "$GITHUB_EVENT_NAME" = pull_request ] || python check.py --pull-request; then exit 1; fi
           python -m unittest discover tests -p test_feed.py
         working-directory: library
       - id: site
