@@ -161,6 +161,8 @@ footer { margin-top: 4rem; padding-block: 1.5rem 2.5rem; border-top: 1px solid v
 .prose .rules h3 { margin-top: 0; }
 .prose .rules p + p { margin-top: 0.2rem; }
 @media (max-width: 42rem) {
+  .top nav { gap: 0; }
+  .top nav a { padding: 0.5rem 0.6rem; }
   .coverage, .coverage tbody, .coverage tr, .coverage th, .coverage td { display: block; }
   .coverage thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
   .coverage tr { padding-block: 0.9rem; border-top: 1px solid var(--line); }

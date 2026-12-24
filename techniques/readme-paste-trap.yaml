@@ -127,11 +127,10 @@ prevention:
 - kind: block
   advice: Block the delivery hosts in the feeds.
   basis:
-  - windows-defender-cc-lure-repos
   - encrypted-powershell-kit
 - kind: allow-list
-  advice: Allow only the remote-control product of your own support team, and compare the client
-    code in its service name with your own.
+  advice: Before you allow a remote-control client, compare the client code in its service name with
+    your own.
   basis:
   - github-game-lure-hidden-screenconnect
 - kind: switch on

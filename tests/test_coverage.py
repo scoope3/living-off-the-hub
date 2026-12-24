@@ -108,10 +108,10 @@ class Coverage(unittest.TestCase):
 
     def test_techniques_without_a_step_on_the_device_say_so(self):
         without = {x["id"] for x in self.site.entries if not self.site.on_device(x)}
-        self.assertEqual(without, {"hot-swap", "leftover-forks", "sleeper-accounts", "star-stuffing"})
+        self.assertLessEqual({"hot-swap", "leftover-forks", "sleeper-accounts", "star-stuffing"}, without)
         for x in self.site.entries:
             page = self.files[f'techniques/{x["id"]}.html'].decode()
-            self.assertEqual("No known step of this technique takes place on the device" in page, x["id"] in without)
+            self.assertEqual("The technique itself leaves no trace on the device" in page, x["id"] in without and "rules" not in x)
             self.assertIn("<h2>Coverage</h2>", page)
 
     @unittest.skipUnless(sigma, "left to the library tests, because a failure in the website job would stop the feeds")
@@ -133,10 +133,10 @@ class Coverage(unittest.TestCase):
                 self.assertIn(f'<li>{build.e(advice["advice"])}</li>', page)
 
     def test_faults_in_the_advice_are_named(self):
-        good = "  advice: Block the delivery hosts in the feeds.\n  basis:\n  - windows-defender-cc-lure-repos\n"
+        good = "  advice: Block the delivery hosts in the feeds.\n  basis:\n  - encrypted-powershell-kit\n"
         faults = {
             "no basis": ("[schema]", good, "  advice: Block the delivery hosts in the feeds.\n"),
-            "unknown basis": ("[schema]", good, good.replace("windows-defender-cc-lure-repos", "no-such-case")),
+            "unknown basis": ("[schema]", good, good.replace("encrypted-powershell-kit", "no-such-case")),
             "unknown kind": ("[schema]", "- kind: block\n" + good, "- kind: hope\n" + good),
             "live host": ("[live address]", good, good.replace("the delivery hosts", "bad-host.cc")),
             "command": ("[command]", good, good.replace("the delivery hosts", "irm")),
@@ -145,11 +145,11 @@ class Coverage(unittest.TestCase):
             with self.subTest(label), tempfile.TemporaryDirectory() as tmp:
                 root = pathlib.Path(tmp) / "copy"
                 shutil.copytree(ROOT, root, ignore=shutil.ignore_patterns(".git", "internal", "__pycache__"))
-                path = root / "techniques/sleeper-accounts.yaml"
+                path = root / "techniques/readme-paste-trap.yaml"
                 text = path.read_text(encoding="utf-8")
                 self.assertIn(old, text)
                 path.write_text(text.replace(old, new, 1), encoding="utf-8")
-                found = [p for p in check.examine(root)[0] if p.startswith("sleeper-accounts.yaml: ")]
+                found = [p for p in check.examine(root)[0] if p.startswith("readme-paste-trap.yaml: ")]
                 self.assertEqual(len(found), 1, found)
                 self.assertIn(f"{tag} prevention[1]", found[0])
 

@@ -65,10 +65,6 @@ for_visitors:
   what_to_do:
   - Don't run or download anything from the account, and report the repository.
 prevention:
-- kind: block
-  advice: Block the delivery hosts in the feeds.
-  basis:
-  - windows-defender-cc-lure-repos
 - kind: allow-list
   advice: Don't put a repository on an allow-list because its account is old.
   basis:

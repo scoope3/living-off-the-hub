@@ -83,8 +83,7 @@ for_visitors:
   - If you forked such a tool yourself, delete your fork.
 prevention:
 - kind: block
-  advice: Block the servers of the loaders, because a block on the original repository does not
-    cover its forks.
+  advice: Don't rely on a block of the original repository, because it does not cover the forks.
   basis:
   - fake-mcp-servers-clipboard-wallet-swap
 report_to:

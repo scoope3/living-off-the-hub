@@ -100,11 +100,6 @@ for_visitors:
   - Remove the name from the settings of your AI tool.
   - If you maintain a project, register the package name before your instructions use it.
 prevention:
-- kind: block
-  advice: Block the package names weex-mcp and mcp-aevo-server.
-  basis:
-  - mcp-aevo-server-unclaimed-name
-  - weex-mcp-unclaimed-name
 - kind: allow-list
   advice: Allow a package only after someone has checked its publisher and its upload date in the
     package store.

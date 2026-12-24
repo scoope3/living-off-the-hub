@@ -113,10 +113,6 @@ prevention:
   basis:
   - fake-desktop-app-share-links
   - windows-defender-cc-lure-repos
-- kind: allow-list
-  advice: Allow Node.js only where it was installed on purpose.
-  basis:
-  - fake-desktop-app-share-links
 - kind: switch on
   advice: Switch on logs for new files, and watch the exclusion list of Microsoft Defender.
   basis:

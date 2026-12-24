@@ -376,7 +376,7 @@
     },
     "prevention": {
       "type": "array",
-      "description": "What an organisation can block, allow or switch on. Optional, and only what a published case supports.",
+      "description": "What an organisation can block, allow or switch on. Optional, and only what the entry or a case supports. The basis names the case that shows the behaviour.",
       "items": {
         "type": "object",
         "additionalProperties": false,
