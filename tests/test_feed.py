@@ -510,7 +510,7 @@ class FeedTest(unittest.TestCase):
 
     def test_the_page_names_only_warnings_that_the_column_holds(self):
         files = self.files()
-        self.assertIn("Some repositories and e-mail addresses may belong to victims. The warning column in the CSV marks what is not for detection.", files["indicators.html"])
+        self.assertIn("Some repositories and e-mail addresses may belong to victims. The warning column in the CSV marks the e-mail addresses, but not the repositories.", files["indicators.html"])
         warnings = {r["type"]: r["warning"] for r in csv.DictReader(io.StringIO(files["feed/all.csv"]))}
         self.assertEqual((warnings["email"], warnings["ip"]), ("may belong to a victim", "not for detection"))
         self.assertEqual(warnings["url"], "")    # so the page may not say that the column marks repositories

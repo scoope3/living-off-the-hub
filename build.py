@@ -315,7 +315,7 @@ class Site:
             way("Host list", "Only the domains and IP addresses for detection, one on each line.", "feed/hosts.txt"))
         body = f"""<div class="intro"><h1>Feeds</h1>
 <p>One list of {self.feed.count} indicators in four formats. Last updated {self.history.updated}.</p>
-<p>Some repositories and e-mail addresses may belong to victims. The warning column in the CSV marks what is not for detection.</p></div>
+<p>Some repositories and e-mail addresses may belong to victims. The warning column in the CSV marks the e-mail addresses, but not the repositories.</p></div>
 <ul class="feeds">{"".join(ways)}</ul>"""
         return self.page(f"Feeds | {self.name}", "All indicators behind the techniques as CSV, STIX 2.1, a MISP feed and a host list.", body, current="indicators")
 
