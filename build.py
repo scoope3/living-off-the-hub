@@ -141,7 +141,7 @@ class Site:
         def add(title, inner):
             sections.append(f"<section><h2>{title}</h2>{inner}</section>")
 
-        add("The lure", f'<p>{e(x["what_the_visitor_sees"])}</p>')
+        add("The instructions" if x["repository_role"] == "honest" else "The lure", f'<p>{e(x["what_the_visitor_sees"])}</p>')
         how = f'<ol class="steps">{"".join(f"<li>{e(s)}</li>" for s in x["how_it_works"])}</ol>'
         if x["variants"]:
             how += f'<h3>Variants</h3>{ul(x["variants"])}'
