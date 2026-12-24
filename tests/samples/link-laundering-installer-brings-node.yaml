@@ -1,0 +1,11 @@
+# Written for the tests from what the case page describes. No recorded event of an attack is here.
+match:
+- {Image: 'C:\Windows\System32\msiexec.exe', TargetFilename: 'C:\Users\u\AppData\Local\Sample App\node.exe'}
+- {Image: 'C:\Windows\SysWOW64\msiexec.exe', TargetFilename: 'C:\Program Files\Sample App\runtime\node.exe'}
+- {Image: 'C:\Windows\System32\MSIEXEC.EXE', TargetFilename: 'C:\ProgramData\Sample\Node.exe'}
+no_match:
+- {Image: 'C:\Windows\System32\msiexec.exe', TargetFilename: 'C:\Program Files\nodejs\node.exe'}
+- {Image: 'C:\Windows\System32\msiexec.exe', TargetFilename: 'C:\Program Files (x86)\nodejs\node.exe'}
+- {Image: 'C:\Windows\System32\msiexec.exe', TargetFilename: 'C:\Program Files\Sample App\app.exe'}
+- {Image: 'C:\Windows\System32\msiexec.exe', TargetFilename: 'C:\Program Files\Sample App\my-node.exe'}
+- {Image: 'C:\Users\u\AppData\Local\Sample\setup.exe', TargetFilename: 'C:\Users\u\AppData\Local\Sample\node.exe'}

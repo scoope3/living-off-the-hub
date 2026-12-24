@@ -78,6 +78,12 @@ for_visitors:
   what_to_do:
   - Judge the project by its maker, its code and its history.
   - If the page also offers paid software for free, leave it and report it.
+prevention:
+- kind: allow-list
+  advice: Don't put a repository or a tool on an allow-list because of its star count.
+  basis:
+  - fake-desktop-app-share-links
+  - fake-mcp-servers-clipboard-wallet-swap
 report_to:
 - Report the repository to GitHub and say why its stars look out of place.
 attack: []

@@ -105,6 +105,15 @@ for_visitors:
   - If you downloaded a file, delete it without opening it.
   - If you ran a command or a file, take the computer off the network and treat it as compromised. Change
     your passwords from a different device and sign out of all other sessions.
+prevention:
+- kind: block
+  advice: Block the outside hosts in the feeds.
+  basis:
+  - github-lure-page-hops
+- kind: switch on
+  advice: Switch on DNS and proxy logs, so that past connections to these hosts can be found.
+  basis:
+  - github-lure-page-hops
 report_to:
 - Report both the repository and its website to GitHub, and report the outside host to its registrar or
   hosting provider.

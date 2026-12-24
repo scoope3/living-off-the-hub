@@ -64,6 +64,11 @@ for_visitors:
     copy of paid software, is a warning sign.
   what_to_do:
   - Don't run or download anything from the account, and report the repository.
+prevention:
+- kind: allow-list
+  advice: Don't put a repository on an allow-list because its account is old.
+  basis:
+  - windows-defender-cc-lure-repos
 report_to:
 - Report the repositories that carry a lure to GitHub, and mention related accounts with the reason you
   link them.

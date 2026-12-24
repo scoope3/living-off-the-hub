@@ -100,6 +100,14 @@ rules:
   about: This rule catches PowerShell that opens a password-protected archive with a portable 7-Zip or
     with an unpacker in the temporary folder, and it needs logging of process starts with their command
     lines switched on, for example in Sysmon (event 1).
+- name: readme-paste-trap-hidden-program-entry
+  about: This rule catches PowerShell that hides a program from the list of installed programs, and
+    it needs logging of the uninstall entries in the registry switched on, for example in Sysmon
+    (event 13).
+- name: readme-paste-trap-temporary-folder-exclusion
+  about: This rule catches a new Microsoft Defender exclusion for a path in a temporary folder, and
+    it needs logging of the Defender exclusions in the registry switched on, for example in Sysmon
+    (event 13).
 honest_lookalikes:
 - Honest projects can offer a one-line installer too, so the line alone proves nothing. Look at who runs
   the host it fetches from, and whether the project offers something you would normally pay for.
@@ -115,6 +123,22 @@ for_visitors:
     you trust, and sign out of all other sessions.
   - Move money from any wallet on that computer to a new wallet made on a clean device.
   - It is safer to reinstall the system than to remove one program.
+prevention:
+- kind: block
+  advice: Block the delivery hosts in the feeds.
+  basis:
+  - encrypted-powershell-kit
+- kind: allow-list
+  advice: Before you allow a remote-control client, compare the client code in its service name with
+    your own.
+  basis:
+  - github-game-lure-hidden-screenconnect
+- kind: switch on
+  advice: Switch on PowerShell script-block logs, logs of process starts with their command lines,
+    and logs of registry changes.
+  basis:
+  - github-game-lure-hidden-screenconnect
+  - encrypted-powershell-kit
 report_to:
 - Use GitHub's own form for reporting a repository or an account.
 - Report the host named in the command to its registrar or hosting provider.

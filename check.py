@@ -47,7 +47,7 @@ PATTERN_LENGTH = 120
 UNSEEN = re.compile(r"[^\n -~]|#|<<")    # the page shows the file itself, and the parser drops comments and merged keys
 UNSEEN_TOKENS = (yaml.DirectiveToken, yaml.AnchorToken, yaml.TagToken)
 PART = re.compile(r"(?:selection|filter)(?:_[a-z]{1,16}){0,3}")
-FIELD = re.compile(r"(?:ScriptBlockText|Image|OriginalFileName|ParentImage|CommandLine|TargetObject|Details)"
+FIELD = re.compile(r"(?:ScriptBlockText|Image|OriginalFileName|ParentImage|CommandLine|TargetObject|TargetFilename|Details)"
                    r"(?:\|(?:contains|startswith|endswith|all|re|i)){0,3}")
 CONDITION_WORDS = {"and", "or", "not", "all", "1", "of", "them", "(", ")"}
 PROGRAM = re.compile(r"[\w-]+\.exe", re.I)
@@ -343,6 +343,10 @@ def examine(root, cases=None):
                     w = "CHANGELOG.md" if key == "corrections-log" else f"cases/{key}/index.md"
                     if not (cases / w).is_file():
                         add(f"[case link] {w} does not exist in {cases}")
+        for key in [k for advice in entry.get("prevention", []) for k in advice["basis"]] if cases else []:
+            w = "CHANGELOG.md" if key == "corrections-log" else f"cases/{key}/index.md"
+            if not (cases / w).is_file():
+                add(f"[case link] {w} does not exist in {cases}")
         for rule in [] if library.from_report(entry) else entry.get("rules", []):
             used.add(rule["name"])
             if library.rule_path(root, rule["name"]) not in rules:

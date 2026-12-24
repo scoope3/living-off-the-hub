@@ -78,6 +78,17 @@ for_visitors:
   what_to_do:
   - Don't use the command or the link, even if it was judged safe before.
   - If you report the repository, give the date on which you saw it and the host it named then.
+prevention:
+- kind: block
+  advice: Block both the old and the new hosts in the feeds.
+  basis:
+  - windows-defender-cc-lure-repos
+  - github-lure-page-hops
+- kind: switch on
+  advice: Switch on DNS and proxy logs, so that visits from before and after a change can be found.
+  basis:
+  - windows-defender-cc-lure-repos
+  - github-lure-page-hops
 report_to:
 - Report the repository to GitHub, because a report about the host alone can leave the page online.
 - Report the new host to its registrar or hosting provider.
