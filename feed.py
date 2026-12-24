@@ -33,9 +33,11 @@ NO_DETECTION = "not for detection"
 FILE = "File named in the case"  # the description of a hash that is only in the case's list of files
 BAR = " | "  # between several links, addresses or descriptions in one cell
 HOST = re.compile(r"(?=.{4,253}$)([a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?\.)+[a-z][a-z0-9-]{1,62}")
-MAIL = re.compile(r"[\w.+-]+@(?:[a-z0-9-]+\.)+[a-z]{2,24}(?![\w-])", re.I)  # not name@1.2.3 of a package, not a /@user/ path
+MAIL = re.compile(r"(?<![\w.+-])[\w.+-]+@(?:[a-z0-9-]+\.)+[a-z]{2,24}(?![\w-])", re.I)  # not name@1.2.3 of a package, not a /@user/ path
 PROVIDER = re.compile(r"://[^/?#\\\s]*@(?:gmail|googlemail|outlook|hotmail|live|msn|yahoo|ymail|icloud|me|mac|aol|gmx|web|proton|protonmail|pm|mail|yandex|qq"
-                      r"|163|126|zoho|tutanota)(?:\.[a-z]{2,3}){1,2}(?![\w.-])", re.I)  # of a link: a mail provider as its host
+                      r"|163|126|zoho|tutanota|tuta|fastmail|foxmail|naver|daum|hanmail|t-online|freenet|comcast|verizon|att|sbcglobal|cox|btinternet|orange"
+                      r"|wanadoo|libero|rediffmail|sina|sohu|139|hey|duck|mailbox|posteo|seznam|wp|onet|interia|rambler|bk|inbox|list"
+                      r"|users\.noreply\.github)(?:\.[a-z]{2,3}){1,2}(?!\.?[\w-])", re.I)  # of a link: a mail provider as its host
 USERINFO = re.compile(r"((?<![^\s'\"(])[a-z][a-z0-9+.-]*://[^/?#\\\s]*)@", re.I)  # of a link: up to the last @ before its host
 # Services everybody uses. One of these as a bare host is a mistake in the source, and blocking it would hurt people.
 SHARED = {"github.com", "github.io", "githubusercontent.com", "raw.githubusercontent.com", "gitlab.com", "google.com", "share.google",
@@ -45,7 +47,7 @@ SHARED = {"github.com", "github.io", "githubusercontent.com", "raw.githubusercon
           "medium.com", "youtube.com", "youtu.be", "bit.ly", "discord.gg", "discordapp.com", "cdn.discordapp.com", "codeload.github.com",
           "objects.githubusercontent.com", "gist.githubusercontent.com", "bitbucket.org", "huggingface.co", "registry.npmjs.org",
           "files.pythonhosted.org", "pythonhosted.org", "windows.net", "azurewebsites.net", "cloudfront.net", "apple.com", "pypi.org", "npmjs.com", "microsoft.com", "amazonaws.com"}
-# The next three sets are also used to read the history. After a change of one of them, an indicator that was sent can be missing without
+# The next three sets, and MAIL, USERINFO and PROVIDER above, are also used to read the history. After a change of one of them, an indicator that was sent can be missing without
 # being revoked, or a revoked id can be live again. Such a change first needs a record of the ids already sent, which does not exist yet.
 # The evidence that marks a host or a link for detection, by the rule of Groundwork's own feed files.
 DETECT = {"lure_repo", "lure_delivery_domain", "lure_page_host", "lure_page_site", "next_stage_host", "archive_path_host", "clickfix_page_host",
@@ -106,9 +108,15 @@ def runs(text):
     return unicodedata.normalize("NFKC", text).lstrip()[:1] in tuple("=+-@")
 
 
+def decoded(link):
+    """A link as it is, and with its percent signs decoded once and twice."""
+    once = urllib.parse.unquote(link)
+    return [unicodedata.normalize("NFKC", x) for x in (link, once, urllib.parse.unquote(once))]
+
+
 def holds_mail(text):
     """Whether a text holds an e-mail address. A lure link can name a brand before its host, as in https://brand.example@evil.example/x, and that
-    is none. What stands before the host is searched on its own, decoded, and a mail provider as the host makes it an address."""
+    is none. What stands before the host is searched on its own, decoded, and a mail provider as the host makes it an address. A name at any other host cannot be told from a brand."""
     apart = USERINFO.sub(lambda m: unicodedata.normalize("NFKC", urllib.parse.unquote(m[1])) + " ", text)
     return bool(MAIL.search(apart) or PROVIDER.search(text))
 
@@ -240,7 +248,7 @@ class Feed:
         # A stranger can choose an e-mail address or another cell that a spreadsheet could run. It must not stop the feeds, so it is left out here,
         # where the history is read too: a row with such a value, and any other such cell alone.
         # So is a link that holds an address, with every cell that points to it.
-        clean = [r for r in self.rows if r["type"] != "url" or not holds_mail(r["value"])]
+        clean = [r for r in self.rows if r["type"] != "url" or not any(map(holds_mail, decoded(r["value"])))]
         self.named, self.rows = len(self.rows) - len(clean), clean
         whole = [r for r in self.rows if r["type"] == "package" or not runs(r["value"])]
         self.unsafe = {"rows": len(self.rows) - len(whole), "cells": 0, "links": 0}

@@ -12,6 +12,7 @@ import shutil
 import subprocess
 import sys
 import tempfile
+import time
 import unittest
 import uuid
 from unittest import mock
@@ -386,7 +387,9 @@ class FeedTest(unittest.TestCase):
         before, path = self.files(), self.repo / "cases/one/indicators.csv"
         good = path.read_text()
         for link in ("https://x.example/a@b.example", "https://x.example/?u=https://a@b.example", "https://a@b.example@x.example/", "https://somebody@gmail.com/",
-                     "https://somebody@yahoo.co.uk:8080/x", "https://a%40b.example@x.example/", "https://a@b%2Eexample@x.example/", "https://a\uff20b.example@x.example/"):
+                     "https://somebody@yahoo.co.uk:8080/x", "https://a%40b.example@x.example/", "https://a@b%2Eexample@x.example/", "https://a\uff20b.example@x.example/",
+                     "https://somebody@gmail.com./", "https://somebody@gmail.com.:443", "https://somebody@users.noreply.github.com/", "https://somebody@t-online.de",
+                     "https://x.example/?e=a%40b.example", "https://a%2540b.example@x.example/", "https://somebody%40gmail.com/", "https://somebody@gmail%2Ecom/"):
             with self.subTest(link):
                 path.write_text(good)
                 self.row("url", link, evidence="lure_page_host")
@@ -400,12 +403,15 @@ class FeedTest(unittest.TestCase):
             self.assertFalse(feed.holds_mail(link), link)
 
     def test_an_empty_part_between_two_links_stops_nothing(self):
-        path = self.repo / "cases/one/indicators.csv"
         self.row("url", "https://pages.example/x/y", evidence="lure_page_host", link="bad.example | ")
         self.add_to_day_files(("url", "https://pages.example/x/y"))
-        self.assertIn("pages.example", path.read_text())
-        links = {r["value"]: r["linked_to"] for r in json.loads(self.files()["feed/all.json"])["indicators"]}
-        self.assertEqual(links["https://pages.example/x/y"], ["bad.example"])
+        links = {r["value"]: r["linked_to"] for r in csv.DictReader(io.StringIO(self.files()["feed/indicators.csv"]))}
+        self.assertEqual(links["https://pages.example/x/y"], "bad.example")
+
+    def test_the_search_for_an_address_is_fast_on_a_long_text(self):
+        start = time.monotonic()
+        self.assertFalse(feed.holds_mail("a" * 100_000))
+        self.assertLess(time.monotonic() - start, 5)
 
     def test_a_link_with_a_brand_before_its_host_stops_nothing(self):
         """The brand and the host look like an e-mail address together. The link goes out as the case has it, also where another row points to it."""
