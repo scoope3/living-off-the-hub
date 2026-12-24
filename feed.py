@@ -97,11 +97,16 @@ def plain(word):
     return word if re.fullmatch("[a-z0-9_]{1,40}", word) else "(not a plain word)"
 
 
+def runs(text):
+    """Whether a spreadsheet could run a cell with this text."""
+    return unicodedata.normalize("NFKC", text).lstrip()[:1] in tuple("=+-@")
+
+
 def safe(text, address=False, package=False):
     """The checks of a cell on finished text, because joined cells and copied objects are new text."""
     if any(unicodedata.category(c) in ("Cc", "Cf", "Zl", "Zp") for c in text):
         raise ValueError("a cell of the full list holds a control character")
-    if not package and unicodedata.normalize("NFKC", text).lstrip()[:1] in tuple("=+-@"):
+    if not package and runs(text):
         raise ValueError("a cell of the full list could run in a spreadsheet")
     if not address and MAIL.search(text):
         raise ValueError("a cell of the full list holds an e-mail address in the wrong place")
@@ -221,11 +226,21 @@ class Feed:
                                       "evidence_types": "file_hash", "description": FILE})
         if any(cell is None for row in self.rows for cell in row.values()):
             raise ValueError("a row of a case is not complete")
+        # A stranger can choose an e-mail address or another cell that a spreadsheet could run. It must not stop the feeds, so it is left out here,
+        # where the history is read too: a row with such a value, and any other such cell alone.
+        whole = [r for r in self.rows if r["type"] == "package" or not runs(r["value"])]
+        self.unsafe = {"rows": len(self.rows) - len(whole), "cells": 0}
+        self.rows = whole
+        for row in self.rows:
+            for key in COLUMNS:
+                if key not in ("type", "value", "case", "linked_to") and runs(row[key]):
+                    row[key] = ""
+                    self.unsafe["cells"] += 1
         # What was withdrawn also leaves the cells of other rows that point to it.
         listed = {r["value"] for r in self.rows}
         for row in self.rows:
             links = row["linked_to"].split(BAR)
-            kept = [x for x in links if x in listed or not x]
+            kept = [x for x in links if x in listed and not runs(x) or not x]
             self.dropped += len(links) - len(kept)
             row["linked_to"] = BAR.join(kept)
         self.stix_objects, self.misp_attributes = {}, {}
@@ -240,6 +255,9 @@ class Feed:
         """Stop at a row that must not be sent, and tell the build log what was left out."""
         for name, count in sorted(self.strange.items()):
             print(f"unknown indicator type {name} on {count} rows: left out of every file")
+        for name, count in self.unsafe.items():
+            if count:
+                print(f"{count} {name} that could run in a spreadsheet: left out of every file")
         if not self.rows:
             raise ValueError("the case repository holds no indicators")
         for row in self.rows:

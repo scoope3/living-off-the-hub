@@ -371,12 +371,49 @@ class FeedTest(unittest.TestCase):
         self.assertEqual({r["warning"] for r in csv.DictReader(io.StringIO(files["feed/all.csv"])) if r["type"] == "sha256"}, {""})
 
     def test_bad_input_stops_the_build(self):
-        for rows in ([], [("domain", "=1+1", "", True, [])], [("url", " =1+1", "", True, [])], [("url", "\uff1d1", "", True, [])],
-                     [("url", "a\u202eb", "", True, [])], [("domain", "github.com", "", True, [])], [("domain", "vercel.app", "", True, [])], [("ip", "224.0.0.1", "", True, [])], [("domain", "x y#z", "", True, [])],
+        for rows in ([], [("url", "a\u202eb", "", True, [])], [("domain", "github.com", "", True, [])], [("domain", "vercel.app", "", True, [])], [("ip", "224.0.0.1", "", True, [])], [("domain", "x y#z", "", True, [])],
                      [("ip", "0.0.0.0/0", "", True, [])], [("url", "https://x.example/a@b.example", "", True, [])]):
             with self.subTest(rows):
                 self.write(rows)
                 self.assertRaises(ValueError, self.files)
+
+    def test_a_cell_that_a_spreadsheet_could_run_stops_nothing(self):
+        """A stranger can choose it, such as the e-mail address of a commit. Such a value leaves its row out, and another cell only itself."""
+        path, clean = self.repo / "cases/one/indicators.csv", self.files()
+        good = path.read_text()
+        odd = ["=x@example.org", "+x@example.org", "-x@example.org", " =x@example.org", "\uff1dx@example.org"]
+        self.add_to_day_files(*(("email-src", value) for value in odd))
+        for kind, value in [("email", value) for value in odd] + [("url", "@1"), ("domain", "=1+1")]:
+            with self.subTest(value), contextlib.redirect_stdout(io.StringIO()) as said:
+                path.write_text(good + f"{kind},{value},{EVIDENCE[kind]},operator,role,words,https://github.com/a/<b>,2026-01-01,,readme,\n")
+                self.assertEqual(self.files(), clean)
+                self.assertIn("1 rows that could run in a spreadsheet: left out of every file\n", said.getvalue())
+        for cell in ("role", "words", "readme", "operator"):
+            with self.subTest(cell), contextlib.redirect_stdout(io.StringIO()) as said:
+                path.write_text(HEAD + good.removeprefix(HEAD).replace(f",{cell},", ",=1+1,", 1))
+                for name in ("feed/indicators.csv", "feed/all.csv"):
+                    rows = self.table(name)
+                    self.assertEqual(len(rows), len(ROWS))
+                    self.assertNotIn("=1+1", [text for row in rows for text in row.values()])
+                self.assertIn("1 cells that could run in a spreadsheet: left out of every file\n", said.getvalue())
+        path.write_text(good.replace(",words,,", ",words,https://github.com/a/<b> | =1+1,", 1))
+        with contextlib.redirect_stdout(io.StringIO()):
+            self.assertEqual([r["linked_to"] for r in self.table("feed/indicators.csv")][0], "https://github.com/a/<b>")
+        self.add_to_day_files(("package", "@some/tool"), ("other", "@some/tool"))    # the value of a package may start like that, a link to it may not
+        path.write_text(good.replace(",words,,", ",words,https://github.com/a/<b> | @some/tool,", 1)
+                        + "package,@some/tool,malicious_package,operator,role,words,,2026-01-01,,readme,\n")
+        with contextlib.redirect_stdout(io.StringIO()):
+            self.assertEqual([r["linked_to"] for r in self.table("feed/all.csv") if r["type"] == "domain"], ["https://github.com/a/<b>"])
+
+    def test_such_an_address_in_an_old_commit_changes_no_time(self):
+        self.add_to_day_files(("email-src", "=x@example.org"), ("email", "=x@example.org"))
+        path, before = self.repo / "cases/one/indicators.csv", self.files()
+        good = path.read_text()
+        path.write_text(good + "email,=x@example.org,lure_commit_author,operator,role,words,,2026-01-01,,readme,\n")
+        self.commit("2099-01-01T00:00:00Z")
+        path.write_text(good)
+        self.commit("2099-01-02T00:00:00Z")
+        self.assertEqual(before, self.files() | {"indicators.html": before["indicators.html"]})
 
     # --- the feeds of all indicators
 

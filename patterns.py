@@ -1,17 +1,27 @@
 """Whether a regular expression repeats a part in a way that can take minutes on a short text, such as (\\w+\\s?)+,
-or holds many repeats side by side that share signs, such as \\w*\\w*\\w*\\w*."""
+or holds many repeats that can share one text in very many ways, such as \\w*\\w*\\w*\\w*."""
+import functools
 import itertools
 import math
 import re
+import typing
 
 parser, codes = re._parser, re._constants
-SIGNS = [chr(i) for i in range(128)] + ["\u00e9"]    # one sign stands for everything outside ASCII
+# The signs that stand for all signs: Latin letters, dashes and quotation marks, and from the rest a letter, a digit, a space and another sign for each
+# part of Unicode. A pattern that names a sign outside them cannot be followed.
+SIGNS = [*map(chr, range(256)), *map(chr, range(0x2000, 0x2070)),
+         *"\u0436\u0660\u3000\u3001\u4e00\uff10\uffff\U0001d7ce\U0001f600\U00020000\U0010ffff"]
+EVERY = frozenset(SIGNS)
 CLASSES = {codes.CATEGORY_DIGIT: r"\d", codes.CATEGORY_NOT_DIGIT: r"\D", codes.CATEGORY_SPACE: r"\s",
            codes.CATEGORY_NOT_SPACE: r"\S", codes.CATEGORY_WORD: r"\w", codes.CATEGORY_NOT_WORD: r"\W"}
 REPEATS = (codes.MAX_REPEAT, codes.MIN_REPEAT, codes.POSSESSIVE_REPEAT)
 CHOICES = 32            # alternatives of one repeated part that are followed
 LONG = 100              # the signs of a short text: no repeat can take more of them
-WAYS = 1_000_000        # ways to share such a text between repeats side by side
+STEPS = 40_000_000      # steps through such a text, about half a second
+ROWS = 64               # rows of repeats that are followed on their own
+NESTED = "repeats a part that repeats itself, which can take minutes on a short text"
+CROWDED = ("holds several repeats that can share one text in many ways, which can take very long on a long text. "
+           "To look for several words, list them under contains|all")
 
 
 class Unclear(Exception):
@@ -20,6 +30,9 @@ class Unclear(Exception):
 
 def signs(op, value):
     """The signs that one element can match, in both cases."""
+    named = [value] if op in (codes.LITERAL, codes.NOT_LITERAL) else value if op is codes.RANGE else []
+    if not EVERY.issuperset(map(chr, named)):
+        raise Unclear
     if op is codes.LITERAL:
         found = {chr(value)}
     elif op is codes.NOT_LITERAL:
@@ -103,10 +116,15 @@ def one_way(body):
     return True
 
 
+def simple(tree):
+    """Whether a repeated part is one sign."""
+    return len(tree) == 1 and tree[0][0] in (codes.LITERAL, codes.NOT_LITERAL, codes.ANY, codes.IN)
+
+
 def nested(tree):
     """Whether any repeated part of a parsed expression is unsafe."""
     for op, value in tree:
-        if op in REPEATS and value[1] > 1 and not (len(value[2]) == 1 and value[2][0][0] in (codes.LITERAL, codes.NOT_LITERAL, codes.ANY, codes.IN)):
+        if op in REPEATS and value[1] > 1 and not simple(value[2]):
             if not one_way(value[2]):
                 return True
         if any(map(nested, parts(value))):
@@ -134,48 +152,152 @@ def every_sign(tree):
             try:
                 found |= signs(op, value)
             except Unclear:
-                found |= set(SIGNS)
-    return found
+                found |= EVERY
+    return frozenset(found)
 
 
-def crowded(tree, chain, absent=False):
-    """The repeats that still share signs after this part of an expression, each (signs, lengths), or None if there are too many.
-    A sign that has to be there and that none of them matches ends their row."""
-    for op, value in tree:
+class Rest(typing.NamedTuple):
+    """What a place in an expression is followed by. At first that is the end of the text, because some tools want a pattern to reach it."""
+    word: tuple = ()            # the signs of each element that has to come next, up to the first that varies
+    first: frozenset = frozenset()    # the signs that can come next, if there is no such element
+    rows: tuple = (((), 1),)    # each row of repeats that can multiply their steps, see steps()
+
+    def heads(self):
+        return self.word or (self.first,)
+
+    def open(self):
+        """The same after an element that this check does not follow."""
+        return self._replace(word=(), first=EVERY)
+
+
+def before(tree, rest):
+    """What the start of a part of an expression is followed by, from what comes after the part."""
+    for op, value in reversed(tree):
         if op is codes.SUBPATTERN:
-            chain = crowded(value[3], chain, absent)
+            if value[1] & re.ASCII:
+                raise Unclear
+            rest = before(value[3], rest)
+        elif op is codes.ATOMIC_GROUP:
+            rest = before(value, rest)
         elif op is codes.BRANCH:
-            ends = [crowded(branch, chain, absent) for branch in value[1]]
-            chain = None if None in ends else max(ends, key=ways)
-        elif op in REPEATS and value[1] == 1:
-            low, _, inner = value
-            before = len(chain)
-            after = crowded(inner, chain, absent or low == 0)
-            if low == 0 and after is not None and len(after) == before:    # nothing inside varies, so the part itself does
-                after = after + [(every_sign(inner), 2)]
-            chain = after
-        elif op in REPEATS or op is not codes.AT:
-            inside = list(parts(value))
-            here = set().union(*map(every_sign, inside)) if inside else every_sign([(op, value)])
-            low, high = value[:2] if op in REPEATS else (1, 1)
-            if inside and any(crowded(part, []) is None for part in inside):
-                return None
-            if op in (codes.ASSERT, codes.ASSERT_NOT):
-                continue
-            if low and not absent and not any(here & other for other, _ in chain):
-                chain = []
-            if low != high:
-                chain = chain + [(here, min(high - low + 1, LONG))]
-        if chain is None or ways(chain) > WAYS:
-            return None
-    return chain
+            rest = either([before(branch, rest) for branch in value[1]])
+        elif op is codes.GROUPREF_EXISTS:
+            rest = either([rest, *(before(part, rest) for part in parts(value))])
+        elif op in REPEATS and value[1] == 1 and not simple(value[2]):
+            taken = before(value[2], rest)
+            rest = taken if value[0] else either([taken, rest])
+        elif op in REPEATS:
+            rest = repeated(*value, rest)
+        elif op is codes.AT and value in (codes.AT_END, codes.AT_END_STRING):
+            rest = rest._replace(word=(), first=frozenset("\n"))
+        elif op in (codes.AT, codes.ASSERT, codes.ASSERT_NOT):
+            if any(map(crowded, parts(value))):
+                raise Unclear
+            rest = rest if rest.word or rest.first else rest.open()
+        elif op in (codes.LITERAL, codes.NOT_LITERAL, codes.ANY, codes.IN):
+            rest = rest._replace(word=(every_sign([(op, value)]), *rest.word)[:LONG])
+        else:
+            rest = rest.open()
+    return rest
 
 
-def ways(chain):
-    """About how many ways a short text can be shared between these repeats. The long ones have to share its signs in order."""
-    return math.prod(length for _, length in chain) // math.factorial(sum(length == LONG for _, length in chain))
+def repeated(low, high, inner, rest):
+    """The same for a repeat. It has a choice only where it can match what follows it, up to the next place where that can begin. Each
+    way to reach it also costs a walk over all it can match."""
+    here, heads, rows = every_sign(inner), rest.heads(), rest.rows
+    if low == high and simple(inner):
+        return rest._replace(word=((here,) * min(low, LONG) + rest.word)[:LONG])
+    if low != high:
+        step = next((n for n in range(1, len(heads)) if all(a & b for a, b in zip(heads, heads[n:]))), len(heads))
+        between = tuple(here & head for head in heads[:step])
+        walk = longer((((), 1),), (here,), high - low)
+        rows = few((longer(rows, between, high - low) if all(between) else rows) + walk)
+    word = (here,) * min(low, LONG) if simple(inner) else ()
+    return Rest(word, here | heads[0], rows)
+
+
+def longer(rows, between, most):
+    """Rows with one more repeat, which can end in several places with these signs between two of them."""
+    if most + 1 >= LONG:
+        return tuple(((between, *row), times) for row, times in rows)
+    return tuple((row, times * (most // len(between) + 1)) for row, times in rows)
+
+
+def few(rows):
+    """The rows without those that hold nothing new. Of too many, the worst of each length stays, and can meet the signs of all."""
+    rows = tuple(dict.fromkeys(rows))
+    if len(rows) <= ROWS:
+        return rows
+    every = frozenset().union(*(signs for row, _ in rows for part in row for signs in part))
+    worst = {}
+    for row in sorted(rows, key=steps):
+        worst[len(row[0])] = row
+    return tuple((tuple(tuple(signs | every for signs in part) for part in row), times) for row, times in worst.values())
+
+
+def either(rests):
+    """The same for alternatives. Those that one text can begin are tried one after the other."""
+    clash = sum(any(one is not other and all(a & b for a, b in zip(one.heads(), other.heads())) for other in rests) for one in rests)
+    return Rest(tuple(frozenset().union(*signs) for signs in zip(*(rest.word for rest in rests))),
+                frozenset().union(*(rest.heads()[0] for rest in rests)),
+                few(tuple((row, times * max(1, clash)) for rest in rests for row, times in rest.rows)))
+
+
+@functools.lru_cache(maxsize=4096)
+def meet(one, other):
+    """Whether one text can hold the places of two repeats again and again."""
+    length = math.lcm(len(one), len(other))
+    return any(all(one[i % len(one)] & other[(i + shift) % len(other)] for i in range(length)) for shift in range(len(other)))
+
+
+@functools.lru_cache(maxsize=4096)
+def shared(parts):
+    """About how many steps repeats take that follow each other in a short text. Those that can meet share the same places in order, the others
+    each need a piece of the text. What stands behind a repeat only once also takes its piece."""
+    left, parts, groups = LONG, sorted(parts, key=len), []
+    while len(parts[-1]) * len(parts) > left:
+        left -= len(parts.pop())
+        if left <= 0 or not parts:
+            return 1
+    for part in sorted(parts, key=lambda part: sum(map(len, part)) / len(part)):    # the pickiest first
+        met = [group for group in groups if all(meet(part, other) for other in group)]
+        if met:
+            max(met, key=len).append(part)
+        else:
+            groups.append([part])
+    return math.prod(left / len(part) / len(parts) for part in parts) * math.prod(len(g) ** len(g) / math.factorial(len(g)) for g in groups)
+
+
+def steps(row):
+    """The most steps of any repeats that follow each other in a row, with the ways of the short ones and of the alternatives. A row holds for each
+    long repeat the signs between two places where it can end. The count stops above the limit."""
+    parts, times = row
+    most = times
+    for end in range(1, len(parts) + 1):
+        for start in range(end):
+            most = max(most, times * shared(parts[start:end]))
+            if most > STEPS:
+                return most
+    return most
+
+
+def crowded(tree):
+    """Whether the repeats of an expression can take too many steps together. The search begins at each place of a text, like one more repeat.
+    A repeat at the very end takes what is there."""
+    items = list(tree)
+    if items and items[-1][0] in REPEATS:
+        op, (low, _, inner) = items[-1]
+        items[-1] = op, (low, low, inner)
+    start = repeated(0, LONG, [(codes.ANY, None)], before(items, Rest()))
+    return any(steps(row) > STEPS for row in start.rows)
 
 
 def unsafe(text):
+    """What is wrong with a pattern, or nothing."""
     tree = parser.parse(text)
-    return nested(tree) or crowded(tree, []) is None
+    if nested(tree):
+        return NESTED
+    try:
+        return CROWDED if tree.state.flags & re.ASCII or crowded(tree) else ""
+    except Unclear:
+        return CROWDED

@@ -148,6 +148,7 @@ FAULTS = {
     "nested too deep": ("[yaml]", "RecursionError", "'PLANT'", "[" * 1500 + "]" * 1500),
     "not a mapping": ("[schema]", "must be of type object", RULE, "- irm\n"),
     "nested repetition": ("[rule]", "repeats a part that repeats itself", r"(?:gcm|irm|iwr)\s", r"(\w+\s?)+$"),
+    "many repeats": ("[rule]", "contains|all", r"(?:gcm|irm|iwr)\s", r"\w*\w*\w*\w*\w*!"),
     "large file": ("[rule]", "larger than", "- Test scripts", "- Test scripts\n" + "    - Test scripts of ours\n" * 160),
 }
 
@@ -280,9 +281,9 @@ class Rules(unittest.TestCase):
                 mock.patch.object(sys, "argv", ["build.py", "--cases", str(cases), "--out", str(out)]):
             return build.main(), printed.getvalue(), out
 
-    def cases(self, repository):
+    def cases(self, repository, owner="some-owner"):
         """A case repository with one indicator, the address of a repository with this name."""
-        cases, address = self.tmp / "cases-repo", f"https://github.com/some-owner/{repository}"
+        cases, address = self.tmp / "cases-repo", f"https://github.com/{owner}/{repository}"
         for case in library.load(ROOT)[0]["cases"]:
             (cases / "cases" / case).mkdir(parents=True)
             (cases / "cases" / case / "index.md").write_text(f"# {case}\n")

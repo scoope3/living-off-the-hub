@@ -96,6 +96,8 @@ class Faults(unittest.TestCase):
         self.assertEqual(jobs["rules"]["if"], "${{ !cancelled() && (needs.build.outputs.rules != '' || needs.build.outputs.tests != '') }}")
         self.assertIn("exit 1", jobs["rules"]["steps"][0]["run"])
         self.assertEqual({name for name in jobs if "permissions" in jobs[name]}, {"publish"})
+        # The check of names and the times in the feeds need the whole history of both repositories.
+        self.assertEqual([s["with"]["fetch-depth"] for s in jobs["build"]["steps"] if s.get("uses", "").startswith("actions/checkout@")], [0, 0])
         self.assertNotIn("requirements-test.txt", (ROOT / ".github/workflows/website.yml").read_text())
         other = library.read_yaml(ROOT / ".github/workflows/libraries.yml")
         self.assertEqual(other["permissions"], {"contents": "read"})

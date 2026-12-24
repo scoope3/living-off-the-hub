@@ -393,6 +393,9 @@ def run():
         print("Nothing was written. Fix this and run it again.")
         return 1
     files = render(library.ROOT, args.cases, found.rules, found.entries)
+    if not any(name.startswith("techniques/") for name in files):
+        print("Nothing was written, because no technique would have a page.")
+        return 1
     args.out.mkdir(parents=True)
     for name, data in sorted(files.items()):
         path = args.out / name
