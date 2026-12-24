@@ -2,7 +2,7 @@
 
 **Read it at https://scoope3.github.io/living-off-the-hub/**
 
-A framework for defenders that describes how attackers abuse GitHub. Each technique has prevention and related cases, and the indicators come as feeds for [MISP, STIX and CSV](https://scoope3.github.io/living-off-the-hub/indicators.html). This repository holds the source files of the website.
+A framework for defenders that describes how attackers abuse GitHub. Each technique has prevention and related cases, and the indicators come as feeds for [JSON, STIX and MISP](https://scoope3.github.io/living-off-the-hub/indicators.html). This repository holds the source files of the website.
 
 The indicators come from the [Groundwork cases](https://github.com/scoope3/groundwork). A technique rests on one of these cases, or its page says that it is based on a public report.
 

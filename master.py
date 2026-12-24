@@ -22,6 +22,7 @@ GROUPS = {"repositories": "Repositories", "pages": "Pages", "domains": "Domains"
           "publisher-accounts": "Publisher accounts"}
 GROUP_OF = {"domain": "domains", "ip": "ip-addresses", "email": "email-addresses", "package": "packages", "sha256": "file-hashes",
             "contract_address": "smart-contracts", "crypto_address": "wallets", "asn": "autonomous-systems", "publisher_account": "publisher-accounts"}
+NOTE = "Some repositories and e-mail addresses may belong to victims. The warning field marks the e-mail addresses, but not the repositories."
 REPOSITORY = re.compile(r"https://github\.com/[^/?#]+/[^/?#]+/?")
 NOTES = {"email": "email", "domain": "host", "ip": "host", "url": "link"}  # the note about an observable in the STIX file
 OBSERVABLES = uuid.UUID("00abedb4-aa42-466c-9c01-fed23315a9b7")  # the namespace STIX 2.1 sets for the ids of observables
@@ -101,6 +102,13 @@ class Master:
 
     def csv(self):
         return self.table(sorted((r for rows in self.groups.values() for r in rows), key=lambda r: (r["type"], r["value"])), COLUMNS)
+
+    def json(self):
+        """The rows of the CSV, in the same order, with the cases and the links as lists."""
+        rows = sorted((r for rows in self.groups.values() for r in rows), key=lambda r: (r["type"], r["value"]))
+        split = {"cases": "; ", "linked_to": BAR}
+        rows = [{k: (r[k].split(split[k]) if r[k] else []) if k in split else r[k] for k in COLUMNS} for r in rows]
+        return json.dumps({"note": NOTE, "count": len(rows), "indicators": rows}, indent=1, ensure_ascii=False) + "\n"
 
     def by_type(self):
         """name of the type -> CSV"""

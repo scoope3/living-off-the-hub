@@ -101,31 +101,49 @@ class FeedTest(unittest.TestCase):
         page = files["indicators.html"]
         for text in ("a/<b>", "a/&lt;b&gt;", "someone@", "bad.example", "bad[.]example"):
             self.assertNotIn(text, page)
-        listed = ["feed/all.csv", "feed/stix/all.json", "feed/all/misp/manifest.json", "feed/hosts.txt"]
+        listed = ["feed/all.json", "feed/stix/all.json", "feed/all/misp/manifest.json", "feed/hosts.txt"]
         self.assertEqual(re.findall(r'href="(feed/[^"]+)"', page), listed)
         # Subscribers of the lists by case and by type keep their addresses, though the page does not list them.
-        for path in (*listed, "feed/misp/manifest.json", "feed/stix/bundle.json", "feed/indicators.csv", "feed/by-type/repositories.csv"):
+        for path in (*listed, "feed/all.csv", "feed/misp/manifest.json", "feed/stix/bundle.json", "feed/indicators.csv", "feed/by-type/repositories.csv"):
             self.assertIn(path, files)
 
-    def test_the_feed_pages_show_one_date(self):
-        files = self.files()
-        updated = re.findall(r"[Ll]ast (?:updated|changed)[^.<]*", files["indicators.html"])
-        self.assertEqual(updated, [f"Last updated {re.findall(r'[0-9]{4}-[0-9]{2}-[0-9]{2}', files['indicators.html'])[0]}"])
-        self.assertEqual(len(re.findall(r"[0-9]{4}-[0-9]{2}-[0-9]{2}", files["indicators.html"])), 1)
-        self.assertIn("Last updated", files["index.html"])
-        for name, text in files.items():
-            self.assertFalse(name.startswith("feed/") and name.endswith(".html") and "Last updated" in text, name)
+    def test_the_feeds_page_holds_only_names_and_addresses(self):
+        page = self.files()["indicators.html"]
+        main = page[page.index("<main"):page.index("</main>")]
+        self.assertEqual(re.findall(r"<h[12]>([^<]+)</h[12]>", main), ["Feeds", "All indicators", "STIX 2.1", "MISP", "Host list"])
+        self.assertNotIn("<p", main)
 
-    def test_no_page_has_a_script_or_a_form(self):
+    def test_no_page_shows_a_date_of_its_own(self):
+        """A date on a page contradicts the date of the feeds, which changes with the cases."""
+        files = self.files()
+        for name, text in files.items():
+            self.assertFalse(name.endswith(".html") and "last updated" in text.lower(), name)
+
+    def test_the_json_holds_the_rows_of_the_csv(self):
+        files = self.files()
+        data, rows = json.loads(files["feed/all.json"]), list(csv.DictReader(io.StringIO(files["feed/all.csv"])))
+        flat = [{**r, "cases": "; ".join(r["cases"]), "linked_to": feed.BAR.join(r["linked_to"])} for r in data["indicators"]]
+        self.assertEqual(flat, rows)
+        self.assertEqual(data["count"], len(rows))
+        self.assertNotIn("", [x for r in data["indicators"] for x in r["cases"] + r["linked_to"]])
+
+    def test_the_only_script_is_the_one_for_the_colours(self):
         files = self.files()
         for name, text in files.items():
             if name.endswith(".html"):
-                for tag in ("<script", "<form", "<select", "<input", "<button"):
+                self.assertEqual(re.findall(r"<script[^>]*>[^<]*", text), [f'<script src="{"../" * name.count("/")}assets/theme.js">'], name)
+                self.assertEqual(re.findall(r"<button[^>]*>", text), ['<button class="theme" type="button" hidden>'], name)
+                for tag in ("<form", "<select", "<input"):
                     self.assertNotIn(tag, text, name)
+        self.assertNotRegex(files["assets/theme.js"], r"(?i)https?:|fetch|XMLHttp|import|innerHTML|eval|cookie|src")
 
-    def test_the_page_sends_misp_users_to_the_misp_feed(self):
-        self.assertIn("Don't import the STIX file into MISP.",
-                      self.files()["indicators.html"])
+    def test_every_technique_is_listed_once_under_its_first_stage(self):
+        page = self.files()["index.html"]
+        ids = [x["id"] for x in build.Site(ROOT).entries]
+        self.assertEqual(sorted(re.findall(r'href="techniques/([^"]+)\.html"', page)), sorted(ids))
+        order = list(build.library.closed_list(build.Site(ROOT).schema, "stage"))
+        shown = re.findall(r'class="stage at-([a-z-]+)"', page)
+        self.assertEqual(shown, [s for s in order if s in shown])
 
     def test_every_address_on_the_feeds_page_opens(self):
         """A person who opens the printed MISP address gets a page, not GitHub's 404."""
@@ -508,12 +526,12 @@ class FeedTest(unittest.TestCase):
         for item in self.packages():
             self.assertEqual(stix2.parse(item).pattern, "[software:name = 'some-tool' AND software:x_registry = 'pypi']")
 
-    def test_the_page_names_only_warnings_that_the_column_holds(self):
+    def test_the_json_note_names_only_warnings_that_the_field_holds(self):
         files = self.files()
-        self.assertIn("Some repositories and e-mail addresses may belong to victims. The warning column in the CSV marks the e-mail addresses, but not the repositories.", files["indicators.html"])
+        self.assertEqual(json.loads(files["feed/all.json"])["note"], master.NOTE)
         warnings = {r["type"]: r["warning"] for r in csv.DictReader(io.StringIO(files["feed/all.csv"]))}
         self.assertEqual((warnings["email"], warnings["ip"]), ("may belong to a victim", "not for detection"))
-        self.assertEqual(warnings["url"], "")    # so the page may not say that the column marks repositories
+        self.assertEqual(warnings["url"], "")    # so the note may not say that the field marks repositories
 
     def test_network_and_account_rows_are_context(self):
         rows = self.repo / "cases/one/indicators.csv"
@@ -719,7 +737,7 @@ class FeedTest(unittest.TestCase):
         after = self.files()
         self.assertNotEqual(before["feed/all.csv"], after["feed/all.csv"])
         for name in before:
-            if name.endswith(".json"):
+            if name.endswith(".json") and name != "feed/all.json":    # it holds the status, like the CSV, and no time
                 self.assertEqual(before[name], after[name], name)
 
     def test_a_changed_mark_comment_or_pattern_gives_a_new_time(self):
@@ -971,7 +989,7 @@ class FeedTest(unittest.TestCase):
             self.assertEqual({v: found[v] for v in wanted}, {v: f"{text} Cases: one." for v, text in wanted.items()})
             self.assertFalse([c for c in found.values() if not c or feed.MAIL.search(c)])
         for name, text in files.items():
-            if name.endswith(".json"):
+            if name.endswith(".json") and name != "feed/all.json":    # that one has a field of this name
                 self.assertNotIn("linked_to", text, name)
 
     def test_sentences_of_odd_rows(self):
@@ -1073,7 +1091,7 @@ class FeedTest(unittest.TestCase):
             self.assertEqual(answer(late), 1)  # nothing to compare with
             paths = []
             for name, text in self.files().items():
-                if name.startswith("feed/") and name.endswith(".json"):
+                if name.startswith("feed/") and name.endswith(".json") and name != "feed/all.json":    # it holds no time
                     paths.append(pathlib.Path(folder, name.removeprefix("feed/")))
                     paths[-1].parent.mkdir(parents=True, exist_ok=True)
                     paths[-1].write_text(text)

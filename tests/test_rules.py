@@ -242,7 +242,7 @@ class Rules(unittest.TestCase):
                 page = files[f'techniques/{entry["id"]}.html'].decode()
                 self.assertEqual("rules" in entry, "<h2>Rules</h2>" in page)
                 self.assertEqual("rules" in entry, "<pre" in page)
-                self.assertNotIn("<script", page)
+                self.assertNotIn("<script>", page)
                 self.assertEqual("rules" in entry, "rules" in exported[entry["id"]])
                 for i, rule in enumerate(entry.get("rules", [])):
                     name = f'rules/{rule["name"]}.yml'
@@ -354,7 +354,7 @@ class Rules(unittest.TestCase):
         bad = "</code></pre><script>alert(1)</script>\" onclick=\"x"
         rule = RULE.replace("PLANT", bad).replace("title: A Sample Rule", f"title: '{bad}'")
         page = build.render(self.copy(about=bad, rule=rule))["techniques/hot-swap.html"].decode()
-        self.assertNotIn("<script", page)
+        self.assertNotIn("<script>", page)
         self.assertNotIn('" onclick="', page)
         self.assertEqual(page.count("</pre>"), 1)
 

@@ -1,9 +1,10 @@
 id: working-decoy
 name: Working Decoy
 aliases: []
-summary: The helper lighter-points-mcp looks up airdrop points on the Lighter exchange, and one of its
-  Python files downloads a Windows program in the background. The code of that program is written to swap
-  copied wallet addresses. The tools of the MIOU campaign also carry a hidden loader.
+summary: The repository holds a tool that seems to do its job, and a hidden loader in the source code
+  starts a second program in the background. The helper lighter-points-mcp looks up airdrop points on the
+  Lighter exchange, and one of its Python files downloads a Windows program that is written to swap copied
+  wallet addresses. The tools of the MIOU campaign also carry a hidden loader.
 stage:
 - run
 - hide
@@ -157,4 +158,4 @@ limits:
 - The number of people who lost money is not known.
 status: published
 created: '2026-12-22'
-updated: '2026-12-23'
+updated: '2026-12-24'

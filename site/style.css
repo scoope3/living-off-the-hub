@@ -1,27 +1,25 @@
-/* Lake water and a float: blue means the step happens on GitHub, red means the visitor has left it. */
+/* A lake at night, and by day in light mode. On a route, blue means the step happens on GitHub, red means the visitor has left it.
+   On the Techniques page each stage of the attack has a colour of its own. */
 :root {
-  color-scheme: light dark;
-  --water: #e6edef;
-  --panel: #f5f8f9;
-  --ink: #14313b;
-  --soft: #456069;
-  --line: #b4c5cb;
-  --blue: #145e7a;
-  --red: #b02f18;
+  color-scheme: dark;
+  --water: #0d1d2b; --panel: #15293a; --ink: #e7eef4; --soft: #a4b8c8; --line: #2c465b;
+  --blue: #74c8f2; --red: #ff8f75;
+  --found: #7ed6a5; --trusted: #f0c052; --handed: #74c8f2; --ran: #ff8f75; --hidden: #bda9ff;
   --slab: Rockwell, "Rockwell Nova", "Roboto Slab", "Sitka Heading", "DejaVu Serif", Georgia, serif;
   --text: Seravek, "Gill Sans Nova", "Segoe UI", Ubuntu, Roboto, "Noto Sans", sans-serif;
 }
-@media (prefers-color-scheme: dark) {
-  :root {
-    --water: #0f252d;
-    --panel: #17343f;
-    --ink: #e3edf0;
-    --soft: #a9bdc5;
-    --line: #35525d;
-    --blue: #83cbe6;
-    --red: #ff9a7f;
-  }
+:root[data-theme="light"] {
+  color-scheme: light;
+  --water: #e9eff3; --panel: #f7fafb; --ink: #12293a; --soft: #47606f; --line: #b9c9d3;
+  --blue: #0f5f85; --red: #b3321a;
+  --found: #1b6a45; --trusted: #7b5300; --handed: #0f5f85; --ran: #b3321a; --hidden: #5f43ab;
 }
+@media print { :root {
+  color-scheme: light;
+  --water: #e9eff3; --panel: #f7fafb; --ink: #12293a; --soft: #47606f; --line: #b9c9d3;
+  --blue: #0f5f85; --red: #b3321a;
+  --found: #1b6a45; --trusted: #7b5300; --handed: #0f5f85; --ran: #b3321a; --hidden: #5f43ab;
+} }
 * { box-sizing: border-box; }
 [hidden] { display: none !important; }
 html { -webkit-text-size-adjust: 100%; scroll-padding-top: 1rem; }
@@ -45,7 +43,10 @@ main:focus { outline: none; }
 .top nav { display: flex; gap: 0.4rem; }
 .top nav a { padding: 0.6rem 0.7rem; color: var(--ink); text-decoration: none; }
 .top nav a:hover, .top nav a[aria-current] { text-decoration: underline; text-decoration-thickness: 3px; text-decoration-color: var(--red); text-underline-offset: 0.4em; }
-footer { margin-top: 4rem; padding-block: 1.5rem 2.5rem; border-top: 1px solid var(--line); color: var(--soft); display: flex; flex-wrap: wrap; gap: 0.3rem 2rem; justify-content: space-between; }
+.top nav { margin-left: auto; }
+.theme { order: 1; font: inherit; font-size: 0.95rem; color: var(--ink); background: var(--panel); border: 1px solid var(--line); border-radius: 0.4rem; padding: 0.45rem 0.8rem; cursor: pointer; white-space: nowrap; }
+.theme:hover { border-color: var(--blue); }
+main { padding-bottom: 4rem; }
 
 .intro { padding-block: clamp(1.25rem, 4vw, 3rem) 1.75rem; }
 .intro p { margin-top: 0.9rem; max-width: 62ch; font-size: 1.2rem; }
@@ -68,12 +69,23 @@ footer { margin-top: 4rem; padding-block: 1.5rem 2.5rem; border-top: 1px solid v
 .route li.on-elsewhere::before, .route li.on-device::before { border-top: 2px dashed var(--red); }
 .route li.on-unknown::before { border-top: 2px dotted var(--soft); }
 
-.entries { list-style: none; padding: 0; margin-top: 0.75rem; }
-.entry { display: grid; grid-template-columns: minmax(0, 2fr) minmax(0, 5fr); gap: 0.4rem 2rem; padding-block: 1.4rem; border-top: 1px solid var(--line); }
-.entry h2 { font-size: 1.5rem; }
+/* The Techniques page: one block for each stage, in the order of the attack. */
+.at-get-found { --stage: var(--found); }
+.at-look-trusted { --stage: var(--trusted); }
+.at-hand-over { --stage: var(--handed); }
+.at-run { --stage: var(--ran); }
+.at-hide { --stage: var(--hidden); }
+.stages { display: grid; gap: 1.25rem; }
+.stage { display: grid; grid-template-columns: minmax(0, 2fr) minmax(0, 5fr); gap: 1rem 2.5rem; background: var(--panel); border-left: 6px solid var(--stage); border-radius: 0.5rem; padding: 1.5rem 1.75rem; }
+.stage h2 { color: var(--stage); font-size: 1.6rem; }
+.stage .about p { margin-top: 0.4rem; color: var(--soft); max-width: 40ch; }
+.stage ul { list-style: none; padding: 0; }
+.stage li + li { margin-top: 1.25rem; padding-top: 1.25rem; border-top: 1px solid var(--line); }
+.stage li p { margin-top: 0.3rem; max-width: 65ch; }
+.stage h3 { font-size: 1.25rem; }
+.stage h3 a { color: var(--ink); text-decoration-color: var(--stage); text-decoration-thickness: 2px; }
+.also { color: var(--stage); }
 .known { margin-top: 0.75rem; }
-.entry h2 a { color: var(--ink); text-decoration: none; }
-.entry h2 a:hover { text-decoration: underline; text-decoration-color: var(--red); text-decoration-thickness: 2px; }
 
 .head { padding-block: 0.75rem 1.75rem; max-width: 56rem; }
 .back { margin-bottom: 1rem; }
@@ -103,7 +115,7 @@ footer { margin-top: 4rem; padding-block: 1.5rem 2.5rem; border-top: 1px solid v
 .body .cases p + p { margin-top: 0.2rem; }
 
 @media (max-width: 62rem) {
-  .entry { grid-template-columns: 1fr; }
+  .stage { grid-template-columns: 1fr; padding: 1.25rem; }
 }
 @media (max-width: 42rem) {
   .route { display: block; }
@@ -119,11 +131,14 @@ footer { margin-top: 4rem; padding-block: 1.5rem 2.5rem; border-top: 1px solid v
 }
 @media (max-width: 42rem) {
   .top { flex-wrap: wrap; gap: 0.2rem 1rem; }
-  .top nav { gap: 0; margin-left: -0.35rem; }
+  .theme { order: 0; }
+  .brand { flex: 1 1 0; min-width: 0; font-size: 1.1rem; }
+  .theme { font-size: 0.875rem; padding: 0.4rem 0.6rem; }
+  .top nav { gap: 0; margin-left: -0.35rem; width: 100%; }
   .top nav a { padding: 0.6rem 0.35rem; font-size: 0.875rem; }    /* five items on one line at 360 pixels */
 }
 @media print {
-  .top nav, .skip { display: none; }
+  .top nav, .theme, .skip { display: none; }
   .body pre { overflow: visible; white-space: pre-wrap; overflow-wrap: anywhere; }
   @supports selector(::details-content) {
     .body summary { display: none; }
@@ -146,7 +161,6 @@ footer { margin-top: 4rem; padding-block: 1.5rem 2.5rem; border-top: 1px solid v
 
 /* The Contribute page. */
 .feeds p + p { margin-top: 0.25rem; }
-.entry p + p { margin-top: 0.4rem; }
 
 /* Detection. */
 .top nav { flex-wrap: wrap; }

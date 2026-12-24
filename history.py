@@ -67,7 +67,6 @@ class History:
         # This differs only when somebody builds with changes they did not commit.
         self.changed, self.left = self.compare([last], self.clock([last], 0, None), self.sent)
         self.listed |= {k for k in self.sent if k[0] in ("misp", "all")}
-        self.updated = feed.moment(int(feed.git(cases, "log", "-1", "--format=%ct", "--", "cases", "feed")))[:10]
 
     def blobs(self, commit):
         """path -> blob id"""

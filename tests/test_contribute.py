@@ -203,7 +203,7 @@ class Contribute(unittest.TestCase):
     def test_a_link_in_the_label_is_escaped(self):
         self.entry["references"][0]["title"] = "'><script>alert(1)</script>"
         self.save()
-        self.assertNotIn("<script", build.render(self.root)[f"techniques/{SAMPLE}.html"].decode())
+        self.assertNotIn("<script>", build.render(self.root)[f"techniques/{SAMPLE}.html"].decode())
 
     # --- the pages for contributors
 
@@ -221,7 +221,7 @@ class Contribute(unittest.TestCase):
         for name, data in files.items():
             if name.endswith(".html"):
                 self.assertIn('contribute.html"', data.decode(), name)
-        self.assertIn('id="report"', files["about.html"].decode())
+        self.assertNotIn("about.html#", files["contribute.html"].decode())    # the page has no section to jump to
 
     def test_issue_forms(self):
         folder = ROOT / ".github/ISSUE_TEMPLATE"
