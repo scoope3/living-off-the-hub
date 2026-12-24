@@ -1,8 +1,9 @@
 id: leftover-forks
 name: Leftover Forks
 aliases: []
-summary: When GitHub takes down a malicious repository, its forks stay online under other accounts. Most
-  of what is left of MIOU, a campaign of fake crypto tools, is forks that still have the hidden loader.
+summary: Forks of a malicious repository can stay online under other accounts after the original is taken
+  down. Most of what is left on GitHub of MIOU, a campaign of fake crypto tools, is forks with a hidden
+  loader.
 stage:
 - hide
 github_feature:
@@ -128,11 +129,11 @@ limits:
 - The case doesn't show which of the originals were gone on 2026-12-22.
 - It is not known who controls the accounts that hold the forks, or whether the forks were made to outlive
   a takedown.
-- There is no exact number of forks online, only an estimate from a sample for all repositories with the
-  loader.
-- GitHub leaves forks out of its search results unless the search asks for them, so it is not known how
-  often a search leads people to a fork.
-- It is not known how many people ran a tool from a fork.
+- The case gives no exact number of forks online, only an estimate from a sample for all repositories
+  with the loader.
+- GitHub leaves forks out of its search results unless the search asks for them. How often a search leads
+  people to a fork is not known.
+- The number of people who ran a tool from a fork is not known.
 - All of this rests on one case, the MIOU campaign.
 status: published
 created: '2026-12-23'

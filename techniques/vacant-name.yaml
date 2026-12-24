@@ -4,7 +4,8 @@ aliases:
 - Unclaimed package name
 summary: A README names a package that is not in the package store, and someone else publishes malware
   under that name. Public setup instructions named mcp-aevo-server for about eight months before a package
-  of that name was seen on PyPI, and that package takes trading keys and sends them out.
+  of that name was seen on PyPI, and the code of that package takes trading keys and sends them out. No
+  link between it and the project with the instructions is known.
 stage:
 - hand-over
 - run
@@ -26,8 +27,9 @@ route:
   where: elsewhere
 - step: You or an AI tool runs it
   where: device
-what_the_visitor_sees: These are the normal instructions of a project, with an install line or a short
-  block of settings for an AI tool. The project wrote the line, not the attacker, so nothing looks unusual.
+what_the_visitor_sees: The README has the normal instructions of the project, with an install line or
+  a short block of settings for an AI tool. The project wrote the line, not the attacker, so nothing looks
+  unusual.
 how_it_works:
 - A project publishes instructions that name a package before that package exists in the store.
 - Until then, following the instructions should only give you an error.
@@ -140,8 +142,7 @@ references:
 related: []
 limits:
 - Only one version of each package was read, and it is not known how many people installed either of them.
-- For the package of 2026-11-16, an older project of the same name that was deleted before can't be ruled
-  out.
+- For the package of 2026-11-16, it is possible that an older project of the same name was deleted earlier.
 - Both cases concern helpers for crypto trading, so they say nothing about other fields.
 - The repository with the instructions of 2026-03-20 is not named, because its owner and its readers are
   possible victims.

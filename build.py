@@ -114,7 +114,7 @@ class Site:
         body = f"""<div class="intro">
 <h1>Techniques</h1></div>
 <ul class="entries">{rows}</ul>"""
-        return self.page(f"{self.name} | How attackers use GitHub to reach people", self.config["tagline"], body, current="index")
+        return self.page(f"{self.name} | GitHub abuse techniques for defenders", self.config["tagline"], body, current="index")
 
     def outside(self, r):
         when = f'<time datetime="{e(r["date"])}">{e(r["date"])}</time>'
@@ -177,7 +177,7 @@ class Site:
         cases = e(self.config["cases_name"])
         home = e(self.config["cases_url"].split("/blob/")[0])
         body = f"""<div class="intro"><h1>About</h1>
-<p>LOLHub is a framework for defenders. It describes the techniques attackers use on GitHub, with ways to detect and prevent them, and feeds of the indicators. New techniques and corrections from the community are welcome. The evidence, screenshots and corrections are in the <a href="{home}" rel="noopener noreferrer">{cases} cases</a>.</p></div>
+<p>LOLHub is a framework for defenders. It describes the techniques attackers use on GitHub, with ways to detect and prevent them, and feeds of the indicators. New techniques, detection rules and fixes from the community are welcome. The evidence, screenshots and corrections are in the <a href="{home}" rel="noopener noreferrer">{cases} cases</a>.</p></div>
 <div class="prose">
 <section id="report"><h2>Reporting</h2>
 <ol><li>Don't run anything from the page, and don't open its downloads.</li>
@@ -206,7 +206,7 @@ class Site:
                  "email-addresses": "These come from commits that GitHub links to the owner of a lure repository, so any of them may belong to a victim."}
         for name in rows:
             if quiet := sum(r["warning"] == master.NO_DETECTION for r in rows[name]):
-                text = ("Please don't use any of these for detection, which is also what the warning column in the file says." if quiet == len(rows[name]) else
+                text = ("Don't use any of these for detection. The warning column in the file says the same." if quiet == len(rows[name]) else
                         f"The warning column shows which {quiet} of these {len(rows[name])} you shouldn't use for detection.")
                 notes[name] = " ".join(filter(None, (notes.get(name), text)))
         parts = (
@@ -214,9 +214,9 @@ class Site:
                 way("CSV", "This is the whole list in one table, with the cases each indicator comes from. Check the warning column before you use it for detection, because the e-mail addresses may belong to victims and some other rows are not for detection.", "feed/all.csv"),
                 way("STIX 2.1", "This is the same list as a single STIX file. Anything in it without a detection pattern is context and not for detection, and that includes all of the e-mail addresses because they may belong to victims.", "feed/stix/all.json"),
                 way("MISP", "Add this to your MISP server if you want one event for each type of indicator. Pick this feed or the one by case, not both, because they hold the same indicators. "
-                    "Please don't import the STIX files into MISP, because importing one again won't update or withdraw anything there.",
+                    "Don't import the STIX files into MISP, because importing one again won't update or withdraw anything there.",
                     "feed/all/misp/manifest.json", "feed/all/misp"),
-                way("Host list", "You get only the domains and IP addresses that are marked for detection, with one on each line.", "feed/hosts.txt"))),
+                way("Host list", "This file has only the domains and IP addresses that are marked for detection, with one on each line.", "feed/hosts.txt"))),
             part("By type", "This is the same list split into smaller CSV files, in case you only need one kind of indicator.", (
                 way(f"{title} ({len(rows[name])})", notes.get(name), f"feed/by-type/{name}.csv") for name, title in master.GROUPS.items() if rows[name])),
             part("By case", "These are the same indicators again, sorted by the case they belong to.", (

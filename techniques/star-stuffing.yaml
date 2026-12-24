@@ -2,9 +2,9 @@ id: star-stuffing
 name: Star Stuffing
 aliases:
 - Fake stars
-summary: Groups of accounts, often newly created, star a lure repository in a short burst, so its star
-  count no longer shows real interest. Such bursts are recorded in the cracked-software case and in the
-  fake desktop app case.
+summary: Groups of accounts, in one case newly created, star a lure repository in a short burst, so its
+  star count no longer shows real interest. Such bursts are recorded in the cracked-software case and
+  in the fake desktop app case.
 stage:
 - look-trusted
 github_feature:
@@ -26,7 +26,7 @@ route:
 what_the_visitor_sees: The repository has some stars, but the number does not show you who gave them or
   when.
 how_it_works:
-- A group of accounts is available, and often they are newly created.
+- Someone has a group of accounts, in one case newly created ones.
 - The accounts star a lure in a short burst, and other lures get stars in the same way.
 - The counter rises although the stars say nothing about real users.
 variants:

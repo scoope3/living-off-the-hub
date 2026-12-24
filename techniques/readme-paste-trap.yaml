@@ -51,13 +51,14 @@ seen_in:
   source: case-page
   dates: Repository created 2026-12-05 and page found 2026-12-11
   shows: One repository offered a game, but the scripts behind its command are written to install a remote-control
-    client without showing it. A second page that pointed at the same host was already offline.
+    client without showing it. A second page that pointed at the same host was already gone when it was
+    checked.
 - case: encrypted-powershell-kit
   source: case-page
   dates: Public scans 2026-08-08 to 2026-12-20, and scripts received 2026-12-11 and 2026-12-21
-  shows: This kit was behind some of these lines. It checks which country the machine is in, sends a description
-    of it and screenshots to its server, and starts a program that waits for commands. The case lists
-    hosts and files for this kit, not repositories.
+  shows: Lures of the cracked-software case lead to this kit. It checks which country the machine is in,
+    sends a description of it and screenshots to its server, and starts a program that waits for commands.
+    The case lists hosts and files for this kit, not repositories.
 detection:
   repository: []
   account: []
@@ -145,8 +146,7 @@ limits:
   deliver is not verified.
 - The stealer's code was read, and it was not seen taking anything. Both scripts of the game case were
   read too, and only the short one was run, in a sandbox.
-- It is not known how many people ran one of these commands.
-- It is not known who runs the repositories with these lures.
+- The number of people who ran one of these commands and the operators of the repositories are not known.
 status: published
 created: '2026-12-22'
 updated: '2026-12-23'

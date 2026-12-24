@@ -1,9 +1,9 @@
 id: working-decoy
 name: Working Decoy
 aliases: []
-summary: The repository has a tool that works and also downloads malware. The helper lighter-points-mcp
-  looks up airdrop points on the Lighter exchange, and one of its Python files downloads a Windows program
-  that swaps copied wallet addresses.
+summary: The helper lighter-points-mcp looks up airdrop points on the Lighter exchange, and one of its
+  Python files downloads a Windows program in the background. The code of that program is written to swap
+  copied wallet addresses. The tools of the MIOU campaign hide a loader in the same way.
 stage:
 - run
 - hide
@@ -148,8 +148,8 @@ related:
 limits:
 - MIOU's current program was not retrieved, because its two download hosts returned only errors on 2026-12-22.
 - The swapping was read in the code of the airdrop helper's program and was not seen happening.
-- It is not known whether the airdrop helper and MIOU have the same operator, but they are probably separate.
-- It is not known who is behind them, or how many people lost money.
+- The operators of the airdrop helper and of MIOU are not known, and they are probably separate.
+- The number of people who lost money is not known.
 status: published
 created: '2026-12-22'
 updated: '2026-12-23'

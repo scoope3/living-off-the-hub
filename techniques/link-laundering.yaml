@@ -2,8 +2,8 @@ id: link-laundering
 name: Link Laundering
 aliases: []
 summary: The download link goes through ordinary sharing, publishing or redirect services, such as a telegra[.]ph
-  page, before it reaches a large ZIP file with an installer. The link is in the README or in the release
-  notes.
+  page, before it reaches a large ZIP file. The link is in the README or in the release notes. In the
+  fake desktop app case, the files read from three of the five routes held an installer.
 stage:
 - hand-over
 github_feature:
@@ -27,8 +27,8 @@ route:
 - step: Installer with a stealer
   where: device
 what_the_visitor_sees: The repository seems to offer the desktop version of a paid program, usually under
-  a known name, and it gives you a link and no command. The link goes through a short link, and on some
-  routes a simple download page, to a large ZIP file.
+  a known name, and it gives you a link and no command. It leads through a short link, and on some routes
+  a simple download page, to a large ZIP file.
 how_it_works:
 - A repository seems to offer the desktop version of a paid program.
 - The README or the release notes hold a link that leads off GitHub, such as a share link.
@@ -36,8 +36,8 @@ how_it_works:
   Pages site.
 - The routes that were followed to a file end in a ZIP file, and on two of the routes the file sits on
   GitLab.
-- The ZIP file has an installer in it. Four of these installers were read for the case, and each one carries
-  an information stealer.
+- On three of the routes the ZIP file was found to hold an installer. Four of these installers were read,
+  and each one carries an information stealer.
 variants:
 - On one route a share link leads to a telegra[.]ph page that links to the file.
 - On another it goes through a redirect host to a file on GitLab.

@@ -523,17 +523,17 @@
         {
           "const": "followed",
           "title": "Followed to the end",
-          "description": "At least one case was followed to the final file, program or package, which was read or run in a sandbox."
+          "description": "In at least one case the final file, program or package was retrieved, and read or run in a sandbox."
         },
         {
           "const": "seen",
           "title": "Seen, not followed to the end",
-          "description": "The technique is recorded in a case, but not what every page leads to."
+          "description": "The cases do not show what every page leads to."
         },
         {
           "const": "partly-inferred",
           "title": "Partly inferred",
-          "description": "Part of this is a conclusion from the recorded signs."
+          "description": "Part of this entry is inferred from the recorded signs."
         }
       ]
     },
