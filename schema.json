@@ -625,11 +625,6 @@
           "const": "case-page",
           "title": "Case page",
           "description": "The page of the case."
-        },
-        {
-          "const": "corrections-log",
-          "title": "Corrections log",
-          "description": "The dated log of additions and corrections in the case repository."
         }
       ]
     },
@@ -674,11 +669,6 @@
           "const": "fake-mcp-servers-clipboard-wallet-swap",
           "title": "fake-mcp-servers-clipboard-wallet-swap",
           "description": "A published case."
-        },
-        {
-          "const": "corrections-log",
-          "title": "Corrections log",
-          "description": "The dated log in the case repository."
         }
       ]
     },

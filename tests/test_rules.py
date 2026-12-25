@@ -289,7 +289,6 @@ class Rules(unittest.TestCase):
         for case in library.load(ROOT)[0]["cases"]:
             (cases / "cases" / case).mkdir(parents=True)
             (cases / "cases" / case / "index.md").write_text(f"# {case}\n")
-        (cases / "CHANGELOG.md").write_text("x")
         (cases / "cases/weex-mcp-unclaimed-name/indicators.csv").write_text(
             "type,value,evidence_types,scopes,role,description,linked_to,recorded,details,source,source_detail\n"
             f"url,{address},lure_repo,operator,lure repository,A lure,,2026-12-01,,,\n")

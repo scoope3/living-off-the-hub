@@ -71,7 +71,6 @@ class Faults(unittest.TestCase):
             for case in library.load(root)[0]["cases"]:
                 (cases / "cases" / case).mkdir(parents=True)
                 (cases / "cases" / case / "index.md").write_text("x")
-            (cases / "CHANGELOG.md").write_text("x")
             rows = "type,value\nurl,https://github.com/plainname/thing\n"
             (cases / "cases" / "weex-mcp-unclaimed-name" / "indicators.csv").write_text(rows)
             self.assertEqual(check.examine(root, cases)[0], [])

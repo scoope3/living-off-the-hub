@@ -38,18 +38,10 @@ seen_in:
   source: case-page
   dates: November 2026
   shows: Sets of newly created accounts starred lures of this case in bursts.
-- case: windows-defender-cc-lure-repos
-  source: corrections-log
-  dates: Added 2026-12-02
-  shows: A group of accounts starred one repository in a short burst.
 - case: fake-desktop-app-share-links
   source: case-page
   dates: December 2026
   shows: Groups of accounts starred one repository of this case in bursts.
-- case: fake-desktop-app-share-links
-  source: corrections-log
-  dates: Added 2026-12-22 and 2026-12-23
-  shows: A group of accounts starred each of two more repositories in a short burst.
 - case: fake-mcp-servers-clipboard-wallet-swap
   source: case-page
   dates: Repository uploaded 2026-12-04
@@ -130,4 +122,4 @@ limits:
   who described such repositories with bought stars on 2026-09-04.
 status: published
 created: '2026-12-22'
-updated: '2026-12-23'
+updated: '2026-12-24'

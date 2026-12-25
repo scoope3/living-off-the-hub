@@ -56,11 +56,6 @@ seen_in:
   shows: Two repositories use a share link that leads to a telegra[.]ph page and a ZIP file of about 100
     MB on GitLab. The same page leads to a page for macOS whose command downloads a script that fetches
     a data stealer.
-- case: windows-defender-cc-lure-repos
-  source: corrections-log
-  dates: Added 2026-12-02
-  shows: The release notes of one repository link through three redirects to a 242 MB ZIP archive, which
-    was retrieved and not opened.
 detection:
   repository: []
   account: []
@@ -152,4 +147,4 @@ limits:
 - Shared stealer infrastructure doesn't show that the same people run the repositories.
 status: published
 created: '2026-12-22'
-updated: '2026-12-23'
+updated: '2026-12-24'

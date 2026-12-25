@@ -151,8 +151,7 @@ class Site:
         return f'<a href="{e(r["url"])}" rel="noopener noreferrer">{label}'
 
     def case_link(self, case, source):
-        path = "CHANGELOG.md" if source == "corrections-log" else f"cases/{case}/index.md"
-        return f'{self.config["cases_url"]}/{path}'
+        return f'{self.config["cases_url"]}/cases/{case}/index.md'
 
     def rule(self, r):
         path = self.rules[r["name"]]
@@ -175,7 +174,7 @@ class Site:
         add("The attack", how)
         seen = "".join(
             f'<li><p>{e(s["shows"])}</p><p class="quiet">{e(s["dates"])}, <a href="{e(self.case_link(s["case"], s["source"]))}" '
-            f'rel="noopener noreferrer">{e("corrections log" if s["source"] == "corrections-log" else self.config["cases"][s["case"]])}'
+            f'rel="noopener noreferrer">{e(self.config["cases"][s["case"]])}'
             f'</a></p></li>' for s in x["seen_in"])
         if seen:
             add("Sightings", f'<ul class="cases">{seen}</ul>')

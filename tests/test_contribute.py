@@ -629,7 +629,7 @@ class LeftOut(test_rules.Rules):
         self.git(cases, "branch", "side")
         self.add_owner(cases, "zebra", "2090-01-01")
         self.git(cases, "checkout", "-q", "side")
-        (cases / "CHANGELOG.md").write_text("y")
+        (cases / "README.md").write_text("y")
         self.commit("2090-01-05", cases)
         self.git(cases, "checkout", "-q", "-")
         self.git(cases, "merge", "-q", "--no-ff", "-m", "x", "side")

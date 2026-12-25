@@ -387,8 +387,8 @@ def entry_messages(bad_entries):
 
 
 def is_missing(cases, key):
-    """The file of a case, or of the corrections log, if the case repository does not have it."""
-    name = "CHANGELOG.md" if key == "corrections-log" else f"cases/{key}/index.md"
+    """The file of a case, if the case repository does not have it."""
+    name = f"cases/{key}/index.md"
     return "" if (cases / name).is_file() else name
 
 
@@ -431,7 +431,7 @@ def entry_problems(path, config, schema, name_rx, listed, rules, cases):
         if seen["case"] not in config["cases"]:
             problems.append(f"[case link] {seen['case']!r} is not a case in config.yaml")
         else:
-            linked += [seen["case"]] + ["corrections-log"] * (seen["source"] == "corrections-log")
+            linked += [seen["case"]]
     problems += [f"[case link] {name} does not exist in {cases}" for key in linked if cases and (name := is_missing(cases, key))]
     for rule in [] if library.from_report(entry) else entry.get("rules", []):
         if f"{rule['name']}.yml" not in rules:
@@ -454,7 +454,7 @@ def findings(root, cases=None):
     if not paths:
         return Found(["[schema] no entries found"], {}, {}, 0)
     problems, bad_entries, bad_rules = [], {}, {}
-    if set(library.closed_list(schema, "basis")) - {"corrections-log"} != set(config["cases"]):
+    if set(library.closed_list(schema, "basis")) != set(config["cases"]):
         problems.append("[schema] the cases in config.yaml and schema.json differ")
 
     names, listed = set(), None
