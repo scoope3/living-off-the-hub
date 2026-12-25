@@ -100,11 +100,12 @@ for_visitors:
   - Be careful with any page that asks you to pause your antivirus.
   - The host in the command has nothing to do with the maker of the program.
   what_to_do:
-  - Don't paste the line, and get the program from its maker.
-  - If you ran it, take the computer off the network. Change your passwords from a different device that
-    you trust, and sign out of all other sessions.
-  - Move money from any wallet on that computer to a new wallet made on a clean device.
-  - It is safer to reinstall the system than to remove one program.
+  - "Don't paste the line, and get the program from its maker."
+  response:
+  - "If you ran the line, take the computer off the network."
+  - "Change your passwords from a different device that you trust, and sign out of all other sessions."
+  - "Move money from any wallet on that computer to a new wallet made on a clean device."
+  - "Reinstall the system, because that is safer than removing one program."
 prevention:
 - kind: block
   advice: Block the hosts in the feeds that have no warning.
@@ -155,4 +156,4 @@ limits:
 - The number of people who ran one of these commands and the operators of the repositories are not known.
 status: published
 created: '2026-12-22'
-updated: '2026-12-23'
+updated: '2026-12-25'

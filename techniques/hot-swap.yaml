@@ -17,11 +17,13 @@ target:
 repository_role: lure
 evidence_level: seen
 route:
-- step: Lure repository stays online
+- step: README names powershell[.]lat
   where: github
-- step: README or linked page is edited
+- step: A commit swaps the host
   where: github
-- step: You land on a different host
+- step: README names monolit[.]sbs
+  where: github
+- step: You land on the new host
   where: elsewhere
 what_the_visitor_sees: The repository and its address stay the same, and the command or the link has a
   different host. The front page doesn't show which host was there before.
@@ -29,12 +31,9 @@ how_it_works:
 - A lure repository is online and names a host, or links to a page that names one.
 - Someone edits the README or the linked page so that it names a different host.
 - An edit like that doesn't change the address, the age or the stars of the repository.
-- In other cases the link itself stays the same and the host behind it hands out a different file.
 variants:
 - A commit replaces the host in the README command, and several repositories change on the same day.
 - The download address in the GitHub Pages site is replaced.
-- The link stays the same and later leads to a different ZIP file, a change that happens on an outside
-  host.
 seen_in:
 - case: windows-defender-cc-lure-repos
   source: case-page
@@ -47,24 +46,19 @@ seen_in:
   shows: On 2026-11-26 pages of lure repositories used activation-suite[.]xyz or unlock-tool[.]cc for
     the download. By 2026-11-29 one of two such pages pointed at activation-gateway[.]com and the other
     at activation-gateway[.]cc.
-- case: fake-desktop-app-share-links
-  source: case-page
-  dates: From 2026-12-07
-  shows: One redirect host led to one ZIP file and later to a different one with a newer build. On another
-    route the same link gave two different ZIP files.
 detection:
-  repository: []
+  repository:
+  - look_for: The commit history shows a change of the host in the README command, on the same day in several
+      repositories, soon after the new host was registered.
+    status: seen in cases
+    basis:
+    - windows-defender-cc-lure-repos
   account: []
   package_registry: []
   network:
   - look_for: Search your logs for the old host in a download command and for the new one, such as powershell[.]lat and monolit[.]sbs, because a visit may have come before or after the change.
     status: suggested
-  endpoint:
-  - look_for: Look at the behaviour of the installer, such as Node.js unpacked by an MSI installer or
-      a new Microsoft Defender exclusion. The files change often, so the hash of one file is a poor sign.
-    status: seen in cases
-    basis:
-    - fake-desktop-app-share-links
+  endpoint: []
 honest_lookalikes:
 - An honest project can also change its download host, but its history usually shows other work too.
 - A tool that updates many repositories at once can also leave commits on the same day.
@@ -122,4 +116,4 @@ limits:
 - Whoever makes a commit also sets the date on it.
 status: published
 created: '2026-12-22'
-updated: '2026-12-23'
+updated: '2026-12-25'

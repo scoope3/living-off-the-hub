@@ -29,6 +29,7 @@ LOGS = {"ps_script": "PowerShell script-block logs (event 4104)", "process_creat
 PLACES = {"endpoint": "On the device", "network": "In DNS, proxy and firewall logs", "repository": "On the repository",
           "account": "On the GitHub account", "package_registry": "On the package page"}
 
+REPORT_FORM = "https://docs.github.com/en/communities/maintaining-your-safety-on-github/reporting-abuse-or-spam"
 HOOK = ('<svg class="hook" viewBox="0 0 24 36" width="24" height="36" aria-hidden="true" focusable="false">'
         '<path d="M15 2v21a6.5 6.5 0 0 1-13 0v-4l4.5 4" fill="none" stroke="currentColor" stroke-width="2.6" '
         'stroke-linecap="round" stroke-linejoin="round"/><circle cx="15" cy="4" r="2.4" fill="currentColor"/></svg>')
@@ -102,18 +103,14 @@ class Site:
 """
 
     def route(self, entry, cls=""):
-        items = []
+        items, before = [], None
         for step in entry["route"]:
             mark = HOOK if step["where"] == "device" else '<span class="dot" aria-hidden="true"></span>'
-            items.append(f'<li class="on-{e(step["where"])}">{mark}<span class="step">{e(step["step"])}'
-                         f'<span class="sr"> ({e(self.where[step["where"]][0].lower())})</span></span></li>')
+            place = e(self.where[step["where"]][0])       # written out where the place changes, and for a screen reader on every step
+            place = f'<span class="place">{place}<span class="sr">: </span></span>' if step["where"] != before else f'<span class="sr">{place}: </span>'
+            items.append(f'<li class="on-{e(step["where"])}">{mark}<span class="step{"" if step["where"] != before else " same"}">{place}{e(step["step"])}</span></li>')
+            before = step["where"]
         return f'<ol class="route {cls}" aria-label="The steps, in order">{"".join(items)}</ol>'
-
-    def legend(self):
-        items = "".join(
-            f'<li class="on-{k}">{HOOK if k == "device" else "<span class=dot></span>"}{e(v[0])}</li>'
-            for k, v in self.where.items())
-        return f'<ul class="legend" aria-label="What the marks mean">{items}</ul>'
 
     # --- pages
 
@@ -172,6 +169,10 @@ class Site:
         if x["variants"]:
             how += f'<h3>Variants</h3>{ul(x["variants"])}'
         add("The attack", how)
+        steps = "".join(f"<li>{e(s)}</li>" for s in x["for_visitors"].get("response", []))
+        steps = f'<h3>Response</h3><ol class="steps">{steps}</ol>' if steps else ""
+        form = "" if x["repository_role"] == "honest" else f'<p class="form"><a href="{REPORT_FORM}" rel="noopener noreferrer">Report a malicious repository or account</a></p>'
+        add("Defense", f'{ul(x["for_visitors"]["what_to_do"])}{steps}{self.prevention(x)}<h3>Reporting</h3>{ul(x["report_to"])}{form}')
         seen = "".join(
             f'<li><p>{e(s["shows"])}</p><p class="quiet">{e(s["dates"])}, <a href="{e(self.case_link(s["case"], s["source"]))}" '
             f'rel="noopener noreferrer">{e(self.config["cases"][s["case"]])}'
@@ -183,14 +184,13 @@ class Site:
             add("Detection", f'{ul(x["for_visitors"]["how_to_tell"])}{look}<h3>Look-alikes</h3>{ul(x["honest_lookalikes"])}')
         if x.get("rules"):
             add("Rules", "".join(self.rule(r) for r in x["rules"]))
-        add("Defense", f'{ul(x["for_visitors"]["what_to_do"])}{self.prevention(x)}<h3>Reporting</h3>{ul(x["report_to"])}')
-        level = "" if library.from_report(x) else f'<p>{e(self.levels[x["evidence_level"]][1])}</p>'
+        level = f'<p>{e(self.levels[x["evidence_level"]][1])}</p>' if x["evidence_level"] == "partly-inferred" and not library.from_report(x) else ""
         add("Unknowns", f'{level}{ul(x["limits"])}')
         first = x["earliest_public_report"]
         reports = ([first] if first["status"] == "found" else []) + x["references"]
         if reports:
             add("Related reports", "<ul>" + "".join(f"<li>{self.outside(r)}</li>" for r in reports) + "</ul>")
-        attack = ", ".join(f'{e(a["id"])} {e(a["name"])}{"" if a["check"] == "checked" else " (to be checked)"}' for a in x["attack"])
+        attack = ", ".join(f'<a href="https://attack.mitre.org/techniques/{e(a["id"].replace(".", "/"))}/" rel="noopener noreferrer">{e(a["id"])}</a> {e(a["name"])}{"" if a["check"] == "checked" else " (to be checked)"}' for a in x["attack"])
         attack = f'<p class="quiet">ATT&amp;CK: {attack}</p>' if attack else ""
         note = f'<p class="note">{e(self.roles["honest"][1])}</p>' if x["repository_role"] == "honest" else ""
         known = f'<p class="quiet known">Also called: {e(", ".join(x["aliases"]))}</p>' if x["aliases"] else ""
@@ -198,7 +198,7 @@ class Site:
 <div class="head"><p class="back"><a href="../index.html">All techniques</a></p>
 <h1>{e(x["name"])}</h1>
 <p class="lead">{e(x["summary"])}</p>{known}{self.report_label(x, link=True)}{note}</div>
-<div class="panel">{self.route(x, "large")}{self.legend()}</div>
+<div class="panel">{self.route(x, "large")}</div>
 <div class="body">{"".join(sections)}{attack}</div>
 </article>"""
         return self.page(f'{x["name"]} | {self.name}', x["summary"], body, up="../")
@@ -294,7 +294,7 @@ class Site:
 <li>A technique without a Groundwork case gets the label “{label}”.</li>
 <li>The feeds hold only indicators from the Groundwork cases. Addresses sent here are not added.</li></ul></section>
 <section><h2>Abuse and vulnerabilities</h2>
-<p>Don't post these here. <a href="https://docs.github.com/en/communities/maintaining-your-safety-on-github/reporting-abuse-or-spam" rel="noopener noreferrer">Report a malicious repository or account</a> to GitHub, and send a vulnerability in GitHub to its <a href="https://bounty.github.com/" rel="noopener noreferrer">bug bounty program</a>. Send a vulnerability in LOLHub itself as a {private}.</p></section>
+<p>Don't post these here. <a href="{REPORT_FORM}" rel="noopener noreferrer">Report a malicious repository or account</a> to GitHub, and send a vulnerability in GitHub to its <a href="https://bounty.github.com/" rel="noopener noreferrer">bug bounty program</a>. Send a vulnerability in LOLHub itself as a {private}.</p></section>
 </div>"""
         return self.page(f"Contribute | {self.name}", "How to send a technique, a detection rule or a correction.", body, current="contribute")
 

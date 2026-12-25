@@ -65,6 +65,9 @@ for_visitors:
   - FILL IN a sign that a visitor can see
   what_to_do:
   - FILL IN what to do after a visit or a download
+  # Steps for somebody who ran it, in order. Leave this out if nothing runs.
+  # response:
+  # - Take the computer off the network.
 report_to:
 - Report the repository to GitHub.
 

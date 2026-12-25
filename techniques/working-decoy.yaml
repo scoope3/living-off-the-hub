@@ -42,7 +42,6 @@ variants:
   of the attacker's.
 - The loader hands the decrypted program to a second hidden process and doesn't write that stage to disk.
 - Four MIOU loaders hide the name of their server, and each of them does it in a different way.
-- You can also find the loader in forks of the original repository.
 seen_in:
 - case: fake-mcp-servers-clipboard-wallet-swap
   source: case-page
@@ -92,12 +91,11 @@ for_visitors:
     the start-up files and not only the main script.
   - Watch for code that contacts a server that has nothing to do with the service the tool is for.
   what_to_do:
-  - If you installed a tool like this, take the computer off the network, because closing the tool or
-    the AI assistant is not enough.
-  - Treat every password, browser session and wallet on that computer as stolen, and replace them from
-    a different device.
-  - Don't send crypto from that computer, and don't copy an address again as a check, because the program
-    gives you the same wrong address each time.
+  - "If you only downloaded the tool and never installed or started it, delete it without opening it."
+  response:
+  - "If you installed or started the tool, take the computer off the network, because closing the tool or the AI assistant is not enough."
+  - "Treat every password, browser session and wallet on that computer as stolen, and replace them from a different device."
+  - "Don't send crypto from that computer, and don't copy an address again as a check, because the program gives you the same wrong address each time."
 prevention:
 - kind: allow-list
   advice: Allow a helper for an AI tool only after someone has read its code, including the
@@ -158,4 +156,4 @@ limits:
 - The number of people who lost money is not known.
 status: published
 created: '2026-12-22'
-updated: '2026-12-24'
+updated: '2026-12-25'

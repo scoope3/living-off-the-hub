@@ -21,7 +21,7 @@ route:
   where: github
 - step: Page on an outside host
   where: elsewhere
-- step: What it delivers was not seen
+- step: Download or command
   where: unknown
 what_the_visitor_sees: The repository seems to offer paid software or a game trainer, and it has a website
   on a github[.]io address. On some of these websites the download comes from another host, and on others
@@ -99,10 +99,12 @@ for_visitors:
   - That page sends you on to another host, which belongs neither to GitHub nor to the maker of the program.
   - A page asks you to copy a command and run it on your computer, for example to unlock a download.
   what_to_do:
-  - Leave the page and get the program from its maker.
-  - If you downloaded a file, delete it without opening it.
-  - If you ran a command or a file, take the computer off the network and treat it as compromised. Change
-    your passwords from a different device and sign out of all other sessions.
+  - "Leave the page and get the program from its maker."
+  - "If you downloaded a file, delete it without opening it."
+  response:
+  - "If you ran a command or a file, take the computer off the network and treat it as compromised."
+  - "Change your passwords from a different device."
+  - "Sign out of all other sessions."
 prevention:
 - kind: block
   advice: Block the outside hosts in the feeds that have no warning.
@@ -154,4 +156,4 @@ limits:
 - No figure was found for how many people followed the links.
 status: published
 created: '2026-12-22'
-updated: '2026-12-23'
+updated: '2026-12-25'

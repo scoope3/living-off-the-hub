@@ -44,6 +44,8 @@ variants:
 - There are also share links that start a download from a Cloudflare Worker address.
 - The link sits in the release notes and not in the README.
 - A page for macOS on the same route offers you a command in place of a file.
+- The link stays the same and the ZIP file behind it changes. One redirect host led to one ZIP file and
+  later to another with a newer build, and one Cloudflare Worker link gave two different ZIP files.
 seen_in:
 - case: fake-desktop-app-share-links
   source: case-page
@@ -94,6 +96,7 @@ for_visitors:
     was installed.
   what_to_do:
   - If you only downloaded the ZIP file, delete it without opening it.
+  response:
   - If you ran the installer, assume that saved passwords, browser sessions, wallets and developer keys
     may have been taken, and replace them from a different device.
 prevention:
@@ -147,4 +150,4 @@ limits:
 - Shared stealer infrastructure doesn't show that the same people run the repositories.
 status: published
 created: '2026-12-22'
-updated: '2026-12-24'
+updated: '2026-12-25'

@@ -94,11 +94,13 @@ for_visitors:
     when.
   - A home page link in a package proves nothing, because anyone can type it.
   what_to_do:
-  - If the package ran, treat every key it could reach as stolen, and replace the keys from a different,
-    clean device.
-  - If a wallet key was among them, move the funds to a new wallet before anything else.
-  - Remove the name from the settings of your AI tool.
-  - If you maintain a project, register the package name before your instructions use it.
+  - "Don't install the package until you have checked who published it."
+  - "If you maintain a project, register the package name before your instructions use it."
+  response:
+  - "If the package ran, treat every key it could reach as stolen, and do the next two steps from a different, clean device."
+  - "If a wallet key was among them, move the funds to a new wallet before anything else."
+  - "Replace the other keys."
+  - "Remove the name from the settings of your AI tool."
 prevention:
 - kind: allow-list
   advice: Allow a package only after someone has checked its publisher and its upload date in the
@@ -155,4 +157,4 @@ limits:
   possible victims.
 status: published
 created: '2026-12-22'
-updated: '2026-12-23'
+updated: '2026-12-25'

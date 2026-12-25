@@ -75,10 +75,11 @@ for_visitors:
   - The account is not the one that the maker of the tool uses, and stars, forks or a long commit history
     prove nothing.
   what_to_do:
-  - Don't run a copy of a tool that was removed as malware.
-  - If you ran one, take the computer off the network. Treat every password, browser session and wallet
-    on it as stolen, and replace them from a different device.
-  - If you forked such a tool yourself, delete your fork.
+  - "Don't run a copy of a tool that was removed as malware."
+  - "If you forked such a tool yourself, delete your fork."
+  response:
+  - "If you ran a copy, take the computer off the network."
+  - "Treat every password, browser session and wallet on it as stolen, and replace them from a different device."
 prevention:
 - kind: block
   advice: Don't rely on a block of the original repository, because it does not cover the forks.
@@ -140,4 +141,4 @@ limits:
 - All of this rests on one case, the MIOU campaign.
 status: published
 created: '2026-12-23'
-updated: '2026-12-23'
+updated: '2026-12-25'
