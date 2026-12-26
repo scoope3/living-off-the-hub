@@ -1,0 +1,191 @@
+id: clone-flood
+name: Clone Flood
+aliases:
+- Repo confusion
+summary: Someone copies existing repositories, adds a malware loader to each copy, uploads the copies
+  to GitHub under the same names and has each one forked thousands of times automatically. Apiiro reported
+  on 2024-02-28 that it had detected more than 100,000 repositories with similar malicious payloads since
+  November 2023, and that GitHub usually removed the forks a few hours after their upload.
+stage:
+- resource-development
+- execution
+github_feature:
+- forks
+feature_abused: Forks and new repositories. Apiiro writes that accounts and repositories are easy to create
+  automatically on GitHub, through its API and with rate limits that are easy to get around, and that
+  the copies hide among a huge number of repositories.
+target:
+- developers
+repository_role: lure
+evidence_source: public-report
+evidence_level: reported
+route:
+- step: Copy of an existing repository
+  where: github
+- step: Loader added, uploaded under the same name
+  where: github
+- step: Each copy forked thousands of times
+  where: github
+- step: A developer runs a copy with the loader
+  where: device
+what_the_visitor_sees: A repository that has the name and the code of an existing project, with a loader
+  hidden in it. Trend Micro reports that the copies it analysed had descriptions filled with keywords
+  for GitHub searches, and that in the example it shows the added code sat after 521 spaces on its line,
+  off the screen. The Register writes that a developer who looks for useful code may find a repository
+  that is described as useful and at a glance appears appropriate.
+how_it_works:
+- Someone copies existing repositories. Apiiro names bots and tools that automate actions on social platforms
+  as examples, and says that the targeted repositories are in a small niche and have low popularity.
+- A malware loader is added to each copy, and the copy is uploaded to GitHub under the same name as the
+  original.
+- Each copy is forked thousands of times automatically. Apiiro adds that the copies are promoted in forums
+  and on Discord.
+- Apiiro wrote in February 2024 that GitHub removed most of the automatic forks quickly, usually within
+  hours, that the one percent that survived still came to thousands of repositories, and that copies uploaded
+  by hand survived too.
+- A developer who runs a copy starts the loader. Apiiro reports that it fetched malicious Python code
+  and later a binary program, and that the malicious code, largely a modified BlackCap-Grabber, collected
+  login data from apps and passwords and cookies from browsers and sent them to the attacker's server.
+  Trend Micro found a modified BlackCap-Grabber in the third stage of the copies it analysed in 2023.
+variants:
+- In May 2023 the payload was not in the repository. The Register writes that the campaign began then
+  with a handful of malicious packages uploaded to PyPI, and according to Apiiro a line planted in repositories
+  on GitHub installed them.
+- From July to August 2023 the uploaded repositories delivered the payload directly, after PyPI had removed
+  the packages, as Apiiro reports.
+- People fork a malicious copy without knowing what it holds, and Apiiro notes that this spreads the malware
+  further.
+- The code of a copy is usually left mostly intact and the README is changed. Hexastrike reported on 2026-04-18
+  that an operator copied legitimate projects, republished them under different accounts, stripped the
+  README of its technical content and pointed every link in it to one ZIP archive deep in the repository.
+  As of 2026-04-12 it had identified 109 such repositories across 103 accounts, which delivered SmartLoader
+  and StealC. The report does not mention forks.
+seen_in: []
+detection:
+  repository:
+  - look_for: In the Python files of a copy, look for a call to exec whose argument starts with Fernet,
+      requests, __import, bytes or compile. Apiiro says to search for these patterns and to investigate
+      every match.
+    status: suggested
+  - look_for: A line of code ends in a long run of spaces with more code after it. In the example that
+      Trend Micro shows, the added call sat after 521 spaces, which pushed it off the screen.
+    status: suggested
+  - look_for: The fork counter of a repository shows thousands of forks and its fork list shows none.
+      Apiiro gives this as a trace of automatic forks that GitHub had removed.
+    status: suggested
+  - look_for: The README holds download buttons in place of technical content, and every link in it leads
+      to the same ZIP archive, which sits deep in the folders of the repository. Hexastrike found one
+      such archive in each of the 109 copies it identified in 2026.
+    status: suggested
+  account: []
+  package_registry: []
+  network:
+  - look_for: A Python tool cloned from GitHub sends unexpected web requests to an unknown domain. Trend
+      Micro reports that the hidden call fetched the next stage from the attacker's server with a web
+      request, and advises to monitor outgoing requests.
+    status: suggested
+  endpoint:
+  - look_for: On developer computers, look for local copies of repositories that automate actions on social
+      platforms, of bots and of gaming tools. Apiiro advises to check for them and to remove them.
+    status: suggested
+  - look_for: A Python process writes a script into the application data folder of the user and starts
+      it without a window. Trend Micro describes this as the second stage of the infection.
+    status: suggested
+honest_lookalikes:
+- Cloning open source repositories is a common practice that developers are encouraged to follow, so a
+  copy under the same name is not malicious for that reason alone.
+- Some forks of a malicious copy were made by people who did not know what it held, so don't name the
+  owner of a fork as the attacker on this sign alone.
+- The original project and its authors are not the attacker. BleepingComputer noted in 2022 that a copy
+  can keep the commits of the original authors, with their user names and email addresses.
+for_visitors:
+  how_to_tell:
+  - Check who maintains the repository in front of you. Trend Micro advises to make sure that a project
+    is maintained by reputable people or organisations.
+  - The commit history does not show who published a repository, because a copy can keep the commits of
+    the original authors.
+  - A line of code runs far past the edge of the screen.
+  - The fork counter shows thousands of forks and the fork list is empty.
+  what_to_do:
+  - Get the code from the official repository of the project.
+  - Read the code before you run it. Trend Micro advises to look for an exec call that takes the result
+    of a web request.
+  - If you have to run it, Apiiro advises a sandbox, and Trend Micro a container or a virtual environment.
+  response:
+  - Remove the local copy.
+  - Respond as if the cookies, login data and keys on the computer were stolen. Apiiro lists what the
+    browsers held for financial, email and crypto services, shops, social networks, game and streaming
+    services, and five crypto wallet apps.
+  - If you install the tool again, verify the source before you do.
+report_to:
+- Report the repository to GitHub. Apiiro asks readers to report every malicious repository they meet,
+  and GitHub told The Register that it encourages reports of abuse and spam.
+attack:
+- id: T1608.001
+  name: 'Stage Capabilities: Upload Malware'
+  check: checked
+- id: T1036.005
+  name: 'Masquerading: Match Legitimate Resource Name or Location'
+  check: checked
+- id: T1204.002
+  name: 'User Execution: Malicious File'
+  check: checked
+earliest_public_report:
+  status: found
+  title: 35,000 code repos not hacked, but clones flood GitHub to serve malware
+  publisher: BleepingComputer
+  date: '2022-08-03'
+  url: https://www.bleepingcomputer.com/news/security/35-000-code-repos-not-hacked-but-clones-flood-github-to-serve-malware/
+  match: part
+  note: Thousands of repositories were copies of legitimate projects with malicious code added, and GitHub
+    purged most of them after an engineer reported them. It does not describe copies that are each forked
+    thousands of times.
+references:
+- title: Over 100,000 Infected Repos Found on GitHub
+  publisher: Apiiro
+  date: '2024-02-28'
+  url: https://apiiro.com/blog/malicious-code-campaign-github-repo-confusion-attack
+  about: From November 2023 on, Apiiro detected more than 100,000 repositories with similar malicious
+    payloads. It describes copies of existing repositories that were uploaded under identical names and
+    forked thousands of times, and says that GitHub removed most forks within hours.
+- title: Exposing Infection Techniques Across Supply Chains and Codebases
+  publisher: Trend Micro
+  date: '2023-10-05'
+  url: https://www.trendmicro.com/en_gb/research/23/j/infection-techniques-across-supply-chains-and-codebases.html
+  about: Legitimate Python repositories were cloned and infected, and their descriptions were filled with
+    keywords for GitHub searches. One malicious copy had its initial commit on 2023-07-10, and in the
+    example that is shown the added call was hidden after 521 spaces.
+- title: GitHub struggles to keep up with automated malicious forks
+  publisher: The Register
+  date: '2024-03-01'
+  url: https://www.theregister.com/security/2024/03/01/github-struggles-to-keep-up-with-automated-malicious-forks/504395
+  about: News report on the findings of Apiiro, with a statement from GitHub. GitHub says that it removes
+    content and accounts that break its rules, with manual reviews and automatic detection, and does not
+    say how many repositories it removed.
+- title: 'Cloned, Loaded, and Stolen: How 109 Fake GitHub Repositories Delivered SmartLoader and StealC'
+  publisher: Hexastrike Cybersecurity
+  date: '2026-04-18'
+  url: https://hexastrike.com/resources/blog/threat-intelligence/cloned-loaded-and-stolen-how-109-fake-github-repositories-delivered-smartloader-and-stealc/
+  about: As of 2026-04-12, Hexastrike had identified 109 repositories across 103 accounts that were copies
+    of legitimate projects republished under different accounts. The README of a copy was stripped of
+    its technical content, and every link in it pointed to one ZIP archive deep in the repository, which
+    led to SmartLoader and StealC.
+related:
+- leftover-forks
+- star-stuffing
+limits:
+- Apiiro counts repositories. None of the sources says how many developers ran a copy, and Apiiro does
+  not say who is behind the copies.
+- The reports of 2023 and 2024 concern Python projects. They do not say what the thousands of forks change
+  in the results of a search on GitHub. Trend Micro reports only that the descriptions were filled with
+  keywords for GitHub searches.
+- Apiiro wrote in February 2024 that GitHub had been notified and that most of the malicious repositories
+  were deleted, and that the campaign continued. GitHub told The Register in 2024 that it uses manual
+  reviews and automatic detection against content that breaks its rules. Whether GitHub has changed forking
+  or the creation of repositories since then is not known here.
+- For the copies of 2026, Hexastrike wrote that it keeps submitting removal requests, that repository
+  removal is reactive and that fake repositories can be recreated faster than they are taken down. It
+  does not say how many of the 109 repositories GitHub removed.
+status: published
+created: '2026-12-26'
+updated: '2026-12-26'

@@ -1,0 +1,177 @@
+id: helpful-stranger
+name: Helpful Stranger
+aliases:
+- Fake fix comment
+summary: Someone answers a problem reported in the issues of a real project with a comment that offers
+  a fix, and following the fix runs malware. The comment points to a download outside GitHub or gives
+  a command to paste. BleepingComputer reported on 2024-08-31 that such comments led to a password-protected
+  archive with Lumma Stealer, and a reverse engineer told it that over 29,000 of them had been posted
+  over three days.
+stage:
+- initial-access
+- execution
+github_feature:
+- issues
+feature_abused: Comments on issues. The reply sits under another person's bug report or question in a
+  real project and is written as a fix for it.
+target:
+- developers
+repository_role: honest
+evidence_source: public-report
+evidence_level: reported
+route:
+- step: Someone reports a bug in an issue
+  where: github
+- step: A reply offers a fix
+  where: github
+- step: Archive on a file hosting site
+  where: elsewhere
+- step: You run the program from the archive
+  where: device
+what_the_visitor_sees: Under a bug report or a question in a real project there is a reply that presents
+  itself as a fix. In the comments reported in August 2024 it told the reader to download a password-protected
+  archive from mediafire[.]com or through a bit[.]ly link and to run the executable in it, and the password
+  was "changeme" in every comment that BleepingComputer saw. In the comments reported in December 2026
+  the reply claimed to have hit the same bug, gave an invented cause that reused error strings and version
+  numbers from the report, said that the fix worked, and told the reader to open PowerShell and paste
+  a one-line command.
+how_it_works:
+- Someone reports a bug or asks a question in the issues of a real project.
+- Another account replies with a comment that presents itself as a fix. BleepingComputer reported in December
+  2026 that each reply was written for the issue it sat under and that replies arrived fast, in some cases
+  within minutes.
+- The comment sends the reader off GitHub. In the comments reported in August 2024 it named a password-protected
+  archive on mediafire[.]com or behind a bit[.]ly link, gave the password, and said to run the executable
+  in the archive.
+- The link led to a download page for a ZIP file named fix, which held a few DLL files and an executable.
+  BleepingComputer reports that running the executable in a sandbox service indicated that it was Lumma
+  Stealer.
+- BleepingComputer describes Lumma Stealer as a program that tries to take cookies, credentials, passwords,
+  credit cards and browsing history from browsers, and that can take cryptocurrency wallets, private keys
+  and text files. The data is collected into an archive and sent to the attacker.
+variants:
+- The comment gives a command to paste. In the comments reported in December 2026, each one told the reader
+  to open PowerShell and paste one line. That line put a host name together from fragments, so that the
+  name did not appear as plain text, then fetched content from that host and ran it in memory. The fragments
+  were split differently from one comment to the next, which BleepingComputer reads as a likely way to
+  evade filters.
+- On that route the host served an encoded loader. The loader downloaded a ZIP archive from a second server
+  and started an executable in it that posed as a Microsoft Sysinternals tool.
+- The comment asks for a restart. One malicious comment reported in December 2026 told readers to close
+  and restart the affected program after running the command, and BleepingComputer notes that this may
+  explain why the problem seemed to go away.
+seen_in: []
+detection:
+  repository:
+  - look_for: In the issues of your own project, a reply offers a fix, links to a file hosting site or
+      a short link, and gives the password of an archive in the same comment. In the comments reported
+      in August 2024 the hosts were mediafire[.]com and bit[.]ly, and the password was "changeme" in every
+      comment that BleepingComputer saw.
+    status: suggested
+  - look_for: A reply on an issue tells the reader to open PowerShell and paste one line. In the comments
+      reported in December 2026 the host in that line was built from fragments that were split differently
+      from comment to comment.
+    status: suggested
+  - look_for: A reply that offers a fix arrives within minutes of the bug report and repeats error strings
+      and version numbers from it.
+    status: suggested
+  account: []
+  package_registry: []
+  network:
+  - look_for: A device downloads a password-protected ZIP file from a file hosting site or through a short
+      link, after a visit to an issue page on GitHub.
+    status: suggested
+  endpoint:
+  - look_for: A ZIP file named fix is unpacked with a password, and an executable that lies next to a
+      few DLL files in it is started.
+    status: suggested
+  - look_for: PowerShell runs a single pasted line that joins text fragments into a host name, fetches
+      content from that host and runs it in memory.
+    status: suggested
+  - look_for: A script downloads a ZIP archive and starts an executable from it that presents itself as
+      a Microsoft Sysinternals tool.
+    status: suggested
+honest_lookalikes:
+- The project whose issue carries the comment is not the attacker. BleepingComputer reported in December
+  2026 that the maintainers of one project had deleted such a comment after a collaborator flagged it.
+- A reply that suggests a fix is ordinary on an issue, so a reply is not malicious for that reason alone.
+for_visitors:
+  how_to_tell:
+  - The reply sends you off GitHub for the fix, to a file hosting site or a short link, and gives the
+    password of the archive in the same comment.
+  - The reply asks you to run an executable from the archive, or to open PowerShell and paste one line.
+  - Gen Digital noted in August 2024 that the English in the comments was poor, and wrote that later attacks
+    could be more polished. The replies reported in December 2026 reused error strings and version numbers
+    from the bug report.
+  - The fix can seem to work. BleepingComputer reported in December 2026 that the developer who had reported
+    one bug appeared to have run the command. That developer wrote in the issue that it worked after running
+    it and restarting the program, and asked why.
+  what_to_do:
+  - BleepingComputer tells readers not to copy, paste or run the command from these comments.
+  - Gen Digital advises you to avoid a link when something seems off, and not to add unknown software
+    to the exceptions of your antivirus program.
+  response:
+  - If you ran the program or the command, treat the device as compromised.
+  - From a clean device, change the passwords of all your accounts, with a unique password for each site,
+    and replace credentials and tokens.
+  - Log out of all sessions that were active on the affected device.
+  - Move cryptocurrency to a new wallet.
+  - Scan the affected device with up-to-date antivirus software, and switch on two-factor sign-in wherever
+    you can.
+report_to:
+- Report the comment to GitHub. In its statement of December 2026 GitHub encouraged community members
+  to report abuse and spam.
+attack:
+- id: T1566.003
+  name: 'Phishing: Spearphishing via Service'
+  check: checked
+- id: T1204.002
+  name: 'User Execution: Malicious File'
+  check: checked
+- id: T1204.004
+  name: 'User Execution: Malicious Copy and Paste'
+  check: checked
+earliest_public_report:
+  status: not checked yet
+references:
+- title: GitHub comments abused to push password stealing malware masked as fixes
+  publisher: BleepingComputer
+  date: '2024-08-31'
+  url: https://www.bleepingcomputer.com/news/security/github-comments-abused-to-push-password-stealing-malware-masked-as-fixes/
+  about: Comments on issues offered fake fixes and led to a password-protected archive that held Lumma
+    Stealer. A reverse engineer told BleepingComputer that over 29,000 such comments had been posted over
+    three days.
+- title: 'Beware: Lumma stealer spreading via GitHub comments'
+  publisher: Gen Digital
+  date: '2024-08-28'
+  url: https://www.gendigital.com/blog/news/innovation/lumma-stealer-github
+  about: Comments on public repositories typically linked to an encrypted archive on mediafire[.]com and
+    gave its password. The post says that GitHub was removing the comments and that some stayed online.
+- publisher: BleepingComputer
+  date: '2026-12-19'
+  url: https://bleepingcomputer.com/news/security/fake-fixes-in-openai-codex-claude-code-github-issues-push-malware
+  about: Replies to bug reports in several projects offered tailored fake fixes with a PowerShell command.
+    An update of 2026-12-21 adds a statement from GitHub, which had suspended accounts.
+related:
+- stowaway-file
+- false-alarm
+- readme-paste-trap
+limits:
+- The sources do not say how many people ran the archive or the command. BleepingComputer wrote in August
+  2024 that people had already reported falling for the attack.
+- Who posted the comments is not known. None of the sources says whether the accounts were new or taken
+  over.
+- For the comments reported in December 2026, BleepingComputer had not determined the final payload when
+  it published. The only count, 50 comments from 36 accounts across 45 repositories, comes from a researcher
+  who asked not to be named.
+- The reports do not date the comments themselves. The months given here are those in which the reports
+  appeared.
+- BleepingComputer wrote in August 2024 that GitHub staff had been deleting the comments as they were
+  detected, and Gen Digital wrote that some stayed online because of their number. In December 2026 GitHub
+  told BleepingComputer that it had suspended accounts under its Acceptable Use Policies, and it did not
+  say how many.
+- None of the sources says that GitHub changed how comments on issues work. Whether it has done so since
+  is not known here.
+status: published
+created: '2026-12-26'
+updated: '2026-12-26'

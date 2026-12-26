@@ -40,27 +40,62 @@ cases:
 # that adds the link, so that a reviewer sees it.
 allowed_link_hosts:
   - acsac.org
+  - apiiro.com
   - arcticwolf.com
   - arxiv.org
+  - badoption.eu
   - bleepingcomputer.com
+  - blog.github.com
+  - blog.lastpass.com
+  - blog.technopathy.club
   - checkmarx.com
+  - code.visualstudio.com
+  - cyble.com
   - dagster.io
+  - donatstudios.com
+  - github.blog
   - guard.io
+  - hexastrike.com
+  - hunt.io
+  - julienrenaux.fr
+  - mikegerwitz.com
   - news.ycombinator.com
   - opensourcemalware.com
   - osv.dev
   - polbots.com
   - research.checkpoint.com
+  - research.openanalysis.net
   - safedep.io
+  - securitylab.github.com
+  - services.google.com
   - socket.dev
-  - blog.lastpass.com
-  - blog.technopathy.club
+  - stepsecurity.io
+  - thehackernews.com
+  - unit42.paloaltonetworks.com
+  - wiz.io
   - www.aikido.dev
+  - www.air.security
+  - www.aquasec.com
   - www.bleepingcomputer.com
+  - www.crowdstrike.com
+  - www.darkreading.com
+  - www.gendigital.com
   - www.jamf.com
   - www.lasso.security
+  - www.mcafee.com
+  - www.paloaltonetworks.com
   - www.proofpoint.com
+  - www.recordedfuture.com
+  - www.reversinglabs.com
   - www.stepsecurity.io
+  - www.theregister.com
+  - www.trendaisecurity.com
+  - www.trendmicro.com
+  - www.uptycs.com
+  - www.vulncheck.com
+  - www.wiz.io
+  - www.xorlab.com
+  - www.yeswehack.com
 
 # Words with a dot in them that are not addresses.
 not_an_address:

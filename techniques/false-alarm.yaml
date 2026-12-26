@@ -1,0 +1,199 @@
+id: false-alarm
+name: False Alarm
+aliases:
+- Fake security alert
+summary: The attacker opens issues, or posts comments that tag people, on many repositories, with a text
+  that looks like a security or account warning. Its links lead to a GitHub page that authorises a malicious
+  OAuth app, or to a page outside GitHub. On 2025-03-16 BleepingComputer reported fake "Security Alert"
+  issues on nearly 12,000 repositories, in which every link led to the authorisation page of an OAuth
+  app that asked for full access to public and private repositories.
+stage:
+- initial-access
+- credential-access
+github_feature:
+- issues
+- apps
+feature_abused: Issues and comments, which GitHub passes on by e-mail from its own notification address,
+  and the authorisation page for OAuth apps, which is a GitHub page. BleepingComputer notes that the genuine
+  GitHub sender makes the lure more convincing.
+target:
+- maintainers
+- developers
+repository_role: honest
+evidence_source: public-report
+evidence_level: reported
+route:
+- step: Fake warning in an issue or a comment
+  where: github
+- step: GitHub e-mails it to subscribers
+  where: github
+- step: Link opens an OAuth app approval page
+  where: github
+- step: The person authorises the app
+  where: github
+- step: Token goes to the app's callback address
+  where: elsewhere
+what_the_visitor_sees: 'You get an e-mail from GitHub''s notification address about a new issue on a repository
+  that you are subscribed to, or about a comment that tags you. In the March 2025 case the issue text
+  began "Security Alert: Unusual Access Attempt" and said that a login attempt from a new location or
+  device had been detected. It told you to update your password, review active sessions and enable two-factor
+  authentication, and all of those links led to a GitHub authorisation page for an OAuth app named gitsecurityapp.
+  In the September 2024 case the e-mail was signed "Best regards, Github Security Team" and pointed to
+  a site outside GitHub.'
+how_it_works:
+- The attacker opens an issue on a repository, or posts a comment that tags the targets on an issue or
+  a pull request. The text poses as a message from GitHub, such as a security alert.
+- GitHub sends the text by e-mail, from its own notification address, to the people who are subscribed
+  to the repository or were tagged.
+- The links in the text lead to a GitHub authorisation page for a malicious OAuth app.
+- If the person signs in and authorises the app, an access token is generated and sent to the app's callback
+  address. In March 2025 that address was on web pages hosted at Render.
+- BleepingComputer writes that the permissions asked for in March 2025 would allow an attacker full access
+  to the person's account and repositories. They were full access to public and private repositories,
+  reading and writing the user profile, reading organisation membership, organisation projects and team
+  membership, reading and writing discussions, access to gists, deleting repositories and control over
+  GitHub Actions workflows.
+variants:
+- The warning is an issue opened on the repository. In March 2025 all of the issues held the same text.
+- The warning is a comment that tags the targets on a random issue or pull request. In the Gitloker activity
+  that BleepingComputer reported on 2024-06-10, the comments were posted from compromised accounts, and
+  the e-mails posed as job offers or security alerts from GitHub.
+- The link leads to a landing page outside GitHub, and that page asks the person to sign in to GitHub
+  and authorise the OAuth app. This was the route in the Gitloker activity, where the app asked for access
+  to private repositories, personal user data and the ability to delete any repository that the person
+  administers.
+- After they have access, the attackers wipe the contents of the repository, rename it and leave a note
+  that tells the victim to make contact on Telegram to recover the data. BleepingComputer reported this
+  for the Gitloker activity.
+- No OAuth app is involved. In September 2024 an issue claimed that the project had a security vulnerability
+  and named a counterfeit scanner site. That site showed a false human check, copied code to the clipboard
+  and told the person to paste it into the Windows Run box. BleepingComputer confirmed that the malware
+  was Lumma Stealer.
+seen_in: []
+detection:
+  repository:
+  - look_for: In the issue list of the repository, a new issue that poses as a security alert from GitHub
+      and whose links lead to an OAuth authorisation page or to a host that is not GitHub's. In March
+      2025 all of the issues held the same text.
+    status: suggested
+  - look_for: New or unexpected GitHub Actions workflows in a repository whose maintainer may have authorised
+      such an app.
+    status: suggested
+  - look_for: A repository whose contents were wiped and whose name was changed, with a note that asks
+      for contact on Telegram, as in the Gitloker activity.
+    status: suggested
+  account:
+  - look_for: On the Applications page of the account's settings, an authorised OAuth app or GitHub App
+      that is unfamiliar or suspicious. In March 2025 the app was named gitsecurityapp, and BleepingComputer
+      advises looking for similar names.
+    status: suggested
+  - look_for: Private gists in the account that its owner did not create.
+    status: suggested
+  package_registry: []
+  network:
+  - look_for: In the mail system, a message from GitHub's notification address about a new issue or a
+      tag in a comment, with a text that is signed as a GitHub security team or offers a job at GitHub,
+      and with a link to a host that is not GitHub's.
+    status: suggested
+  endpoint:
+  - look_for: On a Windows device, a command that was started from the Run box soon after the person opened
+      a link from a GitHub notification. This is the September 2024 variant.
+    status: suggested
+honest_lookalikes:
+- GitHub sends its e-mail for honest issues and comments from the same address, so the sender does not
+  tell an honest report from a false one.
+- Honest OAuth apps are authorised on a GitHub page of the same kind, so a request for access is not malicious
+  for that reason alone.
+- The repository that carries the issue or the comment is honest, and the people who are subscribed to
+  it or tagged on it are the targets.
+for_visitors:
+  how_to_tell:
+  - The warning is an issue or a comment on a repository. In September 2024 it was signed as a GitHub
+    security team.
+  - All of the links in the warning, whatever action they name, lead to the same page, and that page asks
+    you to authorise an OAuth app.
+  - The app asks for far-reaching access. In March 2025 it asked for full access to public and private
+    repositories, for deleting repositories and for control over GitHub Actions workflows.
+  - The link leads to a site that is not GitHub's, and the page asks you to verify that you are human
+    and then to paste something into the Windows Run box.
+  what_to_do:
+  - Don't click a link in such a notification and don't reply to it. BleepingComputer reported this advice
+    of GitHub staff on 2024-06-10.
+  - Never authorise an OAuth app that you don't know.
+  - Review your authorised OAuth apps regularly.
+  response:
+  - If you authorised the app, revoke its access at once. Open the GitHub settings, then Applications,
+    and revoke every GitHub App or OAuth app that is unfamiliar or suspicious.
+  - Then look for new or unexpected GitHub Actions workflows and for private gists that you did not create.
+  - Replace your credentials and authorisation tokens.
+report_to:
+- Report the issue or the comment to GitHub with its abuse reporting tools.
+attack:
+- id: T1566.003
+  name: 'Phishing: Spearphishing via Service'
+  check: checked
+- id: T1566.002
+  name: 'Phishing: Spearphishing Link'
+  check: checked
+- id: T1528
+  name: Steal Application Access Token
+  check: checked
+earliest_public_report:
+  status: found
+  title: 'Phishing on GitHub: A Sophisticated Attack Leveraging Brand Trust'
+  publisher: xorlab
+  date: '2024-02-29'
+  url: https://www.xorlab.com/en/blog/phishing-on-github
+  match: part
+  note: Comments on a random issue or pull request tagged many users, and GitHub e-mailed the text of
+    the comment to them. The link led to a site that imitated GitHub's job pages, and the attackers tried
+    to register an application with access to the whole account. The lure was a job offer and not a security
+    warning. BleepingComputer writes that GitHub staff had been replying to community discussions about
+    these attacks since February 2024. This is the earliest report that a short search found, and an older
+    one may exist.
+references:
+- title: Fake "Security Alert" issues on GitHub use OAuth app to hijack accounts
+  publisher: BleepingComputer
+  date: '2025-03-16'
+  url: https://www.bleepingcomputer.com/news/security/fake-security-alert-issues-on-github-use-oauth-app-to-hijack-accounts/
+  about: Nearly 12,000 repositories got a fake security alert as an issue. Every link led to the GitHub
+    authorisation page of an OAuth app named gitsecurityapp. The article lists the permissions that the
+    app asked for and the steps for somebody who authorised it.
+- title: Gitloker attacks abuse GitHub notifications to push malicious OAuth apps
+  publisher: BleepingComputer
+  date: '2024-06-10'
+  url: https://www.bleepingcomputer.com/news/security/gitloker-attacks-abuse-github-notifications-to-push-malicious-oauth-apps/
+  about: Comments that tagged developers produced e-mails from GitHub's notification address. The links
+    led to landing pages that asked for the authorisation of an OAuth app, and the attackers then wiped
+    repositories. The article quotes the advice of GitHub staff.
+- title: Clever 'GitHub Scanner' campaign abusing repos to push malware
+  publisher: BleepingComputer
+  date: '2024-09-19'
+  url: https://www.bleepingcomputer.com/news/security/clever-github-scanner-campaign-abusing-repos-to-push-malware/
+  about: Issues that claimed a security vulnerability reached subscribers through GitHub's e-mail and
+    led to a counterfeit site with a false human check, which delivered Lumma Stealer.
+- title: Notifications triggered by spam accounts are now correctly hidden
+  publisher: GitHub
+  date: '2025-12-04'
+  url: https://github.blog/changelog/2025-12-04-notifications-triggered-by-spam-accounts-are-now-correctly-hidden/
+  about: GitHub's changelog entry on hiding the notifications that users and repositories flagged as spam
+    have triggered, also for earlier mentions. It does not mention e-mail or phishing.
+related:
+- helpful-stranger
+limits:
+- The reports give no count of the people who authorised an app or opened an outside page.
+- The March 2025 report describes the issues and does not mention e-mail. That GitHub passes issues and
+  tags on by e-mail is taken from the reports of 2024.
+- BleepingComputer does not say what the attackers did with the access in the March 2025 case, or who
+  was behind it. Nothing in the reports shows that the campaigns of 2024 and 2025 are the work of the
+  same people.
+- BleepingComputer saw the number of targeted repositories change on 2025-03-16 and took that as a sign
+  that GitHub was likely responding. The copy of the article that was read has no statement from GitHub.
+- The Gitloker report quotes GitHub staff as saying that GitHub's teams were working on addressing the
+  phishing notifications. GitHub's changelog of 2025-12-04 says that when a user or a repository is flagged
+  as spam, the notifications that its activity triggered are now hidden, also for mentions made before
+  it was flagged. It does not mention e-mail. Whether GitHub has since limited the e-mails that issues
+  and tags from strangers trigger, or changed the authorisation page, is not known here.
+status: published
+created: '2026-12-26'
+updated: '2026-12-26'

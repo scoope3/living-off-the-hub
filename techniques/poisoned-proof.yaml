@@ -1,0 +1,216 @@
+id: poisoned-proof
+name: Poisoned Proof
+aliases:
+- Fake proof of concept
+- Fake PoC
+- Trojanised exploit
+summary: A repository claims to hold a proof-of-concept exploit for a vulnerability that draws attention
+  or for a well-known product, and the code starts a backdoor or a stealer on the machine of the researcher
+  who builds or runs it. VulnCheck reported in June 2023 that an attacker had created half a dozen GitHub
+  accounts and a handful of Twitter accounts that posed as researchers of a security company that does
+  not exist. Each GitHub account held a repository that claimed to be an exploit, and its script downloaded
+  a binary for Windows or Linux and ran it.
+stage:
+- execution
+- resource-development
+github_feature:
+- accounts
+- forks
+feature_abused: Accounts that pose as security researchers, and repositories or forks that are presented
+  as exploits, reach people who run proof-of-concept code as part of their work.
+target:
+- developers
+repository_role: lure
+evidence_source: public-report
+evidence_level: reported
+route:
+- step: Repository claims to hold an exploit
+  where: github
+- step: You build or run it to test the flaw
+  where: device
+- step: Hidden code fetches a second stage
+  where: elsewhere
+- step: A backdoor or a stealer runs
+  where: device
+what_the_visitor_sees: The repository looks like exploit code for a named CVE or a well-known product.
+  VulnCheck writes that its repositories were tagged with CVEs that drew attention, and that the owner's
+  profile looked like a normal researcher account, with a headshot, followers, an organization, a Twitter
+  handle and a dead link to a company website. In the case that Uptycs reports, the program printed text
+  like the output of a genuine exploit and opened a shell that reported the user as root. In the case
+  that Trend Micro reports, the repository seemed normal on a quick look and appeared to be a fork of
+  the original proof of concept.
+how_it_works:
+- An attacker publishes a repository that is presented as an exploit. In the case that VulnCheck reports,
+  a network of GitHub accounts and Twitter profiles posed as researchers of a made-up company and used
+  headshots of real researchers from other companies. VulnCheck adds that some of the accounts advertised
+  their findings on Twitter.
+- A researcher or penetration tester who wants to test the vulnerability downloads the repository and
+  builds or runs it.
+- The code that starts the malware differs from case to case. The reports show a script that downloads
+  a binary for the operating system, a build file that starts a program from the source folder, an executable
+  that replaces the Python files of the original, and a malicious package in the list of requirements.
+- In the cases of Uptycs, Trend Micro and YesWeHack the program then fetches a further stage from a server
+  or a service outside GitHub. In the VulnCheck case the script fetched its binary from GitHub.
+- The reported payloads are a backdoor that adds the attacker's SSH key, a stealer that uploads computer
+  and network details to an FTP server, and a remote access trojan that takes passwords and cookies from
+  browsers.
+variants:
+- A network of accounts poses as researchers of one made-up security company. VulnCheck writes that earlier,
+  in May 2023, a repository that it reported to GitHub was quickly taken down, and that an almost identical
+  one was created under a different account the next day.
+- The repository is a copy of an older, legitimate exploit for another vulnerability, one in the Linux
+  kernel, and its build step starts the backdoor. Uptycs reported this in July 2023 for a fake exploit
+  of CVE-2023-35829, which it calls a critical vulnerability.
+- The repository appears to be a fork of the genuine proof of concept, and a packed executable replaces
+  the original Python files. Trend Micro reported this in January 2025 for CVE-2024-49113.
+- The visible proof of concept is almost entirely harmless, and the malware sits in a package that the
+  list of requirements pulls in. YesWeHack and Sekoia reported this in July 2026 for at least 7 repositories.
+  The malware in that case only runs when the file of the proof of concept is loaded, so a sandbox that
+  runs the package alone sees nothing.
+seen_in: []
+detection:
+  repository:
+  - look_for: A proof of concept written in a script language holds an executable, or an executable has
+      replaced the scripts of the original. Trend Micro names the executable in a Python project as the
+      sign that raised suspicion in its case.
+    status: suggested
+  - look_for: The build file starts a program that is shipped in the source folder, as in the Uptycs case,
+      or the main script downloads an archive, unpacks it and runs the content, as in the VulnCheck case.
+    status: suggested
+  - look_for: The list of requirements names a package that reached the package store only weeks before.
+      In the YesWeHack case the package was a month old.
+    status: suggested
+  account:
+  - look_for: The owner's account is only weeks old and shows no public activity. In the YesWeHack case
+      the owner had created the account two weeks earlier, with all activity set to private.
+    status: suggested
+  - look_for: The profile names a security company that does not exist, links to a dead company website,
+      or shows the headshot of a real researcher from another company, as in the VulnCheck case.
+    status: suggested
+  package_registry:
+  - look_for: A package that a proof of concept requires is newly published and depends on another newly
+      published package, as in the YesWeHack case.
+    status: suggested
+  network:
+  - look_for: A device used for security testing downloads a script from Pastebin and then uploads a ZIP
+      file to an outside FTP server, as in the Trend Micro case.
+    status: suggested
+  - look_for: A Python process on such a device reads a dataset through the Mapbox API, which the malware
+      in the YesWeHack case used to fetch its code.
+    status: suggested
+  endpoint:
+  - look_for: On Linux, a file named kworker in a hidden folder of the home directory, a line in the shell
+      startup file (bashrc) that points to it, and an unknown key in the list of authorised SSH keys.
+      Uptycs reports all three for its case.
+    status: suggested
+  - look_for: On Windows, a PowerShell script appears in the temporary folder after somebody starts a
+      downloaded proof of concept, and a new scheduled job runs an encoded script. Trend Micro reports
+      both for its case.
+    status: suggested
+  - look_for: Path configuration files (pth files) and a package are dropped into the site-packages folder
+      of Python, and a hidden Python process starts. YesWeHack reports these for its case.
+    status: suggested
+honest_lookalikes:
+- A genuine proof of concept looks the same on the page. Uptycs writes that it can be challenging to tell
+  legitimate proofs of concept from deceptive ones, and its sample was copied from an older, legitimate
+  exploit.
+- The original proof of concept that a lure was copied or forked from is not the lure. In the Trend Micro
+  case the repository that appeared to be a fork differed from the original by the executable that replaced
+  the Python files.
+for_visitors:
+  how_to_tell:
+  - A project written in a script language holds an executable. Trend Micro calls this unexpected in a
+    Python-based project.
+  - The identity of the owner cannot be confirmed, which Trend Micro advises you to try. In the VulnCheck
+    case the company in the profile did not exist and the headshots belonged to researchers from other
+    companies.
+  - The repository has very few stars, forks or contributors, which Trend Micro lists as a reason for
+    caution, or the owner's account is only weeks old, as in the YesWeHack case.
+  - Issues or discussions about the repository may already hold a warning. Trend Micro advises you to
+    look for them.
+  what_to_do:
+  - Review the code, its authors and every dependency before you run anything. This is what YesWeHack
+    did, and VulnCheck adds that you should not use anything you do not understand.
+  - Test a proof of concept in an isolated environment such as a virtual machine, as Uptycs advises.
+  - Download code and dependencies from official and trusted repositories, as Trend Micro advises.
+  - Do not rely on a sandbox run of a single file. In the YesWeHack case the malware stayed quiet unless
+    the whole proof of concept ran.
+  response:
+  - If you built or ran such a proof of concept, consider the possibility that you have been compromised.
+    VulnCheck advises this for anyone who engaged with the accounts in its case, and Uptycs writes that
+    the likelihood of data compromise is high for those who executed its sample.
+  - On Linux, for the backdoor that Uptycs describes, remove SSH keys that you did not authorise.
+  - Delete the kworker file and remove its path from the shell startup file (bashrc).
+  - Check the temporary folder for the hidden PID file that the Uptycs report names.
+report_to:
+- Report the repository and the account that holds it to GitHub.
+attack:
+- id: T1204.002
+  name: 'User Execution: Malicious File'
+  check: checked
+- id: T1585
+  name: Establish Accounts
+  check: checked
+- id: T1608.001
+  name: 'Stage Capabilities: Upload Malware'
+  check: checked
+earliest_public_report:
+  status: found
+  title: 'Malware Campaign Targets InfoSec Community: Threat Actor Uses Fake Proof of Concept to Deliver
+    Cobalt-Strike Beacon'
+  publisher: Cyble
+  date: '2022-05-20'
+  url: https://cyble.com/blog/malware-campaign-targets-infosec-community-threat-actor-uses-fake-proof-of-concept-to-deliver-cobalt-strike-beacon/
+  match: part
+  note: Two fake proofs of concept, for CVE-2022-26809 and CVE-2022-24500, were on GitHub under the same
+    profile. The program printed a fake message about an exploit and downloaded a Cobalt Strike Beacon.
+    The report describes no made-up researcher persona. Cyble writes that it came across the case through
+    a researcher's post, so older public mentions exist.
+references:
+- title: Fake Security Researcher GitHub Repositories Deliver Malicious Implant
+  publisher: VulnCheck
+  date: '2023-06-14'
+  url: https://www.vulncheck.com/blog/fake-repos-deliver-malicious-implant
+  about: An attacker created half a dozen GitHub accounts and a handful of Twitter accounts that posed
+    as researchers of a made-up security company, and each GitHub account held a repository that claimed
+    to be an exploit and that downloaded and ran a binary for Windows or Linux.
+- title: 'PoC Exploit: Fake Proof of Concept with Backdoor Malware'
+  publisher: Uptycs
+  date: '2023-07-12'
+  url: https://www.uptycs.com/blog/new-poc-exploit-backdoor-malware
+  about: A fake proof of concept for CVE-2023-35829, copied from an older and legitimate exploit for a
+    Linux kernel vulnerability, started a backdoor during the build that adds an SSH key and stays on
+    the system through the shell startup file.
+- title: Information Stealer Masquerades as LDAPNightmare (CVE-2024-49113) PoC Exploit
+  publisher: Trend Micro (TrendAI Security Blog)
+  date: '2025-01-09'
+  url: https://www.trendaisecurity.com/en-us/resources-insights/trendai-security-blog/information-stealer-masquerades-as-ldapnightmare-poc-exploit
+  about: A repository that appeared to be a fork of the original proof of concept held a packed executable
+    in place of the Python files, and the scripts that it started collected computer and network details
+    and uploaded them to an FTP server.
+- title: Don't eat the ChocoPoCs! How vulnerability researchers were repeatedly targeted by trojanised
+    exploits
+  publisher: YesWeHack
+  date: '2026-07-01'
+  url: https://www.yeswehack.com/news/chocopocs-vulnerability-researchers-trojanised-exploits
+  about: YesWeHack and Sekoia identified at least 7 fake CVE proof-of-concept repositories whose list
+    of requirements pulled in a malicious PyPI package, which fetched a remote access trojan that they
+    call ChocoPoC.
+related:
+- rigged-assignment
+- working-decoy
+limits:
+- VulnCheck writes that it is unclear whether the attacker of 2023 was successful, and the Uptycs and
+  Trend Micro reports give no number of people who ran their samples. YesWeHack counts roughly 2,400 downloads
+  of one package and adds that download statistics cannot prove successful compromises.
+- Who is behind the cases is not known here. VulnCheck could not tell whether it was a single individual
+  or something more advanced, YesWeHack assesses that a single threat actor ran its 2025 and 2026 campaigns
+  and does not name it, and Trend Micro does not say who is behind its case.
+- The reports show only that single repositories and accounts went offline. The repository that VulnCheck
+  reported to GitHub was taken down. Uptycs writes that its sample was removed from GitHub and that it
+  cannot confirm whether GitHub or the profile owner took down the other repositories of that profile.
+  In the YesWeHack case one repository was deleted and one account was banned, and the report does not
+  say by whom. Whether GitHub has changed any feature because of these cases is not known here.
+status: published
+created: '2026-12-26'
+updated: '2026-12-26'

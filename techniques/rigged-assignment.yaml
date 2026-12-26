@@ -1,0 +1,207 @@
+id: rigged-assignment
+name: Rigged Assignment
+aliases:
+- Fake recruiter coding test
+summary: Somebody who poses as an employer or a recruiter gives a developer a repository on GitHub as
+  a coding test or a technical assignment, and installing, running or opening the project starts malware
+  on the developer's machine. Unit 42 reported on 2023-11-21 that in the campaign it calls Contagious
+  Interview, with activity seen as early as March 2023, developers were asked during an online interview
+  to install an NPM package hosted on GitHub that held a stealer and loader. The report gives no number
+  of victims.
+stage:
+- initial-access
+- execution
+github_feature:
+- readme
+- accounts
+feature_abused: The README of a repository carries the instructions of the test, and in the case ReversingLabs
+  describes it tells the candidate to get the project running before changing it. Unit 42 notes that GitHub's
+  basic service option is free and that the accounts used for Contagious Interview were free ones.
+target:
+- developers
+repository_role: lure
+evidence_source: public-report
+evidence_level: reported
+route:
+- step: A fake employer or recruiter makes contact
+  where: elsewhere
+- step: A repository arrives as a coding test
+  where: github
+- step: The README says to run the project
+  where: github
+- step: Installing, running or opening starts it
+  where: device
+- step: The code fetches the next stage
+  where: device
+what_the_visitor_sees: A contact about a job, and then a repository on GitHub that is presented as a coding
+  test or a homework task. Unit 42 says the package in its campaign was likely presented as software to
+  review or analyze. In the case ReversingLabs describes, the project is a password manager with a bug
+  to find and fix, the README tells the candidate to get the project running before changing it, and the
+  instructions set a time limit. GitHub's alert of 2023-07-18 says the repository may be public or private.
+  In the variant Jamf describes, Visual Studio Code asks the developer to trust the repository author
+  when the folder is opened.
+how_it_works:
+- The attacker poses as an employer or a recruiter and gets in contact with a developer. Unit 42 describes
+  advertisements on job search platforms, and ReversingLabs describes a contact from a LinkedIn profile.
+- The developer is given a repository on GitHub as a coding test or a homework task. Unit 42 says the
+  package in its campaign was likely presented as software to review or analyze.
+- The instructions bring the developer to install or run the project on their own machine. In the case
+  ReversingLabs describes, the README tells candidates to make sure the project runs before they change
+  anything, and ReversingLabs says the time limit is meant to create urgency, so that a review of the
+  code is less likely.
+- The attacker's code is part of the project or of its dependencies, so the normal steps start it. Unit
+  42 describes malicious JavaScript inside an NPM package, GitHub describes malicious npm dependencies,
+  and ReversingLabs describes altered Python modules shipped with the test project.
+- The code that starts fetches more. Unit 42 reports that BeaverTail targets cryptocurrency wallets and
+  credit card information stored in browsers, and then retrieves and runs the backdoor InvisibleFerret.
+  ReversingLabs reports hidden code that sends a request to a server and runs the Python commands that
+  come back.
+variants:
+- The software in the repository includes malicious npm dependencies, and those packages download and
+  run a further stage on the developer's machine. GitHub described this on 2023-07-18.
+- The developer is invited to collaborate on the repository, which may be public or private. GitHub described
+  this on 2023-07-18.
+- The test is a Python project, and the malicious code sits in altered modules shipped with it as a Base64
+  encoded string, both in the source file and in the compiled file. ReversingLabs described this on 2024-09-10.
+- The developer clones the repository and opens it in Visual Studio Code, which asks whether to trust
+  the repository author. If that trust is granted, the editor processes a task file in the repository,
+  which can run commands. Jamf described this on 2026-01-20 for repositories hosted on GitHub or GitLab.
+  On macOS the command fetched JavaScript from a vercel[.]app address and passed it to Node.js.
+seen_in: []
+detection:
+  repository:
+  - look_for: The README of a project that came as a test tells you to get the project running before
+      you change anything, and the instructions set a time limit. ReversingLabs reports both for its case.
+    status: suggested
+  - look_for: A Python module shipped with the project holds a Base64 encoded string in its init file,
+      and the compiled file in the cache folder of the module holds the same code.
+    status: suggested
+  - look_for: The repository holds a task file for Visual Studio Code whose command fetches a script from
+      the network and passes it to Node.js.
+    status: suggested
+  account:
+  - look_for: The GitHub account that owns the test repository has only one repository, and that repository
+      is not updated.
+    status: suggested
+  - look_for: The security log of your GitHub account records when you were added to a repository as a
+      member. GitHub says you can review those events to see whether you accepted an invitation to a repository.
+    status: suggested
+  package_registry:
+  - look_for: A dependency of the project is a net-new package that was published very recently, or it
+      makes network connections during installation.
+    status: suggested
+  network:
+  - look_for: After the test project is started, its Python process sends an HTTP POST request to a server
+      and runs the Python commands that come back.
+    status: suggested
+  - look_for: A shell started by Visual Studio Code fetches JavaScript from a vercel[.]app address.
+    status: suggested
+  endpoint:
+  - look_for: After a folder is opened and trusted in Visual Studio Code on macOS, a background shell
+      fetches a script and passes it to Node.js, and it keeps running when the editor is closed.
+    status: suggested
+honest_lookalikes:
+- Unit 42 notes that many legitimate developers host several repositories with several updates. An account
+  with a single repository can still be honest, for example because it is new.
+- Project folders that run code by themselves are a regular feature of Visual Studio Code. Microsoft describes
+  Workspace Trust as the choice whether a project folder can do so.
+for_visitors:
+  how_to_tell:
+  - The employer stays anonymous or vague about who they are. Unit 42 reports that the fake employers
+    often do.
+  - The GitHub account behind the test has a single repository with little or no updates.
+  - The instructions tell you to get the project running before you change anything, and they give you
+    a time limit.
+  - The contact starts on one platform and then tries to move the conversation to another, as GitHub reported
+    in 2023.
+  - Visual Studio Code asks you to trust the repository author when you open the folder. Jamf reports
+    that the task file is processed once that trust is granted.
+  what_to_do:
+  - Confirm that the company exists and that the interviewer works for it, as Unit 42 advises job applicants.
+  - Don't use a company computer for job interviews, as Unit 42 advises developers.
+  - Read the package manifest, the install scripts and the task files of a repository before you install
+    its dependencies or mark it as trusted in Visual Studio Code, as Jamf advises.
+  - Look closely at dependencies that were published very recently or that make network connections during
+    installation, as GitHub advises.
+  response:
+  - If you ran anything from the repository, GitHub says it may be prudent to reset or wipe the devices
+    that may be affected.
+  - Change your account passwords, and replace the credentials and tokens that were stored on those devices.
+  - Review the security log of your GitHub account for repository invitations that you accepted.
+report_to:
+- Report the repository to GitHub. ReversingLabs and Jamf each say that the repository they reported was
+  removed.
+- If you were targeted, contact your employer's security department, as GitHub recommends.
+attack:
+- id: T1566.003
+  name: 'Phishing: Spearphishing via Service'
+  check: checked
+- id: T1204.002
+  name: 'User Execution: Malicious File'
+  check: checked
+- id: T1204.005
+  name: 'User Execution: Malicious Library'
+  check: checked
+earliest_public_report:
+  status: found
+  title: 'Security alert: social engineering campaign targets technology industry employees'
+  publisher: GitHub
+  date: '2023-07-18'
+  url: https://github.blog/security/vulnerability-research/security-alert-social-engineering-campaign-targets-technology-industry-employees/
+  match: part
+  note: GitHub's own alert. Somebody who poses as a developer or a recruiter invites the target to collaborate
+    on a GitHub repository and convinces them to clone it and run its contents, and the software includes
+    malicious npm dependencies. The alert does not mention a coding test or a job interview.
+references:
+- title: 'Hacking Employers and Seeking Employment: Two Job-Related Campaigns Bear Hallmarks of North
+    Korean Threat Actors'
+  publisher: Unit 42, Palo Alto Networks
+  date: '2023-11-21'
+  url: https://unit42.paloaltonetworks.com/two-campaigns-by-north-korea-bad-actors-target-job-hunters/
+  about: In the campaign Unit 42 calls Contagious Interview, fake employers bring software developers
+    to install an NPM package hosted on GitHub during an online interview. The package holds BeaverTail,
+    which retrieves and runs the backdoor InvisibleFerret.
+- title: Fake recruiter coding tests target devs with malicious Python packages
+  publisher: ReversingLabs
+  date: '2024-09-10'
+  url: https://www.reversinglabs.com/blog/fake-recruiter-coding-tests-target-devs-with-malicious-python-packages
+  about: Coding tests for job candidates held hidden code in altered Python modules that ran commands
+    sent by a server. One developer told ReversingLabs of a contact from a LinkedIn profile that gave
+    a link to the GitHub repository as a homework task.
+- title: Threat Actors Expand Abuse of Microsoft Visual Studio Code
+  publisher: Jamf Threat Labs
+  date: '2026-01-20'
+  url: https://www.jamf.com/blog/threat-actors-expand-abuse-of-visual-studio-code/
+  about: A repository on GitHub or GitLab, often handed over under the pretext of a recruitment process
+    or a technical assignment, runs commands through a task file once it is opened and trusted in Visual
+    Studio Code.
+- title: Visual Studio Code 1.126
+  publisher: Microsoft
+  date: '2026-06-24'
+  url: https://code.visualstudio.com/updates/v1_126
+  about: The release notes say that new folders now open in Restricted Mode and show a trust banner, where
+    opening a new folder used to show a dialog that asked whether to trust the folder. They describe this
+    as a changed default of a setting.
+related:
+- poisoned-proof
+limits:
+- None of the reports says how many developers received such a repository or ran it. ReversingLabs says
+  it confirmed that one developer had fallen victim, and later in the same article leaves open that this
+  developer is linked to the campaign. GitHub called the campaign in its 2023 alert low-volume.
+- Who is behind it is known here only from the reports. Unit 42 attributes Contagious Interview with moderate
+  confidence to a North Korea state-sponsored threat actor. ReversingLabs says that Lazarus Group is believed
+  to be behind its campaign. GitHub assesses with high confidence that its campaign is tied to a group
+  operating in support of North Korean objectives. Jamf calls its activity the latest evolution in the
+  Contagious Interview campaign, which it says has been attributed to a threat actor operating on behalf
+  of North Korea.
+- GitHub said in 2023 that it suspended npm and GitHub accounts associated with that campaign, and ReversingLabs
+  and Jamf each say that the repository they reported was removed. Whether GitHub has changed any feature
+  because of this is not known here.
+- Microsoft's release notes for Visual Studio Code 1.126 of 2026-06-24 say that new folders now open in
+  Restricted Mode with a trust banner, where a dialog used to ask. The notes describe this as a changed
+  default of a setting, which can be set back to the earlier behaviour. That section of the notes does
+  not mention task files, and no source read here tested whether the editor variant still works after
+  that change.
+status: published
+created: '2026-12-26'
+updated: '2026-12-26'

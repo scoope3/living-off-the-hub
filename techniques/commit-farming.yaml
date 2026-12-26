@@ -146,6 +146,7 @@ related:
 - star-stuffing
 - sleeper-accounts
 - working-decoy
+- borrowed-byline
 limits:
 - The cases do not show who made the commits or which tool made them. That they are meant to make a repository
   look old, busy or maintained is inferred from their dates and from what they change.

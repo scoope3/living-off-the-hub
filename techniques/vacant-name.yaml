@@ -157,7 +157,8 @@ references:
   date: '2026-11-17'
   url: https://osv.dev/vulnerability/MAL-2026-20068
   about: The public record for the package of the 2026-11-16 case.
-related: []
+related:
+- reclaimed-name
 limits:
 - Only one version of each package was read, and it is not known how many people installed either of them.
 - For the package of 2026-11-16, it is possible that an older project of the same name was deleted earlier.

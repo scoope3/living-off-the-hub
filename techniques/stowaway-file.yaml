@@ -1,0 +1,166 @@
+id: stowaway-file
+name: Stowaway File
+aliases: []
+summary: The attacker attaches a file to a comment or a new issue in somebody else's public repository,
+  and the file gets a download address under that repository's own name. As reported in 2024, the address
+  kept working when the comment was never posted or was deleted. BleepingComputer reported on 2024-04-20
+  that ZIP files of a Lua malware loader had such addresses under two repositories of a large software
+  vendor, and it found one other repository used in the same way. A researcher wrote in April 2025 that
+  GitHub has since changed where such files are hosted.
+stage:
+- resource-development
+- execution
+github_feature:
+- issues
+feature_abused: Files attached to issues and comments. As reported in April 2024, GitHub created the download
+  address as soon as a file was added to an unsaved comment, and the address held the name of the repository
+  in which the comment was written.
+target:
+- software-seekers
+repository_role: honest
+evidence_source: public-report
+evidence_level: reported
+route:
+- step: File dropped into an unposted comment
+  where: github
+- step: Address under the honest project's name
+  where: github
+- step: Link on a cloned website of a project
+  where: elsewhere
+- step: ZIP file comes from GitHub
+  where: github
+- step: Lua malware loader runs
+  where: device
+what_the_visitor_sees: A download link whose address is on GitHub and holds the name of a real project.
+  In the case that OALABS Research described in March 2024, the link was the download link of a cloned
+  website for an open source aim bot, and the cloned site ranked above the real one in Google. The download
+  is a ZIP file. BleepingComputer could not find the files it reported in April 2024 in the source code
+  of the project named in their addresses.
+how_it_works:
+- The attacker starts a comment on an issue or a commit, or a new issue, in a public repository that belongs
+  to somebody else, and drops a file into the text box.
+- GitHub uploads the file and shows its download address before anything is posted. As reported in April
+  2024, the address held the owner and the name of that repository, then a files part, a number and the
+  file name.
+- The attacker copies the address and leaves without posting, or posts the comment and deletes it. OALABS
+  Research and BleepingComputer both reported that the address went on working.
+- The attacker hands out the address somewhere else. In March 2024 it was the download link of a cloned
+  website for an open source aim bot.
+- Whoever follows the link gets a ZIP file from GitHub. BleepingComputer writes, citing a researcher,
+  that a campaign found in March 2024 and the one reported in April 2024 used the same Lua loader, called
+  SmartLoader. McAfee reports that the ZIP file it analysed held an MSI installer.
+variants:
+- The file is dropped into the text of a new issue, and the issue is closed without being saved. OALABS
+  Research described this in March 2024.
+- The file is added to a comment that is never posted, or to a comment that is posted and then deleted.
+  BleepingComputer described this in April 2024.
+- Dark Reading reported on 2024-04-23 that GitLab also created a working link as soon as a file was added
+  to a comment in progress.
+seen_in: []
+detection:
+  repository:
+  - look_for: A download address holds the name of your repository, but the file is not in its source
+      code. BleepingComputer found no setting to manage the files attached to a project, so compare a
+      reported address with the code.
+    status: suggested
+  account: []
+  package_registry: []
+  network:
+  - look_for: In web proxy logs, a ZIP file is fetched from GitHub at an address made of an owner, a repository
+      name, a files part, a number and a file name. BleepingComputer gave this address form for attached
+      files in April 2024.
+    status: suggested
+  endpoint:
+  - look_for: During the installation of an MSI installer from a downloaded ZIP file, a scheduled task
+      is created that starts a program from the Lua project with a purported text file as its argument.
+      McAfee described this in April 2024.
+    status: suggested
+  - look_for: After a ZIP file was downloaded, a batch script raises its rights and runs a Lua JIT file
+      in a LuaJIT interpreter. OALABS Research describes these three parts for the malware of March 2024.
+    status: suggested
+honest_lookalikes:
+- People attach archives and documents to comments for honest reasons, and those files got the same kind
+  of address. The address form alone does not show malware.
+- The project named in the address did nothing. BleepingComputer writes that malware can be attached to
+  any repository in this way without its owners knowing.
+for_visitors:
+  how_to_tell:
+  - As reported in April 2024, the address had the name of the project, then a files part and a number,
+    and the file was not in the source code of the project.
+  - The link comes from somewhere other than the project. In March 2024 it sat on a cloned website that
+    ranked above the real one in Google.
+  what_to_do:
+  - Follow the instructions of a project's maintainers on how to download its officially released software.
+    GitHub gave this advice in a statement to Dark Reading in April 2024.
+  - If you maintain a project, GitHub pointed in the same statement to GitHub Releases, or to the release
+    process of a package registry, as ways to hand out software securely.
+  - BleepingComputer found that a project could only protect itself by switching off comments, for at
+    most six months at a time, which also stops bug reports and suggestions.
+report_to:
+- Report the address of the file to GitHub. The project named in the address is honest, so do not report
+  the project as malicious.
+attack:
+- id: T1608.001
+  name: 'Stage Capabilities: Upload Malware'
+  check: checked
+- id: T1204.002
+  name: 'User Execution: Malicious File'
+  check: checked
+earliest_public_report:
+  status: found
+  title: GitHub Bug Used to Infect Game Hackers With Lua Malware
+  publisher: OALABS Research
+  date: '2024-03-03'
+  url: https://research.openanalysis.net/github/lua/2024/03/03/lua-malware.html
+  match: part
+  note: A file was dropped into a new issue of an honest repository, and the issue was never saved. The
+    download link stayed active and was used on a cloned website for an aim bot. The post speaks of issues
+    and does not mention comments. It credits another researcher with finding the behaviour and says that
+    this researcher posted a proof of concept on X the night before. That post was not opened here.
+references:
+- title: GitHub comments abused to push malware via Microsoft repo URLs
+  publisher: BleepingComputer
+  date: '2024-04-20'
+  url: https://www.bleepingcomputer.com/news/security/github-comments-abused-to-push-malware-via-microsoft-repo-urls/
+  about: Files attached to comments got download addresses under the name of the repository, also when
+    the comment was never posted or was deleted. ZIP files of a Lua malware loader had such addresses
+    under two repositories of a large software vendor.
+- publisher: McAfee Labs
+  date: '2024-04-17'
+  url: https://www.mcafee.com/blogs/other-blogs/mcafee-labs/redline-stealer-a-novel-approach/
+  about: The analysis of a packed variant of Redline Stealer that runs Lua bytecode. Its ZIP file was
+    hosted under a repository of a large software vendor's official account.
+- title: Hackers Create Legit Phishing Links With Ghost GitHub, GitLab Comments
+  publisher: Dark Reading
+  date: '2024-04-23'
+  url: https://www.darkreading.com/threat-intelligence/hackers-create-legit-phishing-links-with-ghost-github-gitlab-comments
+  about: The article holds GitHub's statement on the abuse and its advice to users and maintainers, and
+    says that GitLab created such links in the same way.
+- title: Having fun with Github
+  publisher: BadOption
+  date: '2025-04-25'
+  url: https://badoption.eu/blog/2025/04/25/github.html
+  about: A researcher writes that GitHub changed where such uploads are hosted, and that a file is deleted
+    if nothing refers to it.
+related:
+- helpful-stranger
+- link-laundering
+limits:
+- GitHub has changed this since, according to one researcher. A post on the BadOption blog of 2025-04-25
+  says that GitHub fixed it after several months, that temporary uploads are now hosted under a user folder,
+  and that a file is deleted if nothing refers to it. The example address in the post has no repository
+  name in it.
+- No announcement of that change by GitHub was found for this entry, and nothing was tested here. The
+  post says only that the old behaviour lasted until some time in 2024. It is not known here whether addresses
+  made before the change still work.
+- In April 2024 GitHub told Dark Reading that it had disabled user accounts and content and was looking
+  into measures to better protect against this activity. BleepingComputer wrote on 2024-04-21 that GitHub
+  had removed the malware linked to the vendor's repositories, and that the malware tied to two other
+  projects could still be fetched.
+- It is not known how many people downloaded or ran the files. McAfee writes that the malware strain is
+  very prevalent in several parts of the world, and gives no count for this route.
+- The reports of April 2024 do not say how people were led to the addresses under the vendor's repositories,
+  or who uploaded the files.
+status: published
+created: '2026-12-26'
+updated: '2026-12-26'

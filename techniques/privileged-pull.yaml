@@ -1,0 +1,191 @@
+id: privileged-pull
+name: Privileged Pull
+aliases:
+- Pwn request
+- Public Pipeline Execution
+summary: An attacker opens a pull request from a fork against a project whose workflow runs such pull
+  requests with the secrets and the write token of the base repository. If the job checks out and runs
+  the code of the pull request, or puts its title or its branch name into a shell step, the attacker's
+  commands run inside the project's pipeline. Wiz reports that malicious versions of a widely used build
+  tool were published to npm on 2025-08-26, and gives as the root cause a workflow on this trigger that
+  allowed code injection through pull request titles. In the data that these versions leaked, Wiz observed
+  over a thousand valid GitHub tokens.
+stage:
+- execution
+- initial-access
+- credential-access
+github_feature:
+- pull-requests
+- actions
+feature_abused: The pull_request_target trigger of GitHub Actions, which runs a workflow in the context
+  of the base repository, with a write token and access to its secrets, also when the pull request comes
+  from a fork.
+target:
+- pipelines
+repository_role: honest
+evidence_source: public-report
+evidence_level: reported
+route:
+- step: Pull request from a fork
+  where: github
+- step: Workflow starts with secrets and a token
+  where: github
+- step: Fork code or injected text runs in the job
+  where: runner
+- step: Token or secrets go to an outside server
+  where: elsewhere
+what_the_visitor_sees: A maintainer sees a pull request from a fork, and it can look trivial. In one 2026
+  case that StepSecurity describes, two pull requests each held a single-line change as a decoy, one of
+  them a single added blank line, and the commands sat in the branch name. In another case of the same
+  report the pull request changed a script that the job runs. The run takes place in the context of the
+  base repository.
+how_it_works:
+- A project has a workflow on the pull_request_target trigger. It runs in the context of the base repository,
+  with write permission to that repository and access to its secrets.
+- The job checks out the code of the pull request and builds or tests it, or it puts the title or the
+  branch name of the pull request into a shell command without cleaning it.
+- The attacker opens a pull request from a fork. The commands sit in a build script, in a new test, in
+  the install scripts of a package that the pull request adds, in the title or in the branch name.
+- The commands run on the runner. In one 2026 case that StepSecurity reports they sent the job's token,
+  which had write permissions, to an outside server. In another case of the same report a personal access
+  token was stolen.
+- With a token that has write permission the attacker can change the repository. StepSecurity reports
+  that a stolen token was used 19 minutes after the workflow run to push a commit straight to the repository.
+variants:
+- The job checks out the pull request and runs its build scripts or its tests. GitHub Security Lab described
+  this form in 2021.
+- The code runs before the build starts, through the install scripts of a package that the pull request
+  adds.
+- The title of the pull request goes into a shell command without cleaning. Wiz gives this as the root
+  cause of the 2025-08-26 case.
+- The branch name of the pull request goes into a shell command without cleaning. StepSecurity reports
+  a 2026 case on a workflow that had a personal access token, in which the injection ran and the payload
+  then failed to decode.
+- A workflow that starts on a comment runs a script from the fork. StepSecurity reports a 2026 case in
+  which any GitHub user could start it with a comment on a pull request.
+- The stolen token is turned against the repository. In one 2026 case it was used to make the repository
+  private, to rename it and to delete releases, according to the project's own disclosure as StepSecurity
+  cites it.
+seen_in: []
+detection:
+  repository:
+  - look_for: In the workflow files of your own repositories, the pull_request_target trigger stands together
+      with a checkout of the head of the pull request.
+    status: suggested
+  - look_for: A shell step of a workflow holds an expression with the title, the branch name or another
+      value that the sender of a pull request sets.
+    status: suggested
+  - look_for: A pull request from a fork has a branch name or a title with shell syntax or encoded text
+      in it, while the change itself is a single trivial line.
+    status: suggested
+  account:
+  - look_for: The GitHub audit log shows a push straight to a branch, deleted releases, a rename or a
+      change to private, minutes after a workflow ran for a pull request from a fork. In one 2026 case
+      that StepSecurity reports, the push came 19 minutes after the run.
+    status: suggested
+  package_registry: []
+  network:
+  - look_for: A runner that handles a pull request from a fork connects to a host that the workflow does
+      not need. StepSecurity reports that every attack of the 2026 campaign depended on an outbound call
+      to one outside host.
+    status: suggested
+  endpoint:
+  - look_for: On the build runner, the log of a run for a pull request from a fork shows that a script
+      was fetched from an outside host and run in a shell. StepSecurity reports the same payload of this
+      kind in every attack of the 2026 campaign.
+    status: suggested
+honest_lookalikes:
+- The trigger was made so that a workflow can label a pull request or comment on it. GitHub Security Lab
+  writes that it is safe when what the pull request holds is treated as passive data and has no influence
+  on the build or the tests.
+- By definition a pull request supplies code to the build and test logic of a project, so a change to
+  build scripts or tests is no sign by itself. On the plain pull_request trigger such code runs in an
+  unprivileged environment.
+for_visitors:
+  how_to_tell:
+  - Your workflow file names the pull_request_target trigger, and the job checks out the head of the pull
+    request or uses its title or its branch name in a shell step.
+  - GitHub's Policy insights list the workflow runs that its default policy blocked.
+  - A pull request with a trivial change has a branch name that holds shell syntax or encoded text.
+  what_to_do:
+  - Use the plain pull_request trigger when the workflow needs no write permission and no secrets.
+  - If it needs them, handle the code of the pull request in an unprivileged pull_request workflow, and
+    do the privileged part in a second workflow on workflow_run. Treat what the unprivileged run hands
+    over as untrusted.
+  - Don't treat values that the sender controls, such as a branch name, as trusted.
+  - A label that a maintainer must set before the workflow runs is a temporary help only. The sender may
+    push new changes after the label is set and before the run starts.
+  - If a workflow needs the trigger, allow it in an Actions event policy that is scoped to that workflow
+    file, and only after you have confirmed that the workflow can't run untrusted code of a pull request
+    with access to secrets or a privileged token.
+  - Give the job's token the least permissions it needs, and let the runner reach only the hosts it needs.
+  response:
+  - Remove the workflow that was used, as one project in the 2026 campaign did.
+  - Revoke the tokens and secrets that may have been exposed, and make new ones. Wiz gives this advice
+    to security teams for the secrets that may have been leaked in the 2025 case.
+  - Review the GitHub audit logs for unusual API use, as Wiz advises for the 2025 case.
+  - Check what was published in the project's name after the run. The same project removed a suspicious
+    artifact, revoked the token that had been used to publish it, and republished its latest version.
+report_to:
+- Report the account that opened the pull request to GitHub.
+- If a package was published with stolen credentials, report it to the package registry.
+attack:
+- id: T1677
+  name: Poisoned Pipeline Execution
+  check: checked
+- id: T1528
+  name: Steal Application Access Token
+  check: checked
+- id: T1195.002
+  name: 'Supply Chain Compromise: Compromise Software Supply Chain'
+  check: checked
+earliest_public_report:
+  status: not checked yet
+references:
+- title: 'Keeping your GitHub Actions and workflows secure Part 1: Preventing pwn requests'
+  publisher: GitHub Security Lab
+  date: '2021-08-03'
+  url: https://securitylab.github.com/resources/github-actions-preventing-pwn-requests
+  about: Describes workflows on the pull_request_target trigger that check out and build the code of a
+    pull request, what an attacker gains from them, and how to split the work so that such code runs without
+    privileges.
+- title: 's1ngularity: supply chain attack leaks secrets on GitHub: everything you need to know'
+  publisher: Wiz
+  date: '2025-08-27'
+  url: https://wiz.io/blog/s1ngularity-supply-chain-attack
+  about: Malicious versions of a widely used build tool were published to npm on 2025-08-26. Wiz gives
+    as the root cause a workflow on this trigger that allowed code injection through pull request titles,
+    and counts what the malicious versions leaked.
+- publisher: StepSecurity
+  date: '2026-03-01'
+  url: https://www.stepsecurity.io/blog/hackerbot-claw-github-actions-exploitation
+  about: Between 2026-02-21 and 2026-03-02 one GitHub account targeted at least 7 repositories. The cases
+    include workflows on this trigger that ran code from a fork, a branch name that was put into a shell
+    command, and a stolen token that was used to take over a repository.
+- title: pull_request_target enforcement begins December 2
+  publisher: GitHub
+  date: '2026-12-02'
+  url: https://blog.github.com/changelog/2026-12-02-github-actions-will-block-pull-request-target-by-default-in-affected-public-repo/
+  about: GitHub states that from 2026-12-02 GitHub Actions blocks workflows on this trigger by default
+    in affected public repositories unless an applicable Actions event policy explicitly allows them.
+related:
+- moved-tag
+- public-stash
+limits:
+- The 2021 article by GitHub Security Lab describes the mistake and reports no attack. The cases here
+  come from the reports by Wiz and StepSecurity.
+- GitHub's changelog of 2026-12-02 says that enforcement begins that day, and that GitHub Actions blocks
+  workflows on this trigger by default in affected public repositories on GitHub Free, GitHub Team and
+  GitHub Enterprise Cloud, unless an applicable Actions event policy explicitly allows them. It says that
+  private and internal repositories are not affected, and that a project can allow the trigger again with
+  an event policy, which can be scoped to specific workflow files. The post does not say which public
+  repositories count as affected, and no page by GitHub that describes the block after that day was found
+  for this entry.
+- Wiz does not say how the publishing credentials were taken after the injection. Its counts describe
+  what the malicious versions leaked, and not what the workflow itself exposed.
+- Neither Wiz nor StepSecurity names a person or a group behind the cases. StepSecurity's report gives
+  different totals in different places for how many targets were compromised, so this entry gives none.
+- It is not known how many public repositories still have such a workflow.
+status: published
+created: '2026-12-26'
+updated: '2026-12-26'
