@@ -1,6 +1,8 @@
 """Plant one fault at a time in a copy of the library and see that the check names it."""
+import html
 import json
 import pathlib
+import re
 import shutil
 import subprocess
 import sys
@@ -131,6 +133,96 @@ class Faults(unittest.TestCase):
                 if name.endswith(".html"):
                     self.assertNotIn("<script>alert", data.decode())
                     self.assertNotIn('" onclick="', data.decode())
+
+
+class Pages(unittest.TestCase):
+    """What the pages and the exports say about each entry: its tactics, its GitHub features, its page and its ATT&CK techniques."""
+
+    @classmethod
+    def setUpClass(cls):
+        cls.site, cls.files = build.Site(ROOT), build.render(ROOT)
+        cls.base = cls.site.config["site_url"] + "/"
+
+    def labels(self, x, name):
+        known = library.closed_list(self.site.schema, name)
+        return [known[key][0] for key in known if key in x[name]]
+
+    def test_the_techniques_page_names_the_features_of_each_entry(self):
+        stages, features = self.files["index.html"].decode().split('<section class="features">')
+        for x in self.site.entries:
+            names = self.labels(x, "github_feature")
+            line = f'GitHub feature{"s" if len(names) > 1 else ""}: {", ".join(names)}'
+            self.assertIn(f'<a href="techniques/{x["id"]}.html">{build.e(x["name"])}</a></h3><p class="quiet">{build.e(line)}</p>', stages)
+
+    def test_every_feature_in_use_lists_its_techniques(self):
+        features = self.files["index.html"].decode().split('<section class="features">')[1]
+        self.assertTrue(features.startswith("<h2>By GitHub feature</h2>"))
+        known = library.closed_list(self.site.schema, "github_feature")
+        used = [key for key in known if any(key in x["github_feature"] for x in self.site.entries)]
+        blocks = re.findall(r'<li><h3>([^<]*)</h3><div><p class="quiet">([^<]*)</p><p>(.*?)</p></div></li>', features)
+        self.assertEqual([block[:2] for block in blocks], [tuple(map(build.e, known[key])) for key in used])
+        for key, (_, _, links) in zip(used, blocks):
+            self.assertEqual(re.findall(r'<a href="techniques/([^"]+)\.html">([^<]*)</a>', links),
+                             [(x["id"], build.e(x["name"])) for x in self.site.entries if key in x["github_feature"]])
+        self.assertNotIn("Based on a public report", features)    # the label of such an entry is on its row above, once
+
+    def test_a_technique_page_names_its_tactics_and_three_facts(self):
+        stages = library.closed_list(self.site.schema, "stage")
+        for x in self.site.entries:
+            with self.subTest(x["id"]):
+                page = self.files[f'techniques/{x["id"]}.html'].decode()
+                above, below = page.split("<h1>")
+                self.assertEqual(re.findall(r'<li class="at-([a-z-]+)">([^<]*)</li>', above), [(s, build.e(stages[s][0])) for s in stages if s in x["stage"]])
+                facts = {name: html.unescape(value) for name, value in re.findall(r"<div><dt>([^<]*)</dt><dd>([^<]*)</dd></div>", below)}
+                self.assertEqual(list(facts), ["GitHub feature", "Aimed at", "Repository"])
+                self.assertEqual(facts["GitHub feature"], ", ".join(self.labels(x, "github_feature")))
+                self.assertEqual(facts["Aimed at"], ", ".join(self.labels(x, "target")))
+                self.assertEqual(self.site.roles[x["repository_role"]][0], f'The repository is {facts["Repository"]}')
+
+    def test_every_tactic_has_a_colour(self):
+        style = (ROOT / "site/style.css").read_text(encoding="utf-8")
+        for key in library.closed_list(self.site.schema, "stage"):
+            name = re.search(rf"\.at-{key} {{ --stage: var\((--[a-z]+)\); }}", style)
+            self.assertTrue(name, key)
+            self.assertEqual(style.count(f"{name[1]}: #"), 3, key)    # dark, light and print
+
+    def test_the_export_names_the_page_of_each_entry(self):
+        for x in json.loads(self.files["entries.json"])["entries"]:
+            self.assertEqual(x["url"], f'{self.base}techniques/{x["id"]}.html')
+            self.assertIn(x["url"].removeprefix(self.base), self.files)
+
+    def test_the_layer_holds_the_checked_attack_ids_with_their_entries(self):
+        layer, wanted = json.loads(self.files["attack-layer.json"]), {}
+        for x in self.site.entries:
+            for a in x["attack"]:
+                if a["check"] == "checked":
+                    wanted.setdefault(a["id"], []).append(x)
+        self.assertTrue(wanted)
+        self.assertEqual(layer["versions"], {"attack": build.ATTACK_VERSION, "navigator": build.NAVIGATOR, "layer": build.LAYER_FORMAT})
+        self.assertEqual((layer["name"], layer["domain"]), (self.site.name, "enterprise-attack"))
+        self.assertEqual([t["techniqueID"] for t in layer["techniques"]], sorted(wanted))
+        for t in layer["techniques"]:
+            entries = wanted[t["techniqueID"]]
+            self.assertEqual((t["comment"], t["score"]), (", ".join(x["name"] for x in entries), len(entries)))
+            self.assertEqual(t["links"], [{"label": x["name"], "url": f'{self.base}techniques/{x["id"]}.html'} for x in entries])
+        self.assertGreater(layer["gradient"]["maxValue"], layer["gradient"]["minValue"])
+        self.assertGreaterEqual(layer["gradient"]["maxValue"], max(t["score"] for t in layer["techniques"]))
+        self.assertIn('<a href="attack-layer.json">', self.files["about.html"].decode())
+        self.assertEqual([name for name, data in self.files.items() if b"attack-layer.json" in data], ["about.html"])    # it is no feed of indicators
+
+    def test_an_id_that_was_not_compared_stays_out_of_the_layer(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = pathlib.Path(tmp) / "copy"
+            shutil.copytree(ROOT, root, ignore=shutil.ignore_patterns(".git", "internal", "__pycache__"))
+            for path in (root / "techniques").glob("*.yaml"):
+                path.write_text(path.read_text(encoding="utf-8").replace("check: checked", "check: to be checked"), encoding="utf-8")
+            files = build.render(root)
+            self.assertNotIn("attack-layer.json", files)
+            self.assertNotIn(b"attack-layer.json", files["about.html"])
+            path = root / "techniques" / TARGET
+            path.write_text(path.read_text(encoding="utf-8").replace("check: to be checked", "check: checked", 1), encoding="utf-8")
+            layer = json.loads(build.render(root)["attack-layer.json"])
+            self.assertEqual([t["techniqueID"] for t in layer["techniques"]], [library.read_yaml(path)["attack"][0]["id"]])
 
 
 if __name__ == "__main__":

@@ -139,7 +139,7 @@ class FeedTest(unittest.TestCase):
         self.assertNotRegex(files["assets/theme.js"], r"(?i)https?:|fetch|XMLHttp|import|innerHTML|eval|cookie|src")
 
     def test_every_technique_is_listed_once_under_its_first_stage(self):
-        page = self.files()["index.html"]
+        page = self.files()["index.html"].split('<section class="features">')[0]    # below it they are listed once more, by GitHub feature
         ids = [x["id"] for x in build.Site(ROOT, entries_out=BAD.entries).entries]
         self.assertEqual(sorted(re.findall(r'href="techniques/([^"]+)\.html"', page)), sorted(ids))
         order = list(build.library.closed_list(build.Site(ROOT, entries_out=BAD.entries).schema, "stage"))

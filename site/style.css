@@ -88,6 +88,23 @@ main { padding-bottom: 4rem; }
 .also { color: var(--stage); }
 .known { margin-top: 0.75rem; }
 
+/* The Techniques page, lower part: the same techniques under each GitHub feature they abuse. */
+.features { margin-top: 3rem; }
+.features h2 { font-size: 1.6rem; margin-bottom: 0.6rem; }
+.features ul { list-style: none; padding: 0; }
+.features li { display: grid; grid-template-columns: 14rem minmax(0, 1fr); gap: 0.3rem 1.5rem; padding-block: 1rem; border-top: 1px solid var(--line); }
+.features h3 { font-size: 1.15rem; }
+.features p { max-width: 68ch; }
+.features p + p { margin-top: 0.3rem; }
+
+/* A technique page: its ATT&CK tactics above the name, each in its colour, and three facts under the lead. */
+.tactics { list-style: none; padding: 0; display: flex; flex-wrap: wrap; gap: 0.2rem 1.1rem; margin-bottom: 0.5rem; font: 700 1rem/1.3 var(--slab); }
+.tactics li { color: var(--stage); }
+.facts { margin-top: 1.1rem; display: grid; gap: 0.3rem; max-width: 62ch; }
+.facts div { display: grid; grid-template-columns: 9rem minmax(0, 1fr); gap: 0 1rem; }
+.facts dt { color: var(--soft); }
+.facts dd { margin: 0; }
+
 .head { padding-block: 0.75rem 1.75rem; max-width: 56rem; }
 .back { margin-bottom: 1rem; }
 .lead { margin-top: 1rem; font-size: 1.25rem; line-height: 1.5; max-width: 60ch; }
@@ -119,6 +136,10 @@ main { padding-bottom: 4rem; }
 
 @media (max-width: 62rem) {
   .stage { grid-template-columns: 1fr; padding: 1.25rem; }
+}
+@media (max-width: 42rem) {
+  .features li, .facts div { grid-template-columns: 1fr; }
+  .facts { gap: 0.6rem; }
 }
 @media (max-width: 42rem) {
   .route { display: block; }

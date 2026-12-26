@@ -32,6 +32,10 @@ PLACES = {"endpoint": "On the device", "network": "In DNS, proxy and firewall lo
 RUNS = ("device", "runner")    # the places where the attacker's code runs: a route marks them with the hook
 # The heading of the first section of a technique page, by what the repository is.
 FIRST_SECTION = {"lure": "The lure", "honest": "The instructions", "compromised": "The project", "infrastructure": "The repository"}
+# The ATT&CK Navigator layer. The layer format and the lowest Navigator version that reads it are those of MITRE's layer format
+# specification (version 4.5). ATTACK_VERSION is the ATT&CK version that the checked ids were compared with on the ATT&CK site:
+# change it only after the ids have been compared with a newer version.
+LAYER_FORMAT, NAVIGATOR, ATTACK_VERSION = "4.5", "4.9.0", "20"
 REPORT_FORM = "https://docs.github.com/en/communities/maintaining-your-safety-on-github/reporting-abuse-or-spam"
 HOOK = ('<svg class="hook" viewBox="0 0 24 36" width="24" height="36" aria-hidden="true" focusable="false">'
         '<path d="M15 2v21a6.5 6.5 0 0 1-13 0v-4l4.5 4" fill="none" stroke="currentColor" stroke-width="2.6" '
@@ -118,8 +122,18 @@ class Site:
 
     # --- pages
 
+    def labels(self, x, name):
+        """The labels of an entry's values from one closed list, in the order of the list."""
+        known = library.closed_list(self.schema, name)
+        return [known[key][0] for key in known if key in x[name]]
+
+    def features(self, x):
+        names = self.labels(x, "github_feature")
+        return f'GitHub feature{"s" if len(names) > 1 else ""}: {", ".join(names)}'
+
     def index(self):
-        """The techniques under their first ATT&CK tactic, in the order of the list in the schema. A second tactic is named on the entry."""
+        """The techniques under their first ATT&CK tactic, in the order of the list in the schema. A second tactic is named on the entry.
+        Below that, the same techniques once more under each GitHub feature they abuse."""
         stages, groups = library.closed_list(self.schema, "stage"), ""
         for key, (title, about) in stages.items():
             rows = ""
@@ -130,13 +144,20 @@ class Site:
                     also = f'<p class="quiet">Also: {also}</p>' if also else ""
                     first = re.split(r"(?<=[.]) (?=[A-Z])", x["summary"], maxsplit=1)[0]
                     rows += (f'<li><h3><a href="techniques/{e(x["id"])}.html">{e(x["name"])}</a></h3>'
-                             f'<p>{e(first)}</p>{also}{self.report_label(x)}</li>')
+                             f'<p class="quiet">{e(self.features(x))}</p><p>{e(first)}</p>{also}{self.report_label(x)}</li>')
             if rows:
                 groups += (f'<section class="stage at-{e(key)}"><div class="about"><h2>{e(title)}</h2><p>{e(about)}</p></div>'
                            f'<ul>{rows}</ul></section>')
+        features = ""
+        for key, (title, about) in library.closed_list(self.schema, "github_feature").items():
+            found = ", ".join(f'<a href="techniques/{e(x["id"])}.html">{e(x["name"])}</a>' for x in self.entries if key in x["github_feature"])
+            if found:
+                features += f'<li><h3>{e(title)}</h3><div><p class="quiet">{e(about)}</p><p>{found}</p></div></li>'
+        features = f'<section class="features"><h2>By GitHub feature</h2><ul>{features}</ul></section>' if features else ""
         body = f"""<div class="intro">
 <h1>Techniques</h1></div>
-<div class="stages">{groups}</div>"""
+<div class="stages">{groups}</div>
+{features}"""
         return self.page(f"{self.name} | GitHub abuse techniques for defenders", self.config["tagline"], body, current="index")
 
     def report_label(self, x, link=False):
@@ -203,10 +224,17 @@ class Site:
         attack = f'<p class="quiet">ATT&amp;CK: {attack}</p>' if attack else ""
         note = f'<p class="note">{e(self.roles[x["repository_role"]][1])}</p>' if x["repository_role"] in ("honest", "compromised") else ""
         known = f'<p class="quiet known">Also called: {e(", ".join(x["aliases"]))}</p>' if x["aliases"] else ""
+        stages = library.closed_list(self.schema, "stage")
+        tactics = "".join(f'<li class="at-{e(s)}">{e(stages[s][0])}</li>' for s in stages if s in x["stage"])
+        role = self.roles[x["repository_role"]][0].removeprefix("The repository is ")
+        facts = "".join(f"<div><dt>{e(name)}</dt><dd>{e(value)}</dd></div>" for name, value in (
+            ("GitHub feature", ", ".join(self.labels(x, "github_feature"))), ("Aimed at", ", ".join(self.labels(x, "target"))), ("Repository", role)))
         body = f"""<article>
 <div class="head"><p class="back"><a href="../index.html">All techniques</a></p>
+<ul class="tactics" aria-label="ATT&amp;CK tactics">{tactics}</ul>
 <h1>{e(x["name"])}</h1>
-<p class="lead">{e(x["summary"])}</p>{known}{self.report_label(x, link=True)}{note}</div>
+<p class="lead">{e(x["summary"])}</p>
+<dl class="facts">{facts}</dl>{known}{self.report_label(x, link=True)}{note}</div>
 <div class="panel">{self.route(x, "large")}</div>
 <div class="body">{"".join(sections)}{attack}</div>
 </article>"""
@@ -267,11 +295,12 @@ class Site:
     def about(self):
         cases = e(self.config["cases_name"])
         home = e(self.config["cases_url"].split("/blob/")[0])
+        layer = ' The ATT&amp;CK techniques they map to are in a <a href="attack-layer.json">layer for the ATT&amp;CK Navigator</a>.' if self.mapped() else ""
         body = f"""<div class="intro"><h1>About</h1>
-<p>LOLHub is a framework for defenders. It describes the techniques attackers use on GitHub, with {"ways to detect and prevent them" if self.detections else "ways to prevent them"}, and feeds of the indicators. New techniques, detection rules and fixes from the community are welcome. The evidence, screenshots and corrections are in the <a href="{home}" rel="noopener noreferrer">{cases} cases</a>.</p></div>
+<p>{e(self.config["short_name"])} is a framework for defenders. It describes how GitHub features are abused: to reach people and the tools that act for them, to get into projects, and to serve attacks that began elsewhere. Each technique comes with {"ways to detect and prevent it" if self.detections else "ways to prevent it"}, and the indicators come as feeds. A technique rests on one of the <a href="{home}" rel="noopener noreferrer">{cases} cases</a>, where the evidence, screenshots and corrections are, or its page names the public report it is based on. New techniques, detection rules and fixes from the community are welcome.</p></div>
 <div class="prose">
 <section><h2>Reuse</h2>
-<p>The text and the data are under <a href="https://creativecommons.org/licenses/by/4.0/" rel="noopener noreferrer">CC BY 4.0</a> with credit to {e(self.config["short_name"])}, and the code is under the MIT License. You can also get the techniques <a href="entries.json">as JSON</a>, and if something should be different, you can <a href="contribute.html">suggest a change</a>.</p></section>
+<p>The text and the data are under <a href="https://creativecommons.org/licenses/by/4.0/" rel="noopener noreferrer">CC BY 4.0</a> with credit to {e(self.config["short_name"])}, and the code is under the MIT License. You can also get the techniques <a href="entries.json">as JSON</a>, and if something should be different, you can <a href="contribute.html">suggest a change</a>.{layer}</p></section>
 </div>"""
         return self.page(f"About | {self.name}", f"What {self.config['short_name']} is and how its content can be reused.", body, current="about")
 
@@ -343,6 +372,7 @@ class Site:
         out, known = [], {x["id"] for x in self.entries}
         for x in self.entries:
             x = dict(x)
+            x["url"] = self.address(x)
             x["seen_in"] = [{**s, "url": self.case_link(s["case"], s["source"])} for s in x["seen_in"]]
             if "rules" in x:
                 x["rules"] = [{**r, "url": f'{self.config["site_url"]}/rules/{self.rules[r["name"]].name}'} for r in x["rules"]]
@@ -357,11 +387,41 @@ class Site:
         return json.dumps(data, indent=2, ensure_ascii=False) + "\n"
 
 
+    def address(self, x):
+        """The public address of the page of an entry."""
+        return f'{self.config["site_url"]}/techniques/{x["id"]}.html'
+
+    def mapped(self):
+        """ATT&CK id -> the entries that name it, for the ids that were compared with the ATT&CK site."""
+        found = {}
+        for x in self.entries:
+            for a in x["attack"]:
+                if a["check"] == "checked":
+                    found.setdefault(a["id"], []).append(x)
+        return dict(sorted(found.items()))
+
+    def layer(self):
+        """A layer for the ATT&CK Navigator: each ATT&CK technique that an entry is mapped to, with the names of those entries
+        and links to their pages. The score is the number of entries."""
+        mapped = self.mapped()
+        techniques = [{"techniqueID": key, "score": len(entries), "comment": ", ".join(x["name"] for x in entries),
+                       "links": [{"label": x["name"], "url": self.address(x)} for x in entries]} for key, entries in mapped.items()]
+        data = {"name": self.name, "versions": {"attack": ATTACK_VERSION, "navigator": NAVIGATOR, "layer": LAYER_FORMAT},
+                "domain": "enterprise-attack", "description": self.config["tagline"],
+                "layout": {"layout": "side", "showID": True, "showName": True, "expandedSubtechniques": "annotated"},
+                "techniques": techniques,
+                "gradient": {"colors": ["#ffffff", "#0f5f85"], "minValue": 0, "maxValue": max([2, *(t["score"] for t in techniques)])},
+                "links": [{"label": self.config["short_name"], "url": f'{self.config["site_url"]}/'}]}
+        return json.dumps(data, indent=2, ensure_ascii=False) + "\n"
+
+
 def render(root=library.ROOT, cases=None, left_out=(), entries_out=(), detections=None):
     """Every file of the site: relative path -> bytes."""
     site = Site(root, cases, left_out, entries_out, detections)
     files = {"index.html": site.index(), "about.html": site.about(), "entries.json": site.export(), ".nojekyll": ""}
     files["contribute.html"] = site.contribute()
+    if site.mapped():
+        files["attack-layer.json"] = site.layer()
     for x in site.entries:
         files[f'techniques/{x["id"]}.html'] = site.entry(x)
     if site.detections:
