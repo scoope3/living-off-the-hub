@@ -39,6 +39,8 @@ seen_in:
   dates: Accounts created from June 2026, with lure text from 2026-10-01 at the latest
   shows: Most lure repositories that this case recorded before 2026-12-24 sit on accounts that were created in batches in June, August
     and September 2026. That one party created them is inferred from the creation times.
+  observed:
+  - page
 detection:
   repository: []
   account:
@@ -102,4 +104,4 @@ limits:
 - That an older account looks more trustworthy to people is an assumption, and it was not measured.
 status: published
 created: '2026-12-22'
-updated: '2026-12-23'
+updated: '2026-12-26'

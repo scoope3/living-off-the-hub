@@ -50,6 +50,9 @@ seen_in:
     Lighter exchange. One of its Python files downloads a masked program for 64-bit Windows that swaps
     copied wallet addresses, and it fetches and installs that program again and again, with a wait of
     60 seconds in between.
+  observed:
+  - read
+  - reported
 - case: fake-mcp-servers-clipboard-wallet-swap
   source: case-page
   dates: December 2026
@@ -57,6 +60,9 @@ seen_in:
     script. All four lead to one server, under a name that each of them hides differently. StepSecurity
     reports that MIOU's servers for AI tools run normally while the loader works, and OpenSourceMalware
     found that the advertised feature of one other MIOU tool does nothing.
+  observed:
+  - read
+  - reported
 detection:
   repository:
   - look_for: In the MIOU tools, open the start-up file (__init__.py) of the tool's own folder and look
@@ -156,4 +162,4 @@ limits:
 - The number of people who lost money is not known.
 status: published
 created: '2026-12-22'
-updated: '2026-12-25'
+updated: '2026-12-26'

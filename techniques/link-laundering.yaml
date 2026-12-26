@@ -52,12 +52,19 @@ seen_in:
   dates: Pages captured 2026-12-07
   shows: The links take five routes, and the case lists more than 30 repositories. Four installers from
     three of the routes each carry their own build of an information stealer.
+  observed:
+  - run
+  - read
+  - page
 - case: github-lure-page-hops
   source: case-page
   dates: Pages captured 2026-11-29
   shows: Two repositories use a share link that leads to a telegra[.]ph page and a ZIP file of about 100
     MB on GitLab. The same page leads to a page for macOS whose command downloads a script that fetches
     a data stealer.
+  observed:
+  - read
+  - page
 detection:
   repository: []
   account: []
@@ -150,4 +157,4 @@ limits:
 - Shared stealer infrastructure doesn't show that the same people run the repositories.
 status: published
 created: '2026-12-22'
-updated: '2026-12-25'
+updated: '2026-12-26'

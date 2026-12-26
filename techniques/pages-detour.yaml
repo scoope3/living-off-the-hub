@@ -48,22 +48,41 @@ seen_in:
   shows: 3,750 recorded repositories have websites that open a page on verify-node[.]cc (1,997), verify-unlock[.]cc (1,175) or bot-protect[.]cc (578), and all three names were registered in December 2026. The pages
     on verify-unlock[.]cc and verify-node[.]cc answered from the same server with the same human check,
     while bot-protect[.]cc used a different server and template, behind an anti-bot check.
+  observed:
+  - page
+  - record
+- case: github-lure-page-hops
+  source: case-page
+  dates: Recorded 2026-12-25
+  shows: The indicator list of the case also holds verify-security[.]cc as a download host that links in
+    lure repositories lead to. It was registered on 2026-12-25, and on that day the list held 82 repositories
+    with a link that leads to it, directly or through a web page. The case page does not describe what
+    its pages show.
+  observed:
+  - page
+  - record
 - case: github-lure-page-hops
   source: case-page
   dates: 2026-11-26 to 2026-11-29
   shows: Twelve repositories link to a website on their own account that uses activation-gateway[.]com
     or activation-gateway[.]cc for the download, while on 2026-11-26 such websites still used activation-suite[.]xyz
     and unlock-tool[.]cc.
+  observed:
+  - page
 - case: windows-defender-cc-lure-repos
   source: case-page
   dates: November 2026
   shows: A few repositories of this case carry no command and point to the owner's GitHub Pages site,
     and for some of them it is not known where that site leads.
+  observed:
+  - page
 - case: fake-desktop-app-share-links
   source: case-page
   dates: '2026-12-07'
   shows: Five share links led to one GitHub Pages site with fake download pages. Its settings name a download
     address that other links of this case also use.
+  observed:
+  - page
 detection:
   repository: []
   account: []
@@ -156,4 +175,4 @@ limits:
 - No figure was found for how many people followed the links.
 status: published
 created: '2026-12-22'
-updated: '2026-12-25'
+updated: '2026-12-26'

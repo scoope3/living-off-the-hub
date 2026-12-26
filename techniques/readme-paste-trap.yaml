@@ -47,18 +47,31 @@ seen_in:
   shows: The indicator file lists about 600 lure repositories, and some of them ask you for an administrator
     terminal. Three download chains were run in a public sandbox, and the programs from two of them were
     read and judged to be builds of one information stealer.
+  observed:
+  - run
+  - read
+  - page
 - case: github-game-lure-hidden-screenconnect
   source: case-page
   dates: Repository created 2026-12-05 and page found 2026-12-11
   shows: One repository offered a game, but the scripts behind its command are written to install a remote-control
     client without showing it. A second page that pointed at the same host was already gone when it was
     checked.
+  observed:
+  - run
+  - read
+  - page
 - case: encrypted-powershell-kit
   source: case-page
   dates: Public scans 2026-08-08 to 2026-12-20, and scripts received 2026-12-11 and 2026-12-21
   shows: Lures of the cracked-software case lead to this kit. It checks which country the machine is in,
     sends a description of it and screenshots to its server, and starts a program that waits for commands.
     The case lists hosts and files for this kit, and 26 forks whose README command names one of its hosts.
+  observed:
+  - run
+  - read
+  - page
+  - record
 detection:
   repository: []
   account: []
@@ -156,4 +169,4 @@ limits:
 - The number of people who ran one of these commands and the operators of the repositories are not known.
 status: published
 created: '2026-12-22'
-updated: '2026-12-25'
+updated: '2026-12-26'

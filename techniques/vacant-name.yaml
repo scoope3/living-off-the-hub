@@ -49,12 +49,21 @@ seen_in:
   shows: The README of a public GitHub project told you to install a package that the project had not
     published, according to the public record. Someone else published malware under that name, and PyPI
     had it in quarantine the same day.
+  observed:
+  - read
+  - page
+  - record
 - case: mcp-aevo-server-unclaimed-name
   source: case-page
   dates: Instructions dated 2026-03-20, package seen 2026-11-16 and in quarantine 2026-12-07
   shows: A README in a public collection of skills for AI tools named a helper for about eight months
     before a package of that name was seen. The package takes trading keys and sends them to a Telegram
     bot.
+  observed:
+  - run
+  - read
+  - page
+  - record
 detection:
   repository:
   - look_for: In your own projects, an install line or an AI tool setting may name a package that the
@@ -157,4 +166,4 @@ limits:
   possible victims.
 status: published
 created: '2026-12-22'
-updated: '2026-12-25'
+updated: '2026-12-26'

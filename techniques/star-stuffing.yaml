@@ -47,6 +47,8 @@ seen_in:
   dates: Repository uploaded 2026-12-04
   shows: One MIOU repository had many stars, and some of the accounts that hold copies of it had starred
     it too. That suggests that such accounts are used to make a few originals look popular.
+  observed:
+  - page
 detection:
   repository:
   - look_for: Some allow rules or review steps accept a repository or a tool because of its star count,
@@ -122,4 +124,4 @@ limits:
   who described such repositories with bought stars on 2026-09-04.
 status: published
 created: '2026-12-22'
-updated: '2026-12-24'
+updated: '2026-12-26'

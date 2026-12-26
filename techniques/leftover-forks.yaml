@@ -46,6 +46,9 @@ seen_in:
   shows: Hundreds of repositories with a MIOU loader were still online more than two weeks after two security
     companies had described the campaign. Most of what is left of it on GitHub is forks, and some of the
     forks were made after those reports.
+  observed:
+  - page
+  - reported
 detection:
   repository:
   - look_for: Before you run a copy, open the start-up file (__init__.py) of every folder in it. In the MIOU tools, the loader sits in such a file, in a folder with a harmless name.
@@ -141,4 +144,4 @@ limits:
 - All of this rests on one case, the MIOU campaign.
 status: published
 created: '2026-12-23'
-updated: '2026-12-25'
+updated: '2026-12-26'
