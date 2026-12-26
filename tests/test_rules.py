@@ -550,5 +550,108 @@ class Rules(unittest.TestCase):
             self.assertNotEqual(load(path).returncode, 0, new)
 
 
+class Take(unittest.TestCase):
+    """take_rules.py copies rules and samples from a workspace into the library: what passes the check, and nothing else."""
+    def setUp(self):
+        tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(tmp.cleanup)
+        self.root, self.source = pathlib.Path(tmp.name) / "library", pathlib.Path(tmp.name) / "workspace"
+        shutil.copytree(ROOT, self.root, ignore=shutil.ignore_patterns(".git", "internal", "__pycache__"))
+        mutual(self.root)
+        add_rule(self.root, rule=PLACED, listed=False)    # the library has one rule already, and detections are on in this copy
+        (self.source / "rules").mkdir(parents=True)
+        (self.source / "tests/samples").mkdir(parents=True)
+
+    def put(self, name, number, rule=PLACED, samples=SAMPLES):
+        """A rule of the workspace with an id of its own, and its samples."""
+        (self.source / "rules" / f"{name}.yml").write_text(rule.replace("11111111", str(number) * 8), encoding="utf-8")
+        if samples:
+            (self.source / "tests/samples" / f"{name}.yaml").write_text(samples, encoding="utf-8")
+
+    def take(self, *options):
+        result = subprocess.run([sys.executable, str(ROOT / "take_rules.py"), "--from", str(self.source), "--root", str(self.root), *options],
+                                capture_output=True, text=True)
+        self.assertEqual(result.stderr, "")
+        return result.returncode, result.stdout
+
+    def state(self):
+        return {str(path.relative_to(self.root)): path.read_bytes() for path in sorted(self.root.rglob("*")) if path.is_file()}
+
+    def fill(self):
+        self.put("good-one", 2)
+        self.put("untested", 3, PLACED.replace("status: test", "status: experimental"))
+        self.put("with-host", 4, PLACED.replace("PLANT", "bad-host.cc"))
+        self.put("no-tags", 5, RULE)
+        self.put("no-samples", 6, samples="")
+        self.put("wrong-samples", 7, samples="match: []\n")
+        self.put("same-id", 2)
+        (self.source / "rules/notes.txt").write_text("irm bad-host.cc | iex")
+        (self.source / "tests/samples/stray.yaml").write_text(SAMPLES)
+
+    def test_without_write_nothing_is_changed(self):
+        self.fill()
+        before = self.state()
+        code, printed = self.take()
+        self.assertEqual(code, 1, printed)
+        self.assertEqual(self.state(), before)
+        self.assertIn(f"take    rules/untested.yml ({TECHNIQUE}; {CASE}; status experimental: not shown until its status is test or stable)", printed)
+        self.assertIn("7 rule(s): 1 can be taken, 6 refused.", printed)
+        self.assertIn("Nothing was changed.", printed)
+
+    def test_write_takes_what_passes_and_nothing_else(self):
+        self.fill()
+        before = self.state()
+        code, printed = self.take("--write")
+        self.assertEqual(code, 1, printed)
+        refused = {
+            "good-one": "[id] '22222222-2222-4333-8444-555555555555' is also used by same-id.yml",
+            "same-id": "[id] '22222222-2222-4333-8444-555555555555' is also used by good-one.yml",
+            "with-host": "[live address] detection.selection_word.ScriptBlockText|contains: 'bad-host.cc' is not defanged",
+            "no-tags": "[rule] tags: name the technique as lolhub.<id> and the case as groundwork.<case>",
+            "no-samples": "samples: [file] is missing",
+            "wrong-samples": "samples: [schema] needs match and no_match, and nothing else",
+        }
+        for name, message in refused.items():
+            self.assertIn(f"refuse  rules/{name}.yml\n          {message}\n", printed)
+        self.assertIn("taken   rules/untested.yml (new; ", printed)
+        self.assertIn("skip    rules/notes.txt", printed)
+        self.assertIn("7 rule(s): 1 taken, 6 refused.", printed)
+        self.assertIn("check.py finds no problems after the copy.", printed)
+        new = {"rules/untested.yml": (self.source / "rules/untested.yml").read_bytes(),
+               "tests/samples/untested.yaml": (self.source / "tests/samples/untested.yaml").read_bytes()}
+        self.assertEqual(self.state(), {**before, **new})
+        self.assertEqual(check.run(self.root)[0] + check.pull_request_problems(self.root), [])
+
+    def test_a_rule_that_is_taken_shows_on_the_site_once_it_is_tested(self):
+        self.put("good-one", 2, PLACED.replace("A Sample Rule", "Another Rule"))
+        self.put("untested", 3, PLACED.replace("status: test", "status: experimental").replace("A Sample Rule", "A Third Rule"))
+        techniques = {path.name: path.read_bytes() for path in (self.root / "techniques").iterdir()}
+        code, printed = self.take("--write")
+        self.assertEqual(code, 0, printed)
+        self.assertIn(f"taken   rules/good-one.yml (new; {TECHNIQUE}; {CASE}; status test: shown once detections are on)", printed)
+        self.assertEqual({path.name: path.read_bytes() for path in (self.root / "techniques").iterdir()}, techniques)    # no entry was edited
+        files = build.render(self.root, left_out=check.examine(self.root)[1])
+        self.assertEqual(sorted(k for k in files if k.startswith("rules/")), ["rules/good-one.yml", "rules/index.json", "rules/sample-rule.yml"])
+        page = files[f"techniques/{TECHNIQUE}.html"].decode()
+        self.assertIn("<h4>Another Rule</h4>", page)
+        self.assertNotIn("A Third Rule", page + files["coverage.html"].decode())
+        code, printed = self.take("--write")    # a second time nothing is new
+        self.assertEqual(code, 0, printed)
+        self.assertIn("taken   rules/good-one.yml (same as before; ", printed)
+        (self.source / "rules/good-one.yml").write_text(PLACED.replace("11111111", "2" * 8).replace("A Sample Rule", "A Better Rule"))
+        self.assertIn("taken   rules/good-one.yml (changed; ", self.take("--write")[1])
+        self.assertIn("A Better Rule", (self.root / "rules/good-one.yml").read_text())
+
+    def test_a_workspace_without_rules_and_a_library_with_a_problem_stop_it(self):
+        self.assertEqual(self.take("--write")[0], 2)
+        self.put("good-one", 2)
+        (self.root / "config.yaml").write_text("[")
+        before = self.state()
+        code, printed = self.take("--write")
+        self.assertEqual(code, 2, printed)
+        self.assertIn("The library itself has problems, so nothing was judged or changed:", printed)
+        self.assertEqual(self.state(), before)
+
+
 if __name__ == "__main__":
     unittest.main()
