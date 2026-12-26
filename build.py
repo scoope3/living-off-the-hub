@@ -388,11 +388,13 @@ class Site:
         cases = e(self.config["cases_name"])
         home = e(self.config["cases_url"].split("/blob/")[0])
         layer = ' The ATT&amp;CK techniques they map to are in a <a href="attack-layer.json">layer for the ATT&amp;CK Navigator</a>.' if self.mapped() else ""
+        server = (f' An AI assistant can look up the techniques and check an indicator through a <a href="{e(self.config["repository_url"])}/tree/main/mcp" '
+                  'rel="noopener noreferrer">read-only MCP server</a> that runs from a copy of the repository.')
         body = f"""<div class="intro"><h1>About</h1>
 <p>{e(self.config["short_name"])} is a framework for defenders. It describes how GitHub features are abused: to reach people and the tools that act for them, to get into projects, and to serve attacks that began elsewhere. Each technique comes with {"ways to detect and prevent it" if self.detections else "ways to prevent it"}, and the indicators come as feeds. A technique rests on one of the <a href="{home}" rel="noopener noreferrer">{cases} cases</a>, where the evidence, screenshots and corrections are, or its page names the public report it is based on. New techniques, detection rules and fixes from the community are welcome.</p></div>
 <div class="prose">
 <section><h2>Reuse</h2>
-<p>The text and the data are under <a href="https://creativecommons.org/licenses/by/4.0/" rel="noopener noreferrer">CC BY 4.0</a> with credit to {e(self.config["short_name"])}, and the code is under the MIT License. You can also get the techniques <a href="entries.json">as JSON</a>, and if something should be different, you can <a href="contribute.html">suggest a change</a>.{layer}</p></section>
+<p>The text and the data are under <a href="https://creativecommons.org/licenses/by/4.0/" rel="noopener noreferrer">CC BY 4.0</a> with credit to {e(self.config["short_name"])}, and the code is under the MIT License. You can also get the techniques <a href="entries.json">as JSON</a>, and if something should be different, you can <a href="contribute.html">suggest a change</a>.{layer}{server}</p></section>
 </div>"""
         return self.page(f"About | {self.name}", f"What {self.config['short_name']} is and how its content can be reused.", body, current="about")
 
