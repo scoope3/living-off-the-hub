@@ -24,10 +24,14 @@ SLOT_ORDER = ["repository", "account", "package_registry", "network", "endpoint"
 
 # The log that a rule needs, by the category in its logsource.
 LOGS = {"ps_script": "PowerShell script-block logs (event 4104)", "process_creation": "Process starts with command lines (Sysmon event 1)",
-        "registry_set": "Registry changes (Sysmon event 13)", "file_event": "New files (Sysmon event 11)"}
-# The heading over the checks of each place, in the order of the Detection page.
-PLACES = {"endpoint": "On the device", "network": "In DNS, proxy and firewall logs", "repository": "On the repository",
-          "account": "On the GitHub account", "package_registry": "On the package page"}
+        "registry_set": "Registry changes (Sysmon event 13)", "registry_event": "Registry changes (Sysmon events 12 to 14)",
+        "file_event": "New files (Sysmon event 11)"}
+# The heading over the rules and the checks of each place, in the order of the Detection page.
+PLACES = {"endpoint": "Endpoint Artifacts", "network": "Network Artifacts", "repository": "Repository Artifacts",
+          "account": "Account and Audit Log Artifacts", "package_registry": "Package Registry Artifacts"}
+# The categories of a logsource that put a rule under the network heading. Every other rule reads the logs of a device.
+NETWORK_LOGS = {"dns", "dns_query", "firewall", "network_connection", "proxy", "webserver"}
+ATTACK_TAG = re.compile(r"attack\.(t[0-9]{4})(?:\.([0-9]{3}))?")
 
 RUNS = ("device", "runner")    # the places where the attacker's code runs: a route marks them with the hook
 # The heading of the first section of a technique page, by what the repository is.
@@ -50,6 +54,29 @@ def ul(items, cls=""):
     return f'<ul{cls and f" class={chr(34)}{cls}{chr(34)}"}>' + "".join(f"<li>{e(i)}</li>" for i in items) + "</ul>"
 
 
+def tested(root, left_out=()):
+    """The files in rules/ that the site may show, and for each other one without a problem the reason that holds it back.
+    left_out: the files that the check refused."""
+    import check
+    shown, held = [], {}
+    folder = root / "rules"
+    for path in sorted(folder.glob("*.yml")) if folder.is_dir() and not folder.is_symlink() else []:
+        if path.name in left_out or path.is_symlink() or not path.is_file():
+            continue
+        why = check.gate(root, path)
+        if why:
+            held[path.name] = why
+        else:
+            shown.append(path)
+    return shown, held
+
+
+def rule_places(rule):
+    """The techniques and the cases that the tags of a rule name."""
+    import check
+    return check.rule_places(rule)
+
+
 class Site:
     def __init__(self, root, cases=None, left_out=(), entries_out=(), detections=None):
         """left_out and entries_out: names of files in rules/ and in techniques/ that must not be published.
@@ -68,11 +95,22 @@ class Site:
         self.where = library.closed_list(self.schema, "where")
         self.basis = library.closed_list(self.schema, "observation")
         self.entries = []
+        # The rules that may be shown, with what each file holds, and the entries that their tags name.
+        self.rule_data = {path.stem: library.read_yaml(path) for path in (tested(root, left_out)[0] if self.detections else [])}
+        tagged = {}
+        for name, rule in self.rule_data.items():
+            for key in dict.fromkeys(rule_places(rule)[0]):
+                tagged.setdefault(key, []).append(name)
         for _, x in sorted(pairs, key=lambda pair: pair[1]["name"].lower()):
-            named = [] if library.from_report(x) else x.get("rules", [])    # only a Groundwork case puts a rule on the site
-            kept = [r for r in named if library.rule_path(root, r["name"]).name not in left_out]
+            # Only a Groundwork case puts a rule on the site. An entry can list a rule with a sentence of its own, and it also gets every
+            # rule whose tags name it, with the description of the rule as the sentence.
+            named = [] if library.from_report(x) else [r for r in x.get("rules", []) if r["name"] in self.rule_data]
+            listed = {r["name"] for r in named}
+            kept = named + [{"name": name, "about": self.rule_data[name]["description"]}
+                            for name in ([] if library.from_report(x) else tagged.get(x["id"], [])) if name not in listed]
             hidden = () if self.detections else ("detection", "rules")    # taken out here, so that no page and no export can hold them
-            self.entries.append({k: kept if k == "rules" else v for k, v in x.items() if k not in hidden and (k != "rules" or kept)})
+            x = {k: v for k, v in x.items() if k not in hidden and k != "rules"}
+            self.entries.append({**x, "rules": kept} if kept else x)
         self.name = self.config["name"]
         self.rules = {r["name"]: library.rule_path(root, r["name"]) for x in self.entries for r in x.get("rules", [])}
 
@@ -181,12 +219,58 @@ class Site:
         return f'{self.config["cases_url"]}/cases/{case}/index.md'
 
     def rule(self, r):
+        """A rule on the page of its technique: the title, the sentence, the facts, the file itself and the download."""
         path = self.rules[r["name"]]
-        title = e(library.read_yaml(path)["title"])
-        return (f'<h3>{title}</h3><p>{e(r["about"])}</p>'
+        title = e(self.rule_data[r["name"]]["title"])
+        return (f'<h4>{title}</h4><p>{e(r["about"])}</p>{self.rule_facts(r["name"], up="../")}'
                 f'<details><summary>Show the rule<span class="sr">: {title}</span></summary>'
                 f'<pre tabindex="0" role="region" aria-label="{title}"><code>{e(path.read_text(encoding="utf-8"))}</code></pre></details>'
                 f'<p><a href="../rules/{e(path.name)}" download>Download this Sigma rule</a></p>')
+
+    def rule_users(self, name):
+        """The entries that show a rule."""
+        return [x for x in self.entries if name in [r["name"] for r in x.get("rules", [])]]
+
+    def rule_cases(self, name):
+        """The cases that the tags of a rule name, each once. A case that config.yaml does not list has no page to link to."""
+        return [case for case in dict.fromkeys(rule_places(self.rule_data[name])[1]) if case in self.config["cases"]]
+
+    def rule_attack(self, name):
+        """The ATT&CK techniques in the tags of a rule, as they are written on the ATT&CK site."""
+        tags = [ATTACK_TAG.fullmatch(str(tag)) for tag in self.rule_data[name].get("tags", [])]
+        return [m[1].upper() + (f".{m[2]}" if m[2] else "") for m in tags if m]
+
+    def rule_log(self, name):
+        """The log that a rule needs."""
+        source = self.rule_data[name]["logsource"]
+        return LOGS.get(source.get("category"), source.get("category") or source.get("service") or source["product"])
+
+    def rule_place(self, name):
+        """The heading that a rule belongs under."""
+        return "network" if self.rule_data[name]["logsource"].get("category") in NETWORK_LOGS else "endpoint"
+
+    def rule_facts(self, name, up="", technique=False):
+        """What a page says about a rule beside its title, as a list of facts and not as a text."""
+        rule = self.rule_data[name]
+        rows = []
+        if technique:
+            rows.append(("Technique", ", ".join(f'<a href="{up}techniques/{e(x["id"])}.html">{e(x["name"])}</a>' for x in self.rule_users(name))))
+        rows.append(("Case", ", ".join(f'<a href="{e(self.case_link(case, "case-page"))}" rel="noopener noreferrer">{e(self.config["cases"][case])}</a>'
+                                       for case in self.rule_cases(name))))
+        rows.append(("Log source", e(self.rule_log(name))))
+        rows.append(("Level", e(rule["level"])))
+        rows.append(("ATT&amp;CK", ", ".join(f'<a href="https://attack.mitre.org/techniques/{e(key.replace(".", "/"))}/" rel="noopener noreferrer">{e(key)}</a>'
+                                             for key in self.rule_attack(name))))
+        rows.append(("Status", e(rule["status"])))
+        return '<dl class="rule-facts">' + "".join(f"<div><dt>{label}</dt><dd>{value}</dd></div>" for label, value in rows if value) + "</dl>"
+
+    def detection(self, x):
+        """The Detection section of a technique page: the rules, then the checks by place, then what a visitor can see and what looks the same."""
+        rules = "".join(self.rule(r) for r in x.get("rules", []))
+        rules = f"<h3>Sigma rules</h3>{rules}" if rules else ""
+        look = "".join(f"<h3>{e(title)}</h3>{self.checks(x, slot)}" for slot, title in PLACES.items() if x["detection"][slot])
+        return (f'{rules}{look}<h3>Visible signs</h3>{ul(x["for_visitors"]["how_to_tell"])}'
+                f'<h3>False positives</h3>{ul(x["honest_lookalikes"])}')
 
     def entry(self, x):
         sections = []
@@ -210,10 +294,7 @@ class Site:
         if seen:
             add("Sightings", f'<ul class="cases">{seen}</ul>')
         if self.detections:
-            look = "".join(f"<h3>{e(title)}</h3>{self.checks(x, slot)}" for slot, title in PLACES.items() if x["detection"][slot])
-            add("Detection", f'{ul(x["for_visitors"]["how_to_tell"])}{look}<h3>Look-alikes</h3>{ul(x["honest_lookalikes"])}')
-        if x.get("rules"):
-            add("Rules", "".join(self.rule(r) for r in x["rules"]))
+            add("Detection", self.detection(x))
         level = f'<p>{e(self.levels[x["evidence_level"]][1])}</p>' if x["evidence_level"] == "partly-inferred" and not library.from_report(x) else ""
         add("Unknowns", f'{level}{ul(x["limits"])}')
         first = x["earliest_public_report"]
@@ -258,37 +339,47 @@ class Site:
         """Whether a step of the technique takes place on the device, or may do so because it is not known."""
         return any(step["where"] in (*RUNS, "unknown") for step in x["route"])
 
-    def log_sources(self, x):
-        """The logs that the rules of an entry need, each once."""
-        found = [library.read_yaml(self.rules[r["name"]])["logsource"] for r in x.get("rules", [])]
-        return list(dict.fromkeys(LOGS.get(s.get("category"), s.get("category") or s.get("service") or s["product"]) for s in found))
-
     def prevention(self, x):
         advice = [p["advice"] for p in x.get("prevention", [])]
         return f"<h3>For organisations</h3>{ul(advice)}" if advice else ""
 
     def coverage_page(self):
+        """Under the heading of each place the rules, each with its facts and its download, and then the checks of the entries."""
         link = lambda x: f'<a href="techniques/{e(x["id"])}.html">{e(x["name"])}</a>'
-        looks = ""
+        places = ""
         for slot, title in PLACES.items():
+            rules = ""
+            for name in sorted(self.rules):
+                if self.rule_place(name) == slot:
+                    heading = e(self.rule_data[name]["title"])
+                    rules += (f'<li><h4>{heading}</h4>{self.rule_facts(name, technique=True)}'
+                              f'<p><a href="rules/{e(self.rules[name].name)}" download>Download<span class="sr"> the rule {heading}</span></a></p></li>')
+            rules = f'<h3>Sigma rules</h3><ul class="rules">{rules}</ul>' if rules else ""
             found = "".join(f"<h3>{link(x)}</h3>{self.report_label(x)}{self.checks(x, slot)}" for x in self.entries if x["detection"][slot])
-            looks += f"<section><h2>{e(title)}</h2>{found}</section>" if found else ""
-        rules = ""
-        for name, path in self.rules.items():
-            users = [x for x in self.entries if name in [r["name"] for r in x.get("rules", [])]]
-            rule = library.read_yaml(path)
-            logs = self.log_sources({"rules": [{"name": name}]})[0]
-            rules += (f'<li><h3>{e(rule["title"])}</h3><p>{", ".join(map(link, users))}</p><p class="quiet">Needs: {e(logs)}. Level: {e(rule["level"])}.</p>'
-                      f'<p><a href="rules/{e(path.name)}" download>Download<span class="sr"> the rule {e(rule["title"])}</span></a></p></li>')
+            places += f"<section><h2>{e(title)}</h2>{rules}{found}</section>" if rules or found else ""
         without = [link(x) for x in self.entries if not x.get("rules")]
-        rules += f'<li><p>Techniques without a Sigma rule: {", ".join(without)}.</p></li>' if without else ""
-        rules = f'<section><h2>Sigma rules</h2><ul class="rules">{rules}</ul></section>' if rules else ""
+        without = f'<p>Techniques without a Sigma rule: {", ".join(without)}.</p>' if without else ""
         feeds = ('<section><h2>Indicators</h2><p>The hosts, files, packages and repositories from the cases are in the '
                  '<a href="indicators.html">feeds</a>.</p></section>') if self.feed else ""
+        index = '<p>The rules are also listed <a href="rules/index.json">as JSON</a>.</p>' if self.rules else ""
         body = f"""<div class="intro"><h1>Detection</h1>
-<p>What to look for, sorted by where it shows. The signs come from published cases, and an idea that no case has shown yet is marked.</p></div>
-<div class="prose">{looks}{rules}{feeds}</div>"""
-        return self.page(f"Detection | {self.name}", "What to look for on a device, in network logs and on GitHub, with Sigma rules to download.", body, current="coverage")
+<p>Sigma rules and artifacts for each technique, by where they show. An artifact that no case has shown yet is marked.</p></div>
+<div class="prose">{places}{without}{index}{feeds}</div>"""
+        return self.page(f"Detection | {self.name}", "Sigma rules to download, and the artifacts to look for on endpoints, in network logs and on GitHub.", body, current="coverage")
+
+    def rules_index(self):
+        """Every rule that the site shows, with the facts of the Detection page, for a program to read."""
+        site, out = self.config["site_url"], []
+        for name in sorted(self.rules):
+            rule = self.rule_data[name]
+            out.append({
+                "name": name, "title": rule["title"], "id": rule["id"], "status": rule["status"], "level": rule["level"],
+                "description": rule["description"], "place": self.rule_place(name), "log": self.rule_log(name), "logsource": rule["logsource"],
+                "attack": self.rule_attack(name), "falsepositives": rule["falsepositives"],
+                "techniques": [{"id": x["id"], "name": x["name"], "url": f'{site}/techniques/{x["id"]}.html'} for x in self.rule_users(name)],
+                "cases": [{"id": case, "title": self.config["cases"][case], "url": self.case_link(case, "case-page")} for case in self.rule_cases(name)],
+                "url": f'{site}/rules/{self.rules[name].name}'})
+        return json.dumps({"name": self.name, "count": len(out), "rules": out}, indent=2, ensure_ascii=False) + "\n"
 
     # --- other pages
 
@@ -428,6 +519,8 @@ def render(root=library.ROOT, cases=None, left_out=(), entries_out=(), detection
         files["coverage.html"] = site.coverage_page()
     for path in site.rules.values():
         files[f"rules/{path.name}"] = path.read_text(encoding="utf-8")
+    if site.rules:
+        files["rules/index.json"] = site.rules_index()
     if site.feed:
         files["indicators.html"] = site.indicators()
         files["feed/indicators.csv"] = site.feed.csv()
@@ -443,6 +536,8 @@ def render(root=library.ROOT, cases=None, left_out=(), entries_out=(), detection
         files["feed/all/misp/index.html"] = site.all_misp_page()
     for asset in ("style.css", "theme.js", "icon.svg"):
         files[f"assets/{asset}"] = (root / "site" / asset).read_text(encoding="utf-8")
+    if site.detections:    # the styles of the rules come with the switch, so that nothing of the site changes while it is off
+        files["assets/style.css"] += (root / "site" / "detection.css").read_text(encoding="utf-8")
     return {k: v.encode("utf-8") for k, v in files.items()}
 
 
@@ -470,6 +565,9 @@ def run():
         path.parent.mkdir(parents=True, exist_ok=True)
         path.write_bytes(data)
     print(f"{len(files)} files written to {args.out}")
+    if library.settings(library.ROOT)[0].get("show_detections") is True:
+        for name, why in tested(library.ROOT, found.rules)[1].items():
+            print(f"Not shown: {name if check.RULE_FILE.fullmatch(name) else repr(name)}, because {why}.")
     if found.entries or found.rules:
         print("The entries and rules named above were left out.")
         return RULES_LEFT_OUT

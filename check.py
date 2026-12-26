@@ -238,10 +238,38 @@ def detection_problems(detection, config):
 
 
 RULE_TEXT = 500          # characters in one text of a rule file
+STATUS_SHOWN = ("test", "stable")    # the Sigma status of a rule that the website may show: experimental means that nobody has tested it
+PLACE = re.compile(r"(lolhub|groundwork)\.(.+)")    # a tag that names a technique of this library, or a case
 
 
-def rule_problems(path, config, schema, name_rx=None, listed=None):
-    """Everything wrong with one file in rules/, and its id."""
+def rule_places(rule):
+    """The techniques and the cases that a rule names in its tags, each in the order of the file. The website shows the rule there."""
+    tags = rule.get("tags") if isinstance(rule, dict) else None
+    found = {"lolhub": [], "groundwork": []}
+    for tag in tags if isinstance(tags, list) else []:
+        if isinstance(tag, str) and (m := PLACE.fullmatch(tag)):
+            found[m[1]].append(m[2])
+    return found["lolhub"], found["groundwork"]
+
+
+def gate(root, path):
+    """Why the website does not show a rule that has no problem, or nothing. A rule is shown once its status says that it was tested, and
+    when its samples are there for the library tests. This is no problem of the file, so nothing here counts as left out."""
+    try:
+        if library.read_yaml(path).get("status") not in STATUS_SHOWN:
+            return f"its status is not {' or '.join(STATUS_SHOWN)}"
+        samples = root / "tests" / "samples" / f"{path.stem}.yaml"
+        if samples.is_symlink() or not samples.is_file() or samples.stat().st_size > ENTRY_BYTES:
+            return "it has no samples in tests/samples/"
+        if sample_shape(library.read_yaml(samples)):
+            return "its samples are not in order"
+    except Exception:    # a file that cannot be read is not shown either
+        return "it could not be read"
+    return ""
+
+
+def rule_problems(path, config, schema, name_rx=None, listed=None, techniques=None):
+    """Everything wrong with one file in rules/, and its id. techniques: the ids of the entries, if the caller knows them."""
     if path.is_symlink() or not path.is_file() or not RULE_FILE.fullmatch(path.name):
         return ["[rule] only files named like some-name.yml belong in rules/"], None
     data = path.read_bytes()
@@ -268,6 +296,14 @@ def rule_problems(path, config, schema, name_rx=None, listed=None):
     if isinstance(detection, dict):
         problems += detection_problems(detection, config)
     tag = re.compile(schema["$defs"]["attack_tag"]["pattern"])
+    named, cases = rule_places(rule)
+    if bool(named) != bool(cases):
+        problems.append("[rule] tags: a rule names its technique as lolhub.<id> and its case as groundwork.<case>, and this one has only one of the two")
+    problems += [f"[case link] tags: {case!r} is not a case in config.yaml" for case in dict.fromkeys(cases) if case not in config["cases"]]
+    if techniques is not None:
+        problems += [f"[rule] tags: {key!r} is not the id of a technique here" for key in dict.fromkeys(named) if key not in techniques]
+    # Only a tag that names something known is spared the checks of a text: any other one could be a host.
+    known = {f"groundwork.{case}" for case in cases if case in config["cases"]} | {f"lolhub.{key}" for key in named if key in (techniques or ())}
     for where, text in library.strings(rule):
         if re.search(r"[^\n -~]", text):
             problems.append(f"[rule] {where}: holds a hidden or foreign sign")
@@ -276,7 +312,7 @@ def rule_problems(path, config, schema, name_rx=None, listed=None):
             problems.append(f"[rule] {where}: longer than {RULE_TEXT} characters")
             continue
         inside = where.startswith("detection.") and where != "detection.condition"
-        if not inside and not (where.startswith("tags[") and tag.fullmatch(text)):    # a tag from the closed list has the shape of a host
+        if not inside and not (where.startswith("tags[") and tag.fullmatch(text) and (text.startswith("attack.") or text in known)):    # a tag from the closed list has the shape of a host
             problems += text_problems(where, text, config)
     return problems, rule.get("id")
 
@@ -473,12 +509,15 @@ def findings(root, cases=None):
         warnings.extend(lines({name: [message for message in found if isinstance(message, Warned)]}))
         return [message for message in found if not isinstance(message, Warned)]
 
-    rules, rule_ids = {}, {}
+    rules, rule_ids, places = {}, {}, {}
+    ids = {path.stem for path in paths if ENTRY_FILE.fullmatch(path.name)}
     if (root / "rules").is_dir():
         rules = {path.name: path for path in sorted((root / "rules").iterdir())}
     for path in rules.values():
         try:
-            found, key = rule_problems(path, config, schema, name_rx, listed)
+            found, key = rule_problems(path, config, schema, name_rx, listed, ids)
+            if key is not None:
+                places[path.name] = rule_places(library.read_yaml(path))
         except Exception as error:    # the check of one rule must not hold back everything else
             found, key = [Crashed(f"[rule] {type(error).__name__}: could not be checked")], None
         if found := blocking(path.name, found, rule_messages):
@@ -506,10 +545,28 @@ def findings(root, cases=None):
                 bad_entries.setdefault(f"{key}.yaml", []).append(f"[related] {other!r} is not the id of another entry")
             elif other in good and key not in good[other]["related"]:
                 warnings.append(f"[related] {key}.yaml names {other!r}, and {other}.yaml does not name {key!r}")
-    used = {rule["name"] for entry in good.values() if not library.from_report(entry) for rule in entry.get("rules", [])}
-    for name, path in rules.items():
-        if path.stem not in used:
-            bad_rules.setdefault(name, []).append("[rule] no entry shows this rule")
+    # A rule is shown by the entries that its tags name, and by an entry that lists it. Both have to agree, and one of them has to be there.
+    listing = {}
+    for key, entry in good.items():
+        for rule in [] if library.from_report(entry) else entry.get("rules", []):
+            listing.setdefault(f"{rule['name']}.yml", []).append(key)
+    for name in rules:
+        named, cases = places.get(name, ([], []))
+        wrong, shown = [], set(listing.get(name, []))
+        for key in dict.fromkeys(named):
+            if key in good and library.from_report(good[key]):
+                wrong.append(f"[rule] tags: {key!r} rests on a public report, and a rule needs a Groundwork case")
+            elif key in good:
+                shown.add(key)
+        tagged = [key for key in named if key in good and not library.from_report(good[key])]
+        seen = {sighting["case"] for key in tagged for sighting in good[key]["seen_in"]}
+        wrong += [f"[case link] tags: no technique of this rule lists the case {case!r}"
+                  for case in dict.fromkeys(cases) if tagged and case in config["cases"] and case not in seen]
+        wrong += [f"[rule] {key}.yaml lists this rule, and its tags do not name {key!r}" for key in listing.get(name, []) if named and key not in named]
+        if not shown and not wrong and not any("] tags: " in message for message in bad_rules.get(name, [])):    # a fault in the tags says why already
+            wrong.append("[rule] no entry shows this rule")
+        if wrong:
+            bad_rules.setdefault(name, []).extend(wrong)
     return Found(problems, dict(sorted(bad_entries.items())), bad_rules, len(paths), warnings)
 
 

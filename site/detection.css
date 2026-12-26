@@ -1,0 +1,7 @@
+/* The rules on the Detection page and on the page of a technique. The build adds this file to style.css while detections are switched on. */
+.body h4, .prose h4 { font: 700 1.05rem/1.3 var(--slab); margin: 1.2rem 0 0.3rem; }
+.prose .rules h4 { margin-top: 0; }
+.rule-facts { display: grid; grid-template-columns: max-content minmax(0, 1fr); gap: 0.15rem 1.25rem; margin: 0.5rem 0; font-size: 0.95rem; }
+.rule-facts div { display: contents; }
+.rule-facts dt { color: var(--soft); }
+.rule-facts dd { margin: 0; }

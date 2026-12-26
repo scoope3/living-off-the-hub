@@ -112,13 +112,22 @@ class Off(unittest.TestCase):
                     for text in [*checks, "A Sample Rule", "sample-rule"]:
                         self.assertNotIn(build.e(text), page, name)
                         self.assertNotIn(json.dumps(text, ensure_ascii=False), page, name)
-                    for text in ("coverage.html", "<h2>Detection</h2>", "<h2>Rules</h2>"):
+                    for text in ("coverage.html", "<h2>Detection</h2>", "<h2>Rules</h2>", "Sigma rules", 'class="rule-facts"', "rules/index.json",
+                                 *build.PLACES.values(), "Visible signs", "False positives"):
                         self.assertNotIn(text, page, name)
 
     def test_they_come_back_with_the_switch(self):
         files, _ = self.files("show_detections: true\n")
         self.assertIn("coverage.html", files)
         self.assertIn("rules/sample-rule.yml", files)
+        self.assertIn("rules/index.json", files)
+
+    def test_the_styles_of_the_rules_come_with_the_switch(self):
+        style, rules = ((ROOT / "site" / name).read_text(encoding="utf-8") for name in ("style.css", "detection.css"))
+        self.assertEqual(self.files("show_detections: false\n")[0]["assets/style.css"].decode(), style)
+        self.assertEqual(self.files("show_detections: true\n")[0]["assets/style.css"].decode(), style + rules)
+        self.assertNotIn("rule-facts", style)
+        self.assertNotRegex(rules, r"(?i)url\(|@import|https?:|<script|href|\\|\bon[a-z]+=")    # like style.css, it loads nothing
 
 
 class Coverage(unittest.TestCase):
@@ -127,7 +136,8 @@ class Coverage(unittest.TestCase):
         self.addCleanup(tmp.cleanup)
         self.root = pathlib.Path(tmp.name) / "library"
         shutil.copytree(ROOT, self.root, ignore=shutil.ignore_patterns(".git", "internal", "__pycache__"))
-        test_rules.add_rule(self.root)    # detections are on in this copy, whatever config.yaml says here
+        # Detections are on in this copy, whatever config.yaml says here. The rule says in its tags where it belongs, and no entry names it.
+        test_rules.add_rule(self.root, rule=test_rules.PLACED, listed=False)
         self.site = build.Site(self.root)
         self.files = build.render(self.root)
         self.page = self.files["coverage.html"].decode()
@@ -153,6 +163,63 @@ class Coverage(unittest.TestCase):
                 seen = [c["status"] for c in x["detection"][slot]].count("seen in cases")
                 self.assertEqual(exported[x["id"]][slot], {"seen_in_cases": seen, "suggested": len(x["detection"][slot]) - seen})
             self.assertEqual(exported[x["id"]]["rules"], len(x.get("rules", [])))
+
+    def test_the_headings_are_the_ones_of_the_trade(self):
+        self.assertEqual(list(build.PLACES.values()), ["Endpoint Artifacts", "Network Artifacts", "Repository Artifacts",
+                                                       "Account and Audit Log Artifacts", "Package Registry Artifacts"])
+        self.assertEqual(re.findall(r"<h2>([^<]*)</h2>", self.page), [t for slot, t in build.PLACES.items()
+                                                                    if any(x["detection"][slot] for x in self.site.entries)])
+        for name, data in self.files.items():
+            for old in ("On the device", "In DNS, proxy and firewall logs", "On the repository", "On the GitHub account", "On the package page",
+                        "Look-alikes", "What to look for"):
+                self.assertNotIn(old, data.decode(), name)
+
+    def test_a_rule_stands_first_under_its_place_with_its_facts(self):
+        technique, case = test_rules.TECHNIQUE, test_rules.CASE
+        name = build.e(next(x["name"] for x in self.site.entries if x["id"] == technique))
+        address = build.e(f'{self.site.config["cases_url"]}/cases/{case}/index.md')
+        facts = (f'<dl class="rule-facts"><div><dt>Technique</dt><dd><a href="techniques/{technique}.html">{name}</a></dd></div>'
+                 f'<div><dt>Case</dt><dd><a href="{address}" rel="noopener noreferrer">{build.e(self.site.config["cases"][case])}</a></dd></div>'
+                 '<div><dt>Log source</dt><dd>PowerShell script-block logs (event 4104)</dd></div><div><dt>Level</dt><dd>high</dd></div>'
+                 '<div><dt>ATT&amp;CK</dt><dd><a href="https://attack.mitre.org/techniques/T1059/001/" rel="noopener noreferrer">T1059.001</a></dd></div>'
+                 '<div><dt>Status</dt><dd>test</dd></div></dl>')
+        rule = (f'<h3>Sigma rules</h3><ul class="rules"><li><h4>A Sample Rule</h4>{facts}'
+                '<p><a href="rules/sample-rule.yml" download>Download<span class="sr"> the rule A Sample Rule</span></a></p></li></ul>')
+        self.assertIn(f'<section><h2>Endpoint Artifacts</h2>{rule}<h3><a href="techniques/', self.page)
+        self.assertEqual(self.page.count("<h4>"), 1)    # a rule is listed once, and its text is not on this page
+        self.assertNotIn("A line for the tests.", self.page)
+        self.assertNotIn("<pre", self.page)
+        self.assertIn('<p>The rules are also listed <a href="rules/index.json">as JSON</a>.</p>', self.page)
+        # On the page of its technique the same facts stand without the technique, and the links start one folder up.
+        page = self.files[f"techniques/{technique}.html"].decode()
+        own = facts.replace(f'<div><dt>Technique</dt><dd><a href="techniques/{technique}.html">{name}</a></dd></div>', "")
+        self.assertIn(f"<h3>Sigma rules</h3><h4>A Sample Rule</h4><p>A line for the tests.</p>{own}<details>", page)
+
+    def test_a_rule_for_network_logs_stands_under_the_network_heading(self):
+        path = self.root / "rules/sample-rule.yml"
+        for category, title in (("network_connection", "Network Artifacts"), ("dns_query", "Network Artifacts"), ("proxy", "Network Artifacts"),
+                                ("process_creation", "Endpoint Artifacts"), ("registry_event", "Endpoint Artifacts")):
+            with self.subTest(category):
+                path.write_text(test_rules.PLACED.replace("category: ps_script", f"category: {category}"), encoding="utf-8")
+                self.assertEqual(check.run(self.root)[0], [])
+                sections = dict(re.findall(r"<section><h2>([^<]*)</h2>(.*?)</section>", build.Site(self.root).coverage_page(), re.S))
+                self.assertEqual([t for t, text in sections.items() if "<h4>A Sample Rule</h4>" in text], [title])
+                self.assertTrue(sections[title].startswith("<h3>Sigma rules</h3>"))
+                listed = json.loads(build.render(self.root)["rules/index.json"])["rules"][0]
+                self.assertEqual(listed["place"], "network" if title.startswith("Network") else "endpoint")
+                self.assertEqual(listed["log"], build.LOGS.get(category, category))
+
+    def test_the_detection_of_a_technique_starts_with_its_rules(self):
+        for x in self.site.entries:
+            page = self.files[f'techniques/{x["id"]}.html'].decode()
+            section = page.partition("<h2>Detection</h2>")[2].partition("<h2>")[0]
+            headings = re.findall(r"<h3>([^<]*)</h3>", section)
+            places = [title for slot, title in build.PLACES.items() if x["detection"][slot]]
+            self.assertEqual(headings, (["Sigma rules"] if x.get("rules") else []) + places + ["Visible signs", "False positives"])
+            for text in x["for_visitors"]["how_to_tell"] + x["honest_lookalikes"]:
+                self.assertIn(f"<li>{build.e(text)}</li>", section)
+            self.assertNotIn("<h2>Rules</h2>", page)
+        self.assertEqual([x["id"] for x in self.site.entries if x.get("rules")], [test_rules.TECHNIQUE])
 
     def test_names_and_checks_are_escaped(self):
         x = next(x for x in self.site.entries if x["detection"]["network"])
@@ -183,7 +250,7 @@ class Coverage(unittest.TestCase):
     def test_every_rule_is_listed_with_its_log(self):
         for name, path in self.site.rules.items():
             rule = library.read_yaml(path)
-            self.assertIn(f"<h3>{build.e(rule['title'])}</h3>", self.page)
+            self.assertIn(f"<h4>{build.e(rule['title'])}</h4>", self.page)
             self.assertIn(f'href="rules/{name}.yml" download', self.page)
             self.assertIn(rule["logsource"]["category"], build.LOGS)
 

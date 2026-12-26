@@ -13,8 +13,10 @@ import unittest
 import unittest.mock
 from unittest import mock
 
+import yaml
+
 ROOT = pathlib.Path(__file__).resolve().parent.parent
-sys.path.insert(0, str(ROOT))
+sys.path[:0] = [str(ROOT), str(ROOT / "tests")]
 import build  # noqa: E402
 import check  # noqa: E402
 import feed  # noqa: E402
@@ -28,7 +30,7 @@ except ImportError:
 # The tests plant faults in this rule and not in a published one, so that a file in rules/ can be replaced without a change here.
 RULE = r"""title: A Sample Rule
 id: 11111111-2222-4333-8444-555555555555
-status: experimental
+status: test
 description: A line for the tests.
 author: LOLHub
 date: 2026-12-23
@@ -62,8 +64,15 @@ no_match:
 """
 
 
-def add_rule(root, about="A sentence for the tests.", rule=RULE):
-    """Switch detections on in a copy of the library, and let one entry show the sample rule. No other rule is left."""
+# The sample rule when it says itself where it belongs: a technique here that rests on a case, and one of the cases of that technique.
+TECHNIQUE = "hot-swap"
+CASE = library.read_yaml(ROOT / "techniques" / f"{TECHNIQUE}.yaml")["seen_in"][0]["case"]
+PLACED = RULE.replace("    - attack.t1059.001\n", f"    - attack.t1059.001\n    - lolhub.{TECHNIQUE}\n    - groundwork.{CASE}\n")
+
+
+def add_rule(root, about="A sentence for the tests.", rule=RULE, listed=True):
+    """Switch detections on in a copy of the library, and let one entry show the sample rule. No other rule is left.
+    listed: the entry names the rule. Without it only the tags of the rule say where it belongs."""
     shutil.rmtree(root / "rules", ignore_errors=True)
     shutil.rmtree(root / "tests/samples", ignore_errors=True)
     for path in (root / "techniques").glob("*.yaml"):
@@ -74,8 +83,9 @@ def add_rule(root, about="A sentence for the tests.", rule=RULE):
     (root / "rules/sample-rule.yml").write_text(rule, encoding="utf-8")
     (root / "tests/samples").mkdir()
     (root / "tests/samples/sample-rule.yaml").write_text(SAMPLES, encoding="utf-8")
-    with (root / "techniques/hot-swap.yaml").open("a", encoding="utf-8") as f:
-        f.write(f"rules:\n- name: sample-rule\n  about: {json.dumps(about)}\n")
+    if listed:
+        with (root / "techniques" / f"{TECHNIQUE}.yaml").open("a", encoding="utf-8") as f:
+            f.write(f"rules:\n- name: sample-rule\n  about: {json.dumps(about)}\n")
 
 
 WALLET = "0x52908400098527886E0F7030069857D2E4169EE7"
@@ -153,6 +163,18 @@ FAULTS = {
     "very long number": ("[yaml]", "ValueError", RULE, "a: 0x" + "f" * 4000),
     "large file": ("[rule]", "larger than", "- Test scripts", "- Test scripts\n" + "    - Test scripts of ours\n" * 160),
 }
+# label: (the tags that say where the rule belongs, how each message starts)
+TAG_FAULTS = {
+    "technique without a case": ([f"lolhub.{TECHNIQUE}"], ["[rule] tags: a rule names its technique as lolhub.<id> and its case as groundwork.<case>"]),
+    "case without a technique": ([f"groundwork.{CASE}"], ["[rule] tags: a rule names its technique as lolhub.<id> and its case as groundwork.<case>"]),
+    "unknown technique": (["lolhub.no-such-technique", f"groundwork.{CASE}"], ["[rule] tags: 'no-such-technique' is not the id of a technique here"]),
+    "unknown case": ([f"lolhub.{TECHNIQUE}", "groundwork.no-such-case"], ["[case link] tags: 'no-such-case' is not a case in config.yaml"]),
+    "technique in the shape of a host": (["lolhub.zip", f"groundwork.{CASE}"], ["[rule] tags: 'zip' is not the id of a technique here", "[live address] tags["]),
+    "case in the shape of a host": ([f"lolhub.{TECHNIQUE}", "groundwork.dev"], ["[case link] tags: 'dev' is not a case in config.yaml", "[live address] tags["]),
+    "id in capital letters": (["lolhub.Hot-Swap", f"groundwork.{CASE}"], ["[schema] tags", "[rule] tags: 'Hot-Swap' is not the id of a technique here"]),
+    "another library": ([f"lolbas.{TECHNIQUE}"], ["[schema] tags"]),
+    "technique twice": ([f"lolhub.{TECHNIQUE}", f"groundwork.{CASE}", f"lolhub.{TECHNIQUE}"], ["[schema] tags"]),
+}
 
 
 def mutual(root):
@@ -171,19 +193,21 @@ class Rules(unittest.TestCase):
         tmp = tempfile.TemporaryDirectory()
         self.addCleanup(tmp.cleanup)
         self.tmp = pathlib.Path(tmp.name)
-        self.config, self.schema, _ = library.load(ROOT)
+        self.config, self.schema, self.pairs = library.load(ROOT)
+        self.ids = {path.stem for path, _ in self.pairs}
 
     def problems(self, text, name="sample-rule.yml"):
         path = self.tmp / name
         path.write_text(text, encoding="utf-8")
-        return check.rule_problems(path, self.config, self.schema, re.compile(r"\bplainname\b"))[0]
+        return check.rule_problems(path, self.config, self.schema, re.compile(r"\bplainname\b"), None, self.ids)[0]
 
-    def copy(self, about="A sentence for the tests.", rule=RULE):
+    def copy(self, about="A sentence for the tests.", rule=RULE, listed=True):
         """A copy of the library in which one entry shows the sample rule and no other rule exists."""
         root = self.tmp / "copy"
+        shutil.rmtree(root, ignore_errors=True)
         shutil.copytree(ROOT, root, ignore=shutil.ignore_patterns(".git", "internal", "__pycache__"))
         mutual(root)
-        add_rule(root, about, rule)
+        add_rule(root, about, rule, listed)
         return root
 
     def test_sample_rule_passes(self):
@@ -233,6 +257,126 @@ class Rules(unittest.TestCase):
             path.unlink()
         self.assertEqual(check.run(root)[0], ["hot-swap.yaml: [rule] rules/sample-rule.yml does not exist"])
 
+    def test_each_fault_in_the_tags_is_named(self):
+        self.assertEqual(self.problems(PLACED), [])
+        for label, (tags, starts) in TAG_FAULTS.items():
+            with self.subTest(label):
+                lines = "".join(f"    - {tag}\n" for tag in tags)
+                found = self.problems(RULE.replace("    - attack.t1059.001\n", "    - attack.t1059.001\n" + lines))
+                self.assertEqual(len(found), len(starts), found)
+                for message, start in zip(found, starts):
+                    self.assertTrue(message.startswith(start), found)
+
+    def test_the_tags_alone_place_a_rule(self):
+        """No entry names the rule: its tags put it on the page of its technique, and its description is the sentence there."""
+        root = self.copy(rule=PLACED, listed=False)
+        self.assertEqual(check.run(root)[0], [])
+        self.assertNotIn("rules:", (root / "techniques" / f"{TECHNIQUE}.yaml").read_text(encoding="utf-8"))
+        files = build.render(root)
+        page = files[f"techniques/{TECHNIQUE}.html"].decode()
+        self.assertIn("<h3>Sigma rules</h3><h4>A Sample Rule</h4><p>A line for the tests.</p>", page)
+        entries = {x["id"]: x for x in json.loads(files["entries.json"])["entries"]}
+        self.assertEqual([x for x in entries if "rules" in entries[x]], [TECHNIQUE])
+        site = self.config["site_url"]
+        self.assertEqual(entries[TECHNIQUE]["rules"], [{"name": "sample-rule", "about": "A line for the tests.", "url": f"{site}/rules/sample-rule.yml"}])
+        listed = json.loads(files["rules/index.json"])
+        self.assertEqual((listed["name"], listed["count"]), (self.config["name"], 1))
+        name = next(x["name"] for _, x in self.pairs if x["id"] == TECHNIQUE)
+        self.assertEqual(listed["rules"], [{
+            "name": "sample-rule", "title": "A Sample Rule", "id": "11111111-2222-4333-8444-555555555555", "status": "test", "level": "high",
+            "description": "A line for the tests.", "place": "endpoint", "log": "PowerShell script-block logs (event 4104)",
+            "logsource": {"product": "windows", "category": "ps_script"}, "attack": ["T1059.001"], "falsepositives": ["Test scripts"],
+            "techniques": [{"id": TECHNIQUE, "name": name, "url": f"{site}/techniques/{TECHNIQUE}.html"}],
+            "cases": [{"id": CASE, "title": self.config["cases"][CASE], "url": f'{self.config["cases_url"]}/cases/{CASE}/index.md'}],
+            "url": f"{site}/rules/sample-rule.yml"}])
+
+    def test_an_entry_may_still_give_the_sentence(self):
+        root = self.copy(rule=PLACED)
+        self.assertEqual(check.run(root)[0], [])
+        page = build.render(root)[f"techniques/{TECHNIQUE}.html"].decode()
+        self.assertEqual(page.count("<h4>A Sample Rule</h4>"), 1)
+        self.assertIn("<h4>A Sample Rule</h4><p>A sentence for the tests.</p>", page)
+        self.assertNotIn("<p>A line for the tests.</p>", page)
+
+    def test_tags_and_entries_have_to_agree(self):
+        entries = [x for _, x in self.pairs if not library.from_report(x)]
+        cases = lambda x: {sighting["case"] for sighting in x["seen_in"]}
+        elsewhere = next(case for case in self.config["cases"] if case not in cases(entries[[x["id"] for x in entries].index(TECHNIQUE)]))
+        other = next(x for x in entries if x["id"] != TECHNIQUE)
+        moved = RULE.replace("    - attack.t1059.001\n", f'    - attack.t1059.001\n    - lolhub.{other["id"]}\n    - groundwork.{other["seen_in"][0]["case"]}\n')
+        import test_contribute    # here and not above, because that file reads this one
+        reported = test_contribute.fill(library.read_yaml(test_contribute.TEMPLATE))
+        faults = {
+            "no tags and no entry": (RULE, False, "[rule] no entry shows this rule"),
+            "a case that the technique does not list": (PLACED.replace(f"groundwork.{CASE}", f"groundwork.{elsewhere}"), False,
+                                                        f"[case link] tags: no technique of this rule lists the case {elsewhere!r}"),
+            "an entry that the tags do not name": (moved, True, f"[rule] {TECHNIQUE}.yaml lists this rule, and its tags do not name {TECHNIQUE!r}"),
+            "a technique from a public report": (PLACED.replace(f"lolhub.{TECHNIQUE}", f'lolhub.{reported["id"]}'), False,
+                                                 f'[rule] tags: {reported["id"]!r} rests on a public report, and a rule needs a Groundwork case'),
+            "a technique that is not here": (PLACED.replace(f"lolhub.{TECHNIQUE}", "lolhub.no-such-technique"), False,
+                                             "[rule] tags: 'no-such-technique' is not the id of a technique here"),
+        }
+        for label, (rule, listed, message) in faults.items():
+            with self.subTest(label):
+                root = self.copy(rule=rule, listed=listed)
+                (root / "techniques" / f'{reported["id"]}.yaml').write_text(yaml.safe_dump(reported, sort_keys=False, allow_unicode=True), encoding="utf-8")
+                self.assertEqual(check.run(root)[0], [f"rules/sample-rule.yml: {message}"])
+                files = build.render(root, left_out=check.examine(root)[1])
+                self.assertFalse([k for k in files if k.startswith("rules/")])
+
+    def test_only_a_tested_rule_with_samples_is_shown(self):
+        """A rule that nobody has tested may wait in rules/. It is no problem, and nothing of it is published."""
+        untested = lambda rule: lambda root: (root / "rules/sample-rule.yml").write_text(rule.replace("status: test", "status: experimental"))
+        held = {    # label: (the reason that the build gives, the rule, whether an entry lists it, what changes)
+            "status": ("its status is not test or stable", PLACED, False, untested(PLACED)),
+            "status of a rule that an entry lists": ("its status is not test or stable", RULE, True, untested(RULE)),
+            "no samples": ("it has no samples in tests/samples/", PLACED, False, lambda root: (root / "tests/samples/sample-rule.yaml").unlink()),
+            "samples without events": ("its samples are not in order", PLACED, False,
+                                       lambda root: (root / "tests/samples/sample-rule.yaml").write_text("match: []\nno_match: []\n")),
+        }
+        cases = self.cases("thing")
+        for label, (why, rule, listed, change) in held.items():
+            with self.subTest(label):
+                root = self.copy(rule=rule, listed=listed)
+                change(root)
+                self.assertEqual(check.run(root)[0], [])
+                code, printed, out = self.build(root, cases)
+                self.assertEqual(code, 0, printed)
+                self.assertIn(f"Not shown: sample-rule.yml, because {why}.", printed)
+                self.assertFalse((out / "rules").exists())
+                self.assertTrue((out / "coverage.html").exists())
+                for path in out.rglob("*"):
+                    if path.is_file():
+                        for text in ("sample-rule", "A Sample Rule", "A sentence for the tests.", "Sigma rules</h3>", "rules/index.json"):
+                            self.assertNotIn(text, path.read_text(encoding="utf-8"), path.name)
+                self.assertFalse([x for x in json.loads((out / "entries.json").read_text())["entries"] if "rules" in x])
+        root = self.copy(rule=PLACED, listed=False)
+        code, printed, out = self.build(root, cases)
+        self.assertEqual(code, 0, printed)
+        self.assertNotIn("Not shown", printed)
+        self.assertEqual(sorted(p.name for p in (out / "rules").iterdir()), ["index.json", "sample-rule.yml"])
+
+    def test_the_gate_reads_the_status_and_the_samples(self):
+        root = self.copy(rule=PLACED, listed=False)
+        path = root / "rules/sample-rule.yml"
+        self.assertEqual(check.gate(root, path), "")
+        self.assertEqual(build.tested(root), ([path], {}))
+        for status in ("stable", "test"):
+            path.write_text(PLACED.replace("status: test", f"status: {status}"))
+            self.assertEqual(check.gate(root, path), "", status)
+        for status in ("experimental", "deprecated", "unsupported", "''", "[test]"):
+            path.write_text(PLACED.replace("status: test", f"status: {status}"))
+            self.assertEqual(check.gate(root, path), "its status is not test or stable", status)
+        path.write_text("[")
+        self.assertEqual(check.gate(root, path), "it could not be read")
+        self.assertEqual(build.tested(root), ([], {"sample-rule.yml": "it could not be read"}))
+        self.assertEqual(build.tested(root, left_out={"sample-rule.yml"}), ([], {}))    # a rule that the check refused is named there, and not here
+        path.write_text(PLACED)
+        samples = root / "tests/samples/sample-rule.yaml"
+        samples.rename(root / "tests/samples/elsewhere.yaml")
+        samples.symlink_to(root / "tests/samples/elsewhere.yaml")
+        self.assertEqual(check.gate(root, path), "it has no samples in tests/samples/")
+
     def test_the_sentence_and_the_technique_keep_the_full_check(self):
         self.assertIn("[command]", check.run(self.copy(about="Paste irm here."))[0][0])
         shutil.rmtree(self.tmp / "copy")
@@ -248,14 +392,18 @@ class Rules(unittest.TestCase):
         self.assertIn("rules/sample-rule.yml: [live address]", result.stdout)
 
     def test_page_file_and_export_hold_the_rule(self):
-        for root in (ROOT, self.copy()):
+        # This library as it is, a copy whose entry lists the rule, and a copy in which only the tags of the rule place it.
+        for make in (lambda: ROOT, self.copy, lambda: self.copy(rule=PLACED, listed=False)):
+            root = make()
             bad = check.examine(root)[1]    # a bad rule in this repository must not stop the job that publishes the feeds
             files = build.render(root, left_out=bad)
+            site = build.Site(root, left_out=bad)
             exported = {x["id"]: x for x in json.loads(files["entries.json"])["entries"]}
             shown = set()
-            for entry in build.Site(root, left_out=bad).entries:
+            for entry in site.entries:
                 page = files[f'techniques/{entry["id"]}.html'].decode()
-                self.assertEqual("rules" in entry, "<h2>Rules</h2>" in page)
+                self.assertEqual("rules" in entry, "<h3>Sigma rules</h3>" in page)
+                self.assertNotIn("<h2>Rules</h2>", page)
                 self.assertEqual("rules" in entry, "<pre" in page)
                 self.assertNotIn("<script>", page)
                 self.assertEqual("rules" in entry, "rules" in exported[entry["id"]])
@@ -264,14 +412,16 @@ class Rules(unittest.TestCase):
                     shown.add(name)
                     text = (root / name).read_text(encoding="utf-8")
                     self.assertEqual(files[name].decode(), text)
-                    # Closed, a rule still shows its title, its sentence, the control and the download.
+                    # Closed, a rule still shows its title, its sentence, its facts, the control and the download.
                     title = build.e(library.read_yaml(root / name)["title"])
-                    self.assertIn(f'<h3>{title}</h3><p>{build.e(rule["about"])}</p>'
+                    self.assertIn(f'<h4>{title}</h4><p>{build.e(rule["about"])}</p>{site.rule_facts(rule["name"], up="../")}'
                                   f'<details><summary>Show the rule<span class="sr">: {title}</span></summary>'
                                   f'<pre tabindex="0" role="region" aria-label="{title}"><code>{build.e(text)}</code></pre></details>'
                                   f'<p><a href="../{name}" download>Download this Sigma rule</a></p>', page)
                     self.assertTrue(exported[entry["id"]]["rules"][i]["url"].endswith("/" + name))
-            self.assertEqual({k for k in files if k.startswith("rules/")}, shown)
+            self.assertEqual({k for k in files if k.startswith("rules/")}, shown | ({"rules/index.json"} if shown else set()))
+            if root != ROOT:
+                self.assertEqual(shown, {"rules/sample-rule.yml"})
 
     def build(self, root, cases):
         """Run the build as the workflow does: its exit code, what it prints, and the folder it writes."""
@@ -308,6 +458,7 @@ class Rules(unittest.TestCase):
         root = self.copy()
         text = (root / "rules/sample-rule.yml").read_text().replace("11111111", "22222222").replace("'PLANT'", "'some words'")
         (root / "rules/good-rule.yml").write_text(text)
+        (root / "tests/samples/good-rule.yaml").write_text(SAMPLES.replace("PLANT", "some words"))
         with (root / "techniques/hot-swap.yaml").open("a", encoding="utf-8") as f:
             f.write("- name: good-rule\n  about: Another sentence.\n")
         rule = root / "rules/sample-rule.yml"
@@ -317,7 +468,8 @@ class Rules(unittest.TestCase):
         self.assertEqual(code, build.RULES_LEFT_OUT, printed)
         self.assertIn("rules/sample-rule.yml: [live address]", printed)
         self.assertNotIn("rules/good-rule.yml", printed)
-        self.assertEqual([p.name for p in (out / "rules").iterdir()], ["good-rule.yml"])
+        self.assertEqual(sorted(p.name for p in (out / "rules").iterdir()), ["good-rule.yml", "index.json"])
+        self.assertEqual([r["name"] for r in json.loads((out / "rules/index.json").read_text())["rules"]], ["good-rule"])
         for path in out.rglob("*"):
             if path.is_file():
                 self.assertNotIn("sample-rule", path.read_text(encoding="utf-8"), path.name)
@@ -327,7 +479,7 @@ class Rules(unittest.TestCase):
         code, printed, out = self.build(root, cases)
         self.assertEqual(code, build.RULES_LEFT_OUT, printed)
         self.assertFalse((out / "rules").exists())
-        self.assertNotIn("<h2>Rules</h2>", (out / "techniques/hot-swap.html").read_text())
+        self.assertNotIn("<h3>Sigma rules</h3>", (out / "techniques/hot-swap.html").read_text())
         self.assertFalse([x for x in json.loads((out / "entries.json").read_text())["entries"] if "rules" in x])
 
     def test_a_bad_entry_is_left_out_too_and_any_other_problem_stops_the_build(self):

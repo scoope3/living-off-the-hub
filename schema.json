@@ -957,7 +957,8 @@
     },
     "attack_tag": {
       "type": "string",
-      "pattern": "^attack\\.(t[0-9]{4}(\\.[0-9]{3})?|reconnaissance|resource-development|initial-access|execution|persistence|privilege-escalation|stealth|defense-impairment|credential-access|discovery|lateral-movement|collection|command-and-control|exfiltration|impact)$"
+      "pattern": "^(attack\\.(t[0-9]{4}(\\.[0-9]{3})?|reconnaissance|resource-development|initial-access|execution|persistence|privilege-escalation|stealth|defense-impairment|credential-access|discovery|lateral-movement|collection|command-and-control|exfiltration|impact)|lolhub\\.[a-z0-9]+(-[a-z0-9]+)*|groundwork\\.[a-z0-9]+(-[a-z0-9]+)*)$",
+      "description": "An ATT&CK tactic or technique, the id of a technique of this library after 'lolhub.', or a case after 'groundwork.'. The last two say where the website shows the rule."
     },
     "outside_report": {
       "type": "object",
