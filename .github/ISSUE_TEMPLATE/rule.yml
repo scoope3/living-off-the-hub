@@ -14,14 +14,14 @@ body:
     id: technique
     attributes:
       label: Technique or rule
-      description: The listed technique that the rule belongs to, or the rule that it replaces.
+      description: The id of the listed technique that the rule belongs to, such as readme-paste-trap, or the rule that it replaces.
     validations:
       required: true
   - type: textarea
     id: rule
     attributes:
       label: Sigma rule
-      description: Patterns may hold single command words and program names, but no hosts and no full commands.
+      description: Name the technique and the case in the tags, as `lolhub.<id>` and `groundwork.<case>`. Patterns may hold single command words and program names, but no hosts and no full commands.
       render: yaml
     validations:
       required: true
@@ -29,14 +29,14 @@ body:
     id: source
     attributes:
       label: Source
-      description: The Groundwork case that shows this behaviour.
+      description: The Groundwork case that shows this behaviour. The technique must list it.
     validations:
       required: true
   - type: textarea
     id: tests
     attributes:
       label: Tests and false positives
-      description: What the rule was tested on, and what harmless activity it may match.
+      description: The recorded events that the rule was tested on, and what harmless activity it may match. A rule that was not tested keeps the status experimental, and the website does not show it.
     validations:
       required: false
   - type: checkboxes

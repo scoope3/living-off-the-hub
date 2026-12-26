@@ -59,13 +59,27 @@ Remove `evidence_source`, set `evidence_level` to `followed`, `seen` or `partly-
 
 A rule is shown on the website only after it has been tested on recorded events.
 
-A rule is one Sigma file in `rules/`. The entry of its technique names it under `rules`, with one sentence on what it catches and which logs must be switched on.
+A rule is one Sigma file in `rules/`, named like `some-name.yml`. Its tags say where it belongs, so no entry has to change.
 
+- `tags` name the technique as `lolhub.<id>` and the Groundwork case that shows the behaviour as `groundwork.<case>`. The technique must list that case under `seen_in`, and a technique based on a public report takes no rule. The other tags are ATT&CK tactics and techniques, such as `attack.execution` and `attack.t1059.001`.
+- `description` is the sentence that the website shows with the rule. Say what the rule catches and which logs must be switched on.
+- `status` says whether the rule was tested. Set `test` only when the rule matched recorded events of the behaviour and stayed quiet on harmless ones. Use `stable` for a rule that has run for a long time without false positives. A rule with `experimental` can be merged, and the website does not show it.
+- Its samples are in `tests/samples/`, in a file with the name of the rule and the ending `.yaml`. It lists events that the rule must match under `match` and harmless ones under `no_match`. Write the events for the test and copy none from real logs. The tests run the rule on its samples, and they take away each part of the rule in turn to see that a sample notices it.
 - It rests on what a Groundwork case shows, or on recorded runs of the malware.
 - It is for the reader's own systems, and does not search GitHub or other public places.
 - Only the values inside `detection` may hold command words and program names. Hosts, e-mail addresses, wallets, names and comments are refused in the whole file.
-- Its samples are in `tests/samples/`, in a file with the name of the rule and the ending `.yaml`. It lists events that the rule must match under `match` and harmless ones under `no_match`. Write the events for the test and copy none from real logs.
 - `author` is `LOLHub`.
+
+The website shows a rule when its status is `test` or `stable`, its samples are in place and `show_detections` is on in `config.yaml`. The rule then stands on the page of its technique and on the Detection page, under Endpoint Artifacts or Network Artifacts by the log it reads. Both pages give its case, log source, level, ATT&CK numbers and status, and `rules/index.json` lists the same for programs.
+
+An entry can still name a rule under `rules`, to give it a sentence of its own. The tags of the rule must then name that entry.
+
+To take rules from another folder with the same layout, run `take_rules.py`. It runs the checks of a pull request, says for each rule why it is refused, and changes nothing until you add `--write`. It edits no entry and removes no file.
+
+```
+python3 take_rules.py --from ../detections --cases ../groundwork
+python3 take_rules.py --from ../detections --cases ../groundwork --write
+```
 
 ## After you open a pull request
 
