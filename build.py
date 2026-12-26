@@ -170,13 +170,14 @@ class Site:
         return f'GitHub feature{"s" if len(names) > 1 else ""}: {", ".join(names)}'
 
     def index(self):
-        """The techniques under their first ATT&CK tactic, in the order of the list in the schema. A second tactic is named on the entry.
+        """The techniques under the ATT&CK tactic that each one names first. The tactics stand in the order of the list in the schema, and a
+        second tactic is named on the entry.
         Below that, the same techniques once more under each GitHub feature they abuse."""
         stages, groups = library.closed_list(self.schema, "stage"), ""
         for key, (title, about) in stages.items():
             rows = ""
             for x in self.entries:
-                mine = [s for s in stages if s in x["stage"]]
+                mine = x["stage"]
                 if mine[0] == key:
                     also = "".join(f' <span class="also at-{e(s)}">{e(stages[s][0])}</span>' for s in mine[1:])
                     also = f'<p class="quiet">Also: {also}</p>' if also else ""
@@ -306,7 +307,7 @@ class Site:
         note = f'<p class="note">{e(self.roles[x["repository_role"]][1])}</p>' if x["repository_role"] in ("honest", "compromised") else ""
         known = f'<p class="quiet known">Also called: {e(", ".join(x["aliases"]))}</p>' if x["aliases"] else ""
         stages = library.closed_list(self.schema, "stage")
-        tactics = "".join(f'<li class="at-{e(s)}">{e(stages[s][0])}</li>' for s in stages if s in x["stage"])
+        tactics = "".join(f'<li class="at-{e(s)}">{e(stages[s][0])}</li>' for s in x["stage"])
         role = self.roles[x["repository_role"]][0].removeprefix("The repository is ")
         facts = "".join(f"<div><dt>{e(name)}</dt><dd>{e(value)}</dd></div>" for name, value in (
             ("GitHub feature", ", ".join(self.labels(x, "github_feature"))), ("Aimed at", ", ".join(self.labels(x, "target"))), ("Repository", role)))

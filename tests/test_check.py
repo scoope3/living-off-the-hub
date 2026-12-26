@@ -172,7 +172,7 @@ class Pages(unittest.TestCase):
             with self.subTest(x["id"]):
                 page = self.files[f'techniques/{x["id"]}.html'].decode()
                 above, below = page.split("<h1>")
-                self.assertEqual(re.findall(r'<li class="at-([a-z-]+)">([^<]*)</li>', above), [(s, build.e(stages[s][0])) for s in stages if s in x["stage"]])
+                self.assertEqual(re.findall(r'<li class="at-([a-z-]+)">([^<]*)</li>', above), [(s, build.e(stages[s][0])) for s in x["stage"]])
                 facts = {name: html.unescape(value) for name, value in re.findall(r"<div><dt>([^<]*)</dt><dd>([^<]*)</dd></div>", below)}
                 self.assertEqual(list(facts), ["GitHub feature", "Aimed at", "Repository"])
                 self.assertEqual(facts["GitHub feature"], ", ".join(self.labels(x, "github_feature")))

@@ -464,22 +464,22 @@
         {
           "const": "resource-development",
           "title": "Resource Development",
-          "description": "Accounts, stars, links and copies are set up so that a lure can be found, looks trustworthy and stays reachable."
+          "description": "Accounts, names, stars, files and copies are set up ahead, so that a lure can be found, looks trustworthy and stays reachable."
         },
         {
           "const": "initial-access",
           "title": "Initial Access",
-          "description": "The visitor is moved from GitHub to the place that holds the download or the package."
+          "description": "A GitHub feature brings the attacker's link, file or code to a person, a project or a pipeline."
         },
         {
           "const": "execution",
           "title": "Execution",
-          "description": "The visitor, or a tool acting for the visitor, is brought to start the attacker's code."
+          "description": "A person, a tool acting for a person, or a workflow is brought to start the attacker's code."
         },
         {
           "const": "stealth",
           "title": "Stealth",
-          "description": "The lure becomes harder to list or follow. This describes the effect. The reason is often not known."
+          "description": "A lure or a change becomes harder to notice, list or follow. This describes the effect. The reason is often not known."
         },
         {
           "const": "credential-access",

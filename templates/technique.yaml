@@ -11,7 +11,8 @@ name: FILL IN a short name
 aliases: []
 summary: FILL IN what the attacker does, in one or two sentences
 
-# The ATT&CK tactic that fits the effect best, one or more: resource-development, initial-access, execution, stealth,
+# One or more ATT&CK tactics. Start with the one that fits the effect best: the technique is listed under it.
+# resource-development, initial-access, execution, stealth,
 # credential-access, command-and-control, exfiltration
 stage:
 - FILL IN
