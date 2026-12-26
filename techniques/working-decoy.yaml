@@ -155,6 +155,7 @@ references:
     on 8 and 9 December.
 related:
 - leftover-forks
+- commit-farming
 limits:
 - MIOU's current program was not retrieved, because its two download hosts returned only errors on 2026-12-22.
 - The swapping was read in the code of the airdrop helper's program and was not seen happening.

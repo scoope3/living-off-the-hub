@@ -1,0 +1,160 @@
+id: commit-farming
+name: Commit Farming
+aliases: []
+summary: Commits are made by an automatic job, or carry dates set in the past, so that a new lure repository
+  looks old and busy. One repository of the MIOU campaign was made on 2026-12-04 and shows commits dated
+  January 2026, and an automatic commit job was found running on five MIOU repositories between 2026-12-08
+  and 2026-12-15.
+stage:
+- resource-development
+github_feature:
+- commits
+- actions
+feature_abused: Commits, whose dates are set by whoever makes them, and jobs that make a commit on a timer.
+  GitHub shows the result as the history and the latest update of a repository.
+target:
+- software-seekers
+repository_role: lure
+evidence_level: partly-inferred
+route:
+- step: New lure repository
+  where: github
+- step: Commits dated months in the past
+  where: github
+- step: A job adds commits on a timer
+  where: github
+- step: History looks old and busy
+  where: github
+what_the_visitor_sees: The repository shows a commit history that reaches back months, or an update from
+  a few hours ago, so the tool or the program it offers looks maintained.
+how_it_works:
+- A lure repository goes up on GitHub.
+- Its commits carry dates from months before, because whoever makes a commit also sets the date on it.
+- Or a job makes a small commit again and again, so that the repository keeps showing a recent update.
+- The history and the date of the latest update then say little about the age of the repository or about
+  work on it.
+variants:
+- The commits of a new repository are dated months before the repository was made.
+- A job makes commits while the other files stay as they are. In one repository of the fake desktop app
+  case, most files had not changed for three weeks, and an automated commit had been made 11 hours before
+  the check.
+- StepSecurity describes a bot that pushed an empty commit to MIOU repositories about every 27 minutes,
+  with its last commit on 2026-11-29.
+- Socket reports that each lure repository it inspected in another campaign ran a GitHub Actions workflow
+  every hour, which committed a meaningless change.
+seen_in:
+- case: fake-mcp-servers-clipboard-wallet-swap
+  source: case-page
+  dates: Repository made 2026-12-04, and commit job seen 2026-12-08 to 2026-12-15
+  shows: One MIOU repository made on 2026-12-04 shows commits dated January 2026. An automatic commit job
+    that StepSecurity had last seen on 2026-11-29 was found running again on three repositories from 2026-12-08
+    to 2026-12-15, and on two more on 2026-12-15. The case reads this as a way to make new repositories
+    look old and busy.
+  observed:
+  - page
+  - reported
+- case: fake-desktop-app-share-links
+  source: case-page
+  dates: Late 2026
+  shows: In one repository, most files had not changed for three weeks when it was checked, and an automated
+    commit titled "keepalive update" had been made 11 hours earlier. The case takes such commits as a
+    way to make the repository look maintained.
+  observed:
+  - page
+detection:
+  repository:
+  - look_for: Compare the dates of the earliest commits with the day the repository was created. One MIOU
+      repository was made on 2026-12-04 and shows commits dated January 2026.
+    status: seen in cases
+    basis:
+    - fake-mcp-servers-clipboard-wallet-swap
+  - look_for: Commits keep arriving while most files stay unchanged for weeks. In the fake desktop app
+      case one such commit was titled "keepalive update".
+    status: seen in cases
+    basis:
+    - fake-desktop-app-share-links
+    - fake-mcp-servers-clipboard-wallet-swap
+  - look_for: A workflow file in the repository runs on a timer and commits a change on every run.
+    status: suggested
+  account:
+  - look_for: Some allow rules or review steps accept a repository because of its age, its number of commits
+      or a recent update, so check whether yours do.
+    status: suggested
+  package_registry: []
+  network:
+  - look_for: Search your logs for connections to the hosts named in the MIOU case and the fake desktop
+      app case, which are listed in the feeds.
+    status: suggested
+  endpoint: []
+honest_lookalikes:
+- Honest projects also run jobs that commit on a timer, for example to refresh a list or a data file.
+- A history can be older than its repository for honest reasons, for example when a project moves to GitHub
+  and brings its history along.
+- The owner of a fork may have copied a repository together with its history, so don't name the owner
+  as the attacker on this sign alone.
+for_visitors:
+  how_to_tell:
+  - Don't read a long commit history or a recent update as proof that a project is real or safe.
+  - Open the list of commits and look at what they change. Many commits that change nothing of use are
+    a warning sign.
+  what_to_do:
+  - Judge the project by its maker, its code and what its commits change.
+  - If the page also offers paid software for free, leave it and report it.
+prevention:
+- kind: allow-list
+  advice: Don't put a repository or a tool on an allow-list because of its commit history or a recent
+    update.
+  basis:
+  - fake-mcp-servers-clipboard-wallet-swap
+  - fake-desktop-app-share-links
+report_to:
+- Report the repository to GitHub and say what in its commit history looks made up.
+attack: []
+earliest_public_report:
+  status: found
+  title: 'Unverified Commits: Are You Unknowingly Trusting Attackers'' Code?'
+  publisher: Checkmarx
+  date: '2022-07-15'
+  url: https://checkmarx.com/blog/unverified-commits-are-you-unknowingly-trusting-attackers-code
+  match: part
+  note: It shows that the date of a commit can be set freely and that an activity graph can be filled
+    with made-up activity, as a risk and a demonstration. It describes no malware campaign. Older descriptions
+    probably exist.
+references:
+- title: New Technique to Trick Developers Detected in an Open-Source Supply Chain Attack
+  publisher: Checkmarx
+  date: '2024-04-10'
+  url: https://checkmarx.com/blog/new-technique-to-trick-developers-detected-in-an-open-source-supply-chain-attack/
+  about: Repositories were updated automatically at a very high frequency through GitHub Actions, by a
+    small change to one file. The report says that this raised their visibility, most of all for people
+    who sort search results by the latest update.
+- title: 'MIOU After Disclosure: 910 Live Malicious Repos, Fake MCP Servers Back at #1, and a 27,170 USDT
+    Clipper Payment'
+  publisher: StepSecurity
+  date: '2026-12-04'
+  url: https://www.stepsecurity.io/blog/miou-malicious-mcp-servers-after-disclosure
+  about: A bot pushed an empty commit to MIOU repositories about every 27 minutes, with its last commit
+    on 2026-11-29. The newer helpers for AI tools have commit histories that start between December 2025
+    and February 2026.
+- title: Over 3,500 GitHub Repositories Distribute Mops Stealer Through Fake Software Downloads
+  publisher: Socket
+  date: '2026-12-07'
+  url: https://socket.dev/blog/github-mops-stealer
+  about: Each lure repository that was inspected ran a GitHub Actions workflow every hour, which committed
+    a meaningless change so that the repository always showed as recently updated.
+related:
+- star-stuffing
+- sleeper-accounts
+- working-decoy
+limits:
+- The cases do not show who made the commits or which tool made them. That they are meant to make a repository
+  look old, busy or maintained is inferred from their dates and from what they change.
+- It is not known how the job in the cases runs. Socket and Checkmarx report GitHub Actions workflows in
+  other campaigns.
+- The cases don't show whether the made-up history brought more visitors to a lure, or made anybody trust
+  one.
+- The job was seen on five MIOU repositories and on one repository of the fake desktop app case, and the
+  back-dated commits on one MIOU repository. How common either is among lures is not known.
+status: published
+created: '2026-12-26'
+updated: '2026-12-26'

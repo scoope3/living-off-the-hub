@@ -43,6 +43,7 @@ allowed_link_hosts:
   - arcticwolf.com
   - arxiv.org
   - bleepingcomputer.com
+  - checkmarx.com
   - dagster.io
   - guard.io
   - news.ycombinator.com
