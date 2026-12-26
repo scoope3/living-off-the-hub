@@ -11,24 +11,27 @@ name: FILL IN a short name
 aliases: []
 summary: FILL IN what the attacker does, in one or two sentences
 
-# The ATT&CK tactic that fits the effect best, one or more: resource-development, initial-access, execution, stealth
+# The ATT&CK tactic that fits the effect best, one or more: resource-development, initial-access, execution, stealth,
+# credential-access, command-and-control, exfiltration
 stage:
 - FILL IN
-# One or more: readme, releases, pages, stars, accounts, forks, commits, not-stated
+# One or more: readme, releases, pages, stars, accounts, forks, commits, issues, pull-requests, actions, tags, names, apps, gists,
+# not-stated
 github_feature:
 - FILL IN
 feature_abused: FILL IN how the GitHub feature is abused, in one sentence
-# One or more: software-seekers, tool-setup, ai-tools, not-stated
+# One or more: software-seekers, tool-setup, ai-tools, developers, maintainers, pipelines, compromised-devices, not-stated
 target:
 - FILL IN
 # lure: the attacker controls the repository. honest: the project is real and is being abused.
+# compromised: the project is real and someone changed it. infrastructure: the repository only stores or passes on data.
 repository_role: FILL IN
 
 # Leave these two as they are.
 evidence_source: public-report
 evidence_level: reported
 
-# Three to five steps, each at most 44 characters. where: github, elsewhere, device or unknown
+# Three to five steps, each at most 44 characters. where: github, elsewhere, device, runner or unknown
 route:
 - step: FILL IN the start
   where: FILL IN

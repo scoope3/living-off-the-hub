@@ -161,6 +161,15 @@
           "shows": {
             "type": "string",
             "minLength": 1
+          },
+          "observed": {
+            "type": "array",
+            "items": {
+              "$ref": "#/$defs/observation"
+            },
+            "minItems": 1,
+            "uniqueItems": true,
+            "description": "How the case knows what this sighting says. Optional. One or more, in the order of the list."
           }
         }
       },
@@ -471,6 +480,21 @@
           "const": "stealth",
           "title": "Stealth",
           "description": "The lure becomes harder to list or follow. This describes the effect. The reason is often not known."
+        },
+        {
+          "const": "credential-access",
+          "title": "Credential Access",
+          "description": "Tokens, keys or sign-ins of a person or a project are taken through a GitHub feature."
+        },
+        {
+          "const": "command-and-control",
+          "title": "Command and Control",
+          "description": "A program that already runs on a device gets its orders, or the address of its server, through GitHub."
+        },
+        {
+          "const": "exfiltration",
+          "title": "Exfiltration",
+          "description": "Stolen data leaves through GitHub."
         }
       ]
     },
@@ -512,6 +536,41 @@
           "description": "Changes to a repository that stay under the same address."
         },
         {
+          "const": "issues",
+          "title": "Issues and comments",
+          "description": "Issues, comments on issues and pull requests, and the files attached to them."
+        },
+        {
+          "const": "pull-requests",
+          "title": "Pull requests",
+          "description": "Changes that anyone can propose to a public repository from a fork."
+        },
+        {
+          "const": "actions",
+          "title": "GitHub Actions",
+          "description": "Workflows that run code when something happens in a repository."
+        },
+        {
+          "const": "tags",
+          "title": "Tags",
+          "description": "Names for one commit that the owner can move to another commit."
+        },
+        {
+          "const": "names",
+          "title": "Account and repository names",
+          "description": "Names that a rename or a deletion frees, and that someone else can then take."
+        },
+        {
+          "const": "apps",
+          "title": "Apps and tokens",
+          "description": "OAuth apps, GitHub Apps and the access tokens that people give them."
+        },
+        {
+          "const": "gists",
+          "title": "Gists and raw files",
+          "description": "Single files that are served under a GitHub address of their own."
+        },
+        {
           "const": "not-stated",
           "title": "Not stated",
           "description": "The case text does not say which feature was used."
@@ -536,6 +595,26 @@
           "description": "A tool that installs or starts things by name from its settings."
         },
         {
+          "const": "developers",
+          "title": "Developers who run other people's code",
+          "description": "Someone who clones and runs a repository for their work, such as a researcher or a job candidate."
+        },
+        {
+          "const": "maintainers",
+          "title": "Project maintainers",
+          "description": "Someone who owns or maintains a repository and acts on what GitHub sends about it."
+        },
+        {
+          "const": "pipelines",
+          "title": "Build pipelines",
+          "description": "A workflow that runs code from a repository without a person looking at it."
+        },
+        {
+          "const": "compromised-devices",
+          "title": "Devices that already run the attacker's code",
+          "description": "The attack began elsewhere, and GitHub serves the attacker afterwards."
+        },
+        {
           "const": "not-stated",
           "title": "Not stated",
           "description": "The case text does not say who the page is aimed at."
@@ -553,6 +632,16 @@
           "const": "honest",
           "title": "The repository is honest",
           "description": "The project is honest and is being abused. Don't report it as malicious."
+        },
+        {
+          "const": "compromised",
+          "title": "The repository is compromised",
+          "description": "The project is real, and someone changed it without its owners' consent. Its owners are victims too."
+        },
+        {
+          "const": "infrastructure",
+          "title": "The repository is infrastructure",
+          "description": "It stores or passes on the attacker's data, and nobody is meant to visit it."
         }
       ]
     },
@@ -607,6 +696,11 @@
           "description": "The attacker's code runs here."
         },
         {
+          "const": "runner",
+          "title": "In a build pipeline",
+          "description": "The attacker's code runs here, in a workflow."
+        },
+        {
           "const": "unknown",
           "title": "Not seen",
           "description": "Nobody followed the case this far."
@@ -633,6 +727,35 @@
           "const": "case-page",
           "title": "Case page",
           "description": "The page of the case."
+        }
+      ]
+    },
+    "observation": {
+      "oneOf": [
+        {
+          "const": "run",
+          "title": "Run in a sandbox",
+          "description": "A file or a script of the case was run in a sandbox, and what it did was recorded."
+        },
+        {
+          "const": "read",
+          "title": "Read, not run",
+          "description": "The code or the files were read. What they do is taken from the code and was not watched."
+        },
+        {
+          "const": "page",
+          "title": "Seen on the page",
+          "description": "The repository or the page was looked at, and nothing behind it was retrieved."
+        },
+        {
+          "const": "record",
+          "title": "From public records",
+          "description": "Taken from public records, such as scans, registration data, and package or chain records."
+        },
+        {
+          "const": "reported",
+          "title": "Reported by others",
+          "description": "Taken from a report that the case credits, and not verified in the case."
         }
       ]
     },

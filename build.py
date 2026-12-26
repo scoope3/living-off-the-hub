@@ -29,6 +29,9 @@ LOGS = {"ps_script": "PowerShell script-block logs (event 4104)", "process_creat
 PLACES = {"endpoint": "On the device", "network": "In DNS, proxy and firewall logs", "repository": "On the repository",
           "account": "On the GitHub account", "package_registry": "On the package page"}
 
+RUNS = ("device", "runner")    # the places where the attacker's code runs: a route marks them with the hook
+# The heading of the first section of a technique page, by what the repository is.
+FIRST_SECTION = {"lure": "The lure", "honest": "The instructions", "compromised": "The project", "infrastructure": "The repository"}
 REPORT_FORM = "https://docs.github.com/en/communities/maintaining-your-safety-on-github/reporting-abuse-or-spam"
 HOOK = ('<svg class="hook" viewBox="0 0 24 36" width="24" height="36" aria-hidden="true" focusable="false">'
         '<path d="M15 2v21a6.5 6.5 0 0 1-13 0v-4l4.5 4" fill="none" stroke="currentColor" stroke-width="2.6" '
@@ -59,6 +62,7 @@ class Site:
         self.levels = library.closed_list(self.schema, "evidence_level")
         self.roles = library.closed_list(self.schema, "repository_role")
         self.where = library.closed_list(self.schema, "where")
+        self.basis = library.closed_list(self.schema, "observation")
         self.entries = []
         for _, x in sorted(pairs, key=lambda pair: pair[1]["name"].lower()):
             named = [] if library.from_report(x) else x.get("rules", [])    # only a Groundwork case puts a rule on the site
@@ -105,7 +109,7 @@ class Site:
     def route(self, entry, cls=""):
         items, before = [], None
         for step in entry["route"]:
-            mark = HOOK if step["where"] == "device" else '<span class="dot" aria-hidden="true"></span>'
+            mark = HOOK if step["where"] in RUNS else '<span class="dot" aria-hidden="true"></span>'
             place = e(self.where[step["where"]][0])       # written out where the place changes, and for a screen reader on every step
             place = f'<span class="place">{place}<span class="sr">: </span></span>' if step["where"] != before else f'<span class="sr">{place}: </span>'
             items.append(f'<li class="on-{e(step["where"])}">{mark}<span class="step{"" if step["where"] != before else " same"}">{place}{e(step["step"])}</span></li>')
@@ -147,6 +151,11 @@ class Site:
         label = f'{e(r["title"])}</a>, {e(r["publisher"])}, {when}' if "title" in r else f'{e(r["publisher"])}, {when}</a>'
         return f'<a href="{e(r["url"])}" rel="noopener noreferrer">{label}'
 
+    def observed(self, sighting):
+        """How a sighting is known, in the words of the closed list. A sighting that does not say has no line."""
+        names = [self.basis[key][0] for key in sighting.get("observed", [])]
+        return f'<p class="quiet">Evidence: {e("; ".join(n[0].lower() + n[1:] for n in names))}.</p>' if names else ""
+
     def case_link(self, case, source):
         return f'{self.config["cases_url"]}/cases/{case}/index.md'
 
@@ -164,19 +173,19 @@ class Site:
         def add(title, inner):
             sections.append(f"<section><h2>{title}</h2>{inner}</section>")
 
-        add("The instructions" if x["repository_role"] == "honest" else "The lure", f'<p>{e(x["what_the_visitor_sees"])}</p>')
+        add(FIRST_SECTION[x["repository_role"]], f'<p>{e(x["what_the_visitor_sees"])}</p>')
         how = f'<ol class="steps">{"".join(f"<li>{e(s)}</li>" for s in x["how_it_works"])}</ol>'
         if x["variants"]:
             how += f'<h3>Variants</h3>{ul(x["variants"])}'
         add("The attack", how)
         steps = "".join(f"<li>{e(s)}</li>" for s in x["for_visitors"].get("response", []))
         steps = f'<h3>Response</h3><ol class="steps">{steps}</ol>' if steps else ""
-        form = "" if x["repository_role"] == "honest" else f'<p class="form"><a href="{REPORT_FORM}" rel="noopener noreferrer">Report a malicious repository or account</a></p>'
+        form = "" if x["repository_role"] in ("honest", "compromised") else f'<p class="form"><a href="{REPORT_FORM}" rel="noopener noreferrer">Report a malicious repository or account</a></p>'
         add("Defense", f'{ul(x["for_visitors"]["what_to_do"])}{steps}{self.prevention(x)}<h3>Reporting</h3>{ul(x["report_to"])}{form}')
         seen = "".join(
             f'<li><p>{e(s["shows"])}</p><p class="quiet">{e(s["dates"])}, <a href="{e(self.case_link(s["case"], s["source"]))}" '
             f'rel="noopener noreferrer">{e(self.config["cases"][s["case"]])}'
-            f'</a></p></li>' for s in x["seen_in"])
+            f'</a></p>{self.observed(s)}</li>' for s in x["seen_in"])
         if seen:
             add("Sightings", f'<ul class="cases">{seen}</ul>')
         if self.detections:
@@ -192,7 +201,7 @@ class Site:
             add("Related reports", "<ul>" + "".join(f"<li>{self.outside(r)}</li>" for r in reports) + "</ul>")
         attack = ", ".join(f'<a href="https://attack.mitre.org/techniques/{e(a["id"].replace(".", "/"))}/" rel="noopener noreferrer">{e(a["id"])}</a> {e(a["name"])}{"" if a["check"] == "checked" else " (to be checked)"}' for a in x["attack"])
         attack = f'<p class="quiet">ATT&amp;CK: {attack}</p>' if attack else ""
-        note = f'<p class="note">{e(self.roles["honest"][1])}</p>' if x["repository_role"] == "honest" else ""
+        note = f'<p class="note">{e(self.roles[x["repository_role"]][1])}</p>' if x["repository_role"] in ("honest", "compromised") else ""
         known = f'<p class="quiet known">Also called: {e(", ".join(x["aliases"]))}</p>' if x["aliases"] else ""
         body = f"""<article>
 <div class="head"><p class="back"><a href="../index.html">All techniques</a></p>
@@ -219,7 +228,7 @@ class Site:
 
     def on_device(self, x):
         """Whether a step of the technique takes place on the device, or may do so because it is not known."""
-        return any(step["where"] in ("device", "unknown") for step in x["route"])
+        return any(step["where"] in (*RUNS, "unknown") for step in x["route"])
 
     def log_sources(self, x):
         """The logs that the rules of an entry need, each once."""

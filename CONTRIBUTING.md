@@ -17,7 +17,7 @@ Issues and pull requests are public.
 
 ## A technique
 
-A technique belongs here when a person, or a tool acting for a person, is reached through a GitHub feature. It needs a source, which is a public report or a Groundwork case. Write one entry per technique, not one per campaign.
+A technique belongs here when a GitHub feature is abused: to reach a person or a tool acting for a person, to get into a project, or to serve an attack that began elsewhere. It needs a source, which is a public report or a Groundwork case. Write one entry per technique, not one per campaign.
 
 1. Fork this repository and copy `templates/technique.yaml` to `techniques/`. Name the file after its `id`.
 2. Replace every text that starts with `FILL IN`. `schema.json` says what each value means.
@@ -41,7 +41,7 @@ The template is for an entry based on a public report:
 
 ### With a Groundwork case
 
-Remove `evidence_source`, set `evidence_level` to `followed`, `seen` or `partly-inferred`, and list the case under `seen_in`. A check marked `seen in cases` names the case as its `basis`, and a `suggested` one has none.
+Remove `evidence_source`, set `evidence_level` to `followed`, `seen` or `partly-inferred`, and list the case under `seen_in`. Each sighting can say how the case knows it under `observed`, with one or more of `run`, `read`, `page`, `record` and `reported`. A check marked `seen in cases` names the case as its `basis`, and a `suggested` one has none.
 
 `prevention` is optional. It holds what an organisation can block, allow or switch on, and each item names a case as its `basis`.
 
