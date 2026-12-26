@@ -464,7 +464,7 @@
         {
           "const": "resource-development",
           "title": "Resource Development",
-          "description": "Accounts, stars and other resources are set up so that a lure can be found and looks trustworthy."
+          "description": "Accounts, stars, links and copies are set up so that a lure can be found, looks trustworthy and stays reachable."
         },
         {
           "const": "initial-access",

@@ -5,6 +5,7 @@ summary: Forks of a malicious repository can stay online under other accounts af
   down. Most of what is left on GitHub of MIOU, a campaign of fake crypto tools, is forks with a hidden
   loader.
 stage:
+- resource-development
 - stealth
 github_feature:
 - forks
