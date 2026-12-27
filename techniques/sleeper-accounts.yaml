@@ -42,15 +42,22 @@ seen_in:
   observed:
   - page
 detection:
-  repository: []
+  repository:
+  - log: Repository record (GitHub API)
+    field: pushed_at
+    value: 'weeks or months after created_at of the account; public_repos of the owner: 1 or 2'
+    status: seen in cases
+    basis:
+    - windows-defender-cc-lure-repos
   account:
-  - look_for: Some allow rules or review steps accept a repository because its account is old. Check whether
-      yours do, since the age does not show what the account did in that time.
-    status: suggested
+  - log: User record (GitHub API)
+    field: created_at
+    value: the same day for the owners of several repositories with one README command
+    status: seen in cases
+    basis:
+    - windows-defender-cc-lure-repos
   package_registry: []
-  network:
-  - look_for: Search your logs for connections to the delivery hosts of the cracked-software case, which are listed in the feeds.
-    status: suggested
+  network: []
   endpoint: []
 honest_lookalikes:
 - Someone may open an account, make a test repository and never return, so an empty account is not a lure.
@@ -105,4 +112,4 @@ limits:
 - That an older account looks more trustworthy to people is an assumption, and it was not measured.
 status: published
 created: '2026-12-22'
-updated: '2026-12-26'
+updated: '2026-12-27'

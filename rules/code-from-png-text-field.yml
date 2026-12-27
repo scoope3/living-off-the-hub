@@ -1,0 +1,31 @@
+title: PowerShell Script Downloads Data and Names PNG Text Fields
+id: 159a7a01-4282-439b-8744-ee0ea8851e8e
+status: experimental
+description: |
+    A script block downloads data and names the text field and the end mark of the PNG picture format, as code does that reads such fields.
+    In the one script of the case that was read in full, the text fields held an encoded program and source code.
+author: LOLHub
+date: 2026-12-27
+license: CC-BY-4.0
+tags:
+    - attack.execution
+    - attack.stealth
+    - attack.t1059.001
+    - attack.t1027.009
+    - lolhub.pages-detour
+    - groundwork.fake-github-install-pages
+logsource:
+    product: windows
+    category: ps_script
+    definition: PowerShell script block logging must be switched on (event 4104)
+detection:
+    selection_text:
+        ScriptBlockText|re: '["'']tEXt["'']'
+    selection_end:
+        ScriptBlockText|re|i: '["'']IEND["'']'
+    selection_download:
+        ScriptBlockText|re|i: '\.DownloadData\(|\b(irm|iwr|Invoke-RestMethod|Invoke-WebRequest)\b'
+    condition: all of selection_*
+falsepositives:
+    - Picture tools that download a PNG file and read its description
+level: high

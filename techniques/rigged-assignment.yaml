@@ -70,36 +70,42 @@ variants:
 seen_in: []
 detection:
   repository:
-  - look_for: The README of a project that came as a test tells you to get the project running before
-      you change anything, and the instructions set a time limit. ReversingLabs reports both for its case.
-    status: suggested
-  - look_for: A Python module shipped with the project holds a Base64 encoded string in its init file,
-      and the compiled file in the cache folder of the module holds the same code.
-    status: suggested
-  - look_for: The repository holds a task file for Visual Studio Code whose command fetches a script from
-      the network and passes it to Node.js.
-    status: suggested
+  - log: .vscode/tasks.json
+    field: tasks.command
+    value: one command with nohup, curl, node and a vercel[.]app address
+    status: reported
+    source: https://www.jamf.com/blog/threat-actors-expand-abuse-of-visual-studio-code/
+  - log: Python files
+    field: Code
+    value: a Base64 string in __init__.py of a shipped pyperclip or pyrebase module
+    status: reported
+    source: https://www.reversinglabs.com/blog/fake-recruiter-coding-tests-target-devs-with-malicious-python-packages
   account:
-  - look_for: The GitHub account that owns the test repository has only one repository, and that repository
-      is not updated.
-    status: suggested
-  - look_for: The security log of your GitHub account records when you were added to a repository as a
-      member. GitHub says you can review those events to see whether you accepted an invitation to a repository.
-    status: suggested
+  - log: GitHub security log
+    field: action
+    value: repo.add_member
+    status: reported
+    source: https://github.blog/security/vulnerability-research/security-alert-social-engineering-campaign-targets-technology-industry-employees/
   package_registry:
-  - look_for: A dependency of the project is a net-new package that was published very recently, or it
-      makes network connections during installation.
-    status: suggested
+  - log: npm registry metadata
+    field: time.created
+    value: 'days before the project was handed over; scripts.preinstall, scripts.install or scripts.postinstall
+      of the version: present'
+    status: reported
+    source: https://github.blog/security/vulnerability-research/security-alert-social-engineering-campaign-targets-technology-industry-employees/
   network:
-  - look_for: After the test project is started, its Python process sends an HTTP POST request to a server
-      and runs the Python commands that come back.
-    status: suggested
-  - look_for: A shell started by Visual Studio Code fetches JavaScript from a vercel[.]app address.
-    status: suggested
+  - log: Web proxy
+    field: c-uri
+    value: '*/pdown, */client/*, */keys or */uploads, on port 1224'
+    status: reported
+    source: https://unit42.paloaltonetworks.com/two-campaigns-by-north-korea-bad-actors-target-job-hunters/
   endpoint:
-  - look_for: After a folder is opened and trusted in Visual Studio Code on macOS, a background shell
-      fetches a script and passes it to Node.js, and it keeps running when the editor is closed.
-    status: suggested
+  - log: Sysmon
+    event_id: 1
+    field: Image
+    value: 'C:\Users\*\.pyp\python.exe; CommandLine: *\.npl'
+    status: reported
+    source: https://unit42.paloaltonetworks.com/two-campaigns-by-north-korea-bad-actors-target-job-hunters/
 honest_lookalikes:
 - Unit 42 notes that many legitimate developers host several repositories with several updates. An account
   with a single repository can still be honest, for example because it is new.
@@ -204,4 +210,4 @@ limits:
   that change.
 status: published
 created: '2026-12-26'
-updated: '2026-12-26'
+updated: '2026-12-27'

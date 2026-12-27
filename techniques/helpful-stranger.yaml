@@ -17,8 +17,7 @@ feature_abused: Comments on issues. The reply sits under another person's bug re
 target:
 - developers
 repository_role: honest
-evidence_source: public-report
-evidence_level: reported
+evidence_level: seen
 route:
 - step: Someone reports a bug in an issue
   where: github
@@ -60,37 +59,103 @@ variants:
 - The comment asks for a restart. One malicious comment reported in December 2026 told readers to close
   and restart the affected program after running the command, and BleepingComputer notes that this may
   explain why the problem seemed to go away.
-seen_in: []
+seen_in:
+- case: fake-fixes-github-issues
+  source: case-page
+  dates: 2026-12-07 to 2026-12-27
+  shows: 164 comments in 130 repositories answer an issue with a fix that is one line for PowerShell, and
+    the line puts the name of a host together from pieces. The newest 146 come from 19 accounts that were
+    made within five minutes on 2026-09-27. The stored scripts from four of the hosts download a program
+    and start it.
+  observed:
+  - read
+  - page
+  - record
 detection:
   repository:
-  - look_for: In the issues of your own project, a reply offers a fix, links to a file hosting site or
-      a short link, and gives the password of an archive in the same comment. In the comments reported
-      in August 2024 the hosts were mediafire[.]com and bit[.]ly, and the password was "changeme" in every
-      comment that BleepingComputer saw.
-    status: suggested
-  - look_for: A reply on an issue tells the reader to open PowerShell and paste one line. In the comments
-      reported in December 2026 the host in that line was built from fragments that were split differently
-      from comment to comment.
-    status: suggested
-  - look_for: A reply that offers a fix arrives within minutes of the bug report and repeats error strings
-      and version numbers from it.
-    status: suggested
+  - log: Issue comments (GitHub API)
+    field: body
+    value: changeme with a link to mediafire[.]com or bit[.]ly
+    status: reported
+    source: https://www.bleepingcomputer.com/news/security/github-comments-abused-to-push-password-stealing-malware-masked-as-fixes/
   account: []
   package_registry: []
   network:
-  - look_for: A device downloads a password-protected ZIP file from a file hosting site or through a short
-      link, after a visit to an issue page on GitHub.
-    status: suggested
+  - log: Web proxy
+    field: c-uri
+    value: '*/storage/id; cs-host: 135[.]126[.]63[.]96'
+    status: seen in cases
+    basis:
+    - fake-fixes-github-issues
+  - log: Web proxy
+    field: c-uri
+    value: '*/login; cs-host: 144[.]31[.]221[.]128'
+    status: seen in cases
+    basis:
+    - fake-fixes-github-issues
   endpoint:
-  - look_for: A ZIP file named fix is unpacked with a password, and an executable that lies next to a
-      few DLL files in it is started.
-    status: suggested
-  - look_for: PowerShell runs a single pasted line that joins text fragments into a host name, fetches
-      content from that host and runs it in memory.
-    status: suggested
-  - look_for: A script downloads a ZIP archive and starts an executable from it that presents itself as
-      a Microsoft Sysinternals tool.
-    status: suggested
+  - log: Sysmon
+    event_id: 11
+    field: TargetFilename
+    value: '*\Temp\m.exe'
+    status: seen in cases
+    basis:
+    - fake-fixes-github-issues
+  - log: Sysmon
+    event_id: 11
+    field: TargetFilename
+    value: '*\Microsoft\Windows\Caches\*\data.zip'
+    status: seen in cases
+    basis:
+    - fake-fixes-github-issues
+  - log: Sysmon
+    event_id: 11
+    field: TargetFilename
+    value: '*\Temp\~*\upd.zip'
+    status: seen in cases
+    basis:
+    - fake-fixes-github-issues
+  - log: Sysmon
+    event_id: 11
+    field: TargetFilename
+    value: '*\ProgramData\SysCache_*\svc_*.exe'
+    status: seen in cases
+    basis:
+    - fake-fixes-github-issues
+  - log: Sysmon
+    event_id: 1
+    field: Image
+    value: '*\Temp\m.exe'
+    status: seen in cases
+    basis:
+    - fake-fixes-github-issues
+  - log: Sysmon
+    event_id: 1
+    field: CommandLine
+    value: '*-NoProfile -ExecutionPolicy Bypass -WindowStyle Hidden -EncodedCommand*; ParentImage: *\powershell.exe'
+    status: seen in cases
+    basis:
+    - fake-fixes-github-issues
+  - log: PowerShell Operational
+    event_id: 4104
+    field: ScriptBlockText
+    value: 'Microsoft\Windows\Caches\ and X-Auth-Token in one script block'
+    status: seen in cases
+    basis:
+    - fake-fixes-github-issues
+  - log: PowerShell Operational
+    event_id: 4104
+    field: ScriptBlockText
+    value: 'SYSCACHE_BG, SysCache_ and X-tracer in one script block'
+    status: seen in cases
+    basis:
+    - fake-fixes-github-issues
+  - log: Sysmon
+    event_id: 11
+    field: TargetFilename
+    value: '*\fix.zip'
+    status: reported
+    source: https://www.bleepingcomputer.com/news/security/github-comments-abused-to-push-password-stealing-malware-masked-as-fixes/
 honest_lookalikes:
 - The project whose issue carries the comment is not the attacker. BleepingComputer reported in December
   2026 that the maintainers of one project had deleted such a comment after a collaborator flagged it.
@@ -157,14 +222,17 @@ related:
 - false-alarm
 - readme-paste-trap
 limits:
+- What the program of the December 2026 comments does is not known. The case has its hash and size from
+  public scans, and the file was not opened.
 - The sources do not say how many people ran the archive or the command. BleepingComputer wrote in August
   2024 that people had already reported falling for the attack.
-- Who posted the comments is not known. None of the sources says whether the accounts were new or taken
-  over.
+- Who posted the comments is not known. The accounts read in the case were made for the most part in
+  September and October 2026, and none of the reports says whether the accounts it describes were new or
+  taken over.
 - For the comments reported in December 2026, BleepingComputer had not determined the final payload when
-  it published. The only count, 50 comments from 36 accounts across 45 repositories, comes from a researcher
-  who asked not to be named.
-- The reports do not date the comments themselves. The months given here are those in which the reports
+  it published. Its count, 50 comments from 36 accounts across 45 repositories, comes from a researcher
+  who asked not to be named. The case read 164 comments, and the true number is probably higher.
+- The reports do not date the comments themselves. The months given with a report are those in which it
   appeared.
 - BleepingComputer wrote in August 2024 that GitHub staff had been deleting the comments as they were
   detected, and Gen Digital wrote that some stayed online because of their number. In December 2026 GitHub
@@ -174,4 +242,4 @@ limits:
   is not known here.
 status: published
 created: '2026-12-26'
-updated: '2026-12-26'
+updated: '2026-12-27'

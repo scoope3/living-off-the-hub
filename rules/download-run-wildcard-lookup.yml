@@ -1,0 +1,32 @@
+title: Downloaded Text Run Through a Wildcard Command Lookup
+id: f79eb162-a46a-4c94-bb1b-785414cf26b8
+status: experimental
+description: |
+    A script block downloads with the REST download command of PowerShell and runs a command that it finds with a wildcard.
+    The wildcard can give the command that runs text, so the name of that command never appears.
+author: LOLHub
+date: 2026-12-26
+license: CC-BY-4.0
+tags:
+    - attack.execution
+    - attack.stealth
+    - attack.t1059.001
+    - attack.t1204.004
+    - attack.t1027.010
+    - lolhub.readme-paste-trap
+    - groundwork.windows-defender-cc-lure-repos
+logsource:
+    product: windows
+    category: ps_script
+    definition: PowerShell script block logging must be switched on (event 4104)
+detection:
+    selection_lookup:
+        ScriptBlockText|re|i: '&\s*\(\s*(gcm|gal|Get-Command|Get-Alias)\s+(-[a-z]+\s+)?["'']?(i[nvokexprs-]*)?[*?][invokexprs*?-]*["'']?[\s)]'
+    selection_piped:
+        ScriptBlockText|re|i: '\b(irm|Invoke-RestMethod)\b[^;\r\n]*\|\s*&\s*\('
+    selection_first:
+        ScriptBlockText|re|i: '&\s*\([^)\r\n]*\)[^;|\r\n]*\b(irm|Invoke-RestMethod)\b'
+    condition: selection_lookup and (selection_piped or selection_first)
+falsepositives:
+    - Training, test and hunting scripts that hold this trick as text
+level: medium

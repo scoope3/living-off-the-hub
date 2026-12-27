@@ -75,9 +75,9 @@ def closed_list(schema, name):
     return {o["const"]: (o["title"], o["description"]) for o in schema["$defs"][name]["oneOf"]}
 
 
-TYPES = {"string": str, "array": list, "object": dict}
+TYPES = {"string": str, "array": list, "object": dict, "integer": int}
 KNOWN = {"$schema", "$defs", "$ref", "title", "description", "type", "const", "enum", "oneOf", "pattern",
-         "minLength", "maxLength", "items", "minItems", "maxItems", "uniqueItems", "properties", "required",
+         "minLength", "maxLength", "minimum", "items", "minItems", "maxItems", "uniqueItems", "properties", "required",
          "additionalProperties"}
 
 
@@ -101,9 +101,11 @@ def validate(value, rule, schema, where=""):
         return
     if "enum" in rule and value not in rule["enum"]:
         yield f"{where}: {value!r} is not in the closed list {rule['enum']}"
-    if "type" in rule and not isinstance(value, TYPES[rule["type"]]):
+    if "type" in rule and (not isinstance(value, TYPES[rule["type"]]) or isinstance(value, bool)):    # True is a number to Python
         yield f"{where}: must be of type {rule['type']}, not {type(value).__name__}"
         return
+    if isinstance(value, int) and value < rule.get("minimum", value):
+        yield f"{where}: is below {rule['minimum']}"
     if isinstance(value, str):
         if "pattern" in rule and not re.search(rule["pattern"], value):
             yield f"{where}: {value!r} does not have the right form"

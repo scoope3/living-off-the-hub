@@ -37,7 +37,10 @@ FILLED = {
     "route[1].step": "README", "route[1].where": "github", "route[2].step": "Download page", "route[2].where": "elsewhere",
     "route[3].step": "Program", "route[3].where": "device", "what_the_visitor_sees": "A page that offers a program.",
     "how_it_works[1]": "The visitor reads the page.", "how_it_works[2]": "The visitor starts the program.",
-    "detection.repository[1].look_for": f"A README with the word {CANARY}.", "detection.endpoint[1].look_for": "A new program in the downloads folder.",
+    "detection.repository[1].log": "README", "detection.repository[1].field": "Code block", "detection.repository[1].value": f"the word {CANARY}",
+    "detection.repository[1].source": f"https://www.jamf.com/{CANARY}", "detection.endpoint[1].log": "Sysmon",
+    "detection.endpoint[1].field": "TargetFilename", "detection.endpoint[1].value": r"*\Downloads\sample.exe",
+    "detection.endpoint[1].source": f"https://www.jamf.com/{CANARY}",
     "honest_lookalikes[1]": "Many honest projects offer a program.", "for_visitors.how_to_tell[1]": "The program sits on another host.",
     "for_visitors.what_to_do[1]": "Delete the file.", "references[1].title": "A Sample Report", "references[1].publisher": "Sample Research",
     "references[1].date": "2026-12-01", "references[1].url": f"https://www.jamf.com/{CANARY}", "references[1].about": "The report shows one lure.",
@@ -118,21 +121,25 @@ class Contribute(unittest.TestCase):
 
     def test_each_limit_of_a_public_report(self):
         case = "fake-desktop-app-share-links"
+        OTHER = ("[detection] detection.repository[1]", "[detection] detection.endpoint[1]")    # their source is then no report of the entry
         faults = {
-            "seen in cases": (("[evidence] detection.repository",), lambda x: x["detection"]["repository"][0].update(status="seen in cases", basis=[case])),
+            "seen in cases": (("[evidence] detection.repository", "[schema] detection.repository", "[case link] detection.repository"), lambda x: x["detection"]["repository"][0].update(status="seen in cases", basis=[case])),
             "seen in cases without a basis": (("[evidence] detection.repository", "[schema] detection.repository"),
                                               lambda x: x["detection"]["repository"][0].update(status="seen in cases")),
-            "basis on a suggested check": (("[evidence] detection.repository", "[schema] detection.repository"), lambda x: x["detection"]["repository"][0].update(basis=[case])),
+            "basis beside a report": (("[evidence] detection.repository", "[schema] detection.repository", "[case link] detection.repository"), lambda x: x["detection"]["repository"][0].update(basis=[case])),
+            "sign without a report": (("[schema] detection.endpoint[1]",), lambda x: x["detection"]["endpoint"][0].pop("source")),
+            "sign from another report": (("[detection] detection.endpoint[1]",), lambda x: x["detection"]["endpoint"][0].update(source="https://www.jamf.com/other")),
+            "sign from another host": (("[detection] detection.endpoint[1]", "[live address] detection.endpoint[1].source"),
+                                       lambda x: x["detection"]["endpoint"][0].update(source="https://evil.example/a")),
             "a case": (("[evidence] seen_in",), lambda x: x["seen_in"].append({"case": case, "source": "case-page", "dates": "Today", "shows": "A lure."})),
             "a rule": (("[evidence] rules",), lambda x: x.update(rules=[{"name": "readme-paste-trap-hidden-runner", "about": "A sentence."}])),
             "level of a case": (("[evidence] evidence_level",), lambda x: x.update(evidence_level="followed")),
-            "no report": (("[evidence] references",), lambda x: x.update(references=[])),
+            "no report": (("[evidence] references", "[detection] detection.repository[1]", "[detection] detection.endpoint[1]"), lambda x: x.update(references=[])),
             "report without a title": (("[evidence] references",), lambda x: x["references"][0].pop("title")),
             "report without an address": (("[schema] references[1]",), lambda x: x["references"][0].pop("url")),
-            "report on another host": (("[live address] references[1].url",), lambda x: x["references"][0].update(url="https://evil.example/a")),
-            "report on a host that ends like a listed one": (("[live address] references[1].url",), lambda x: x["references"][0].update(url="https://www.jamf.com.evil.example/a")),
+            "report on another host": (("[live address] references[1].url", *OTHER), lambda x: x["references"][0].update(url="https://evil.example/a")),
+            "report on a host that ends like a listed one": (("[live address] references[1].url", *OTHER), lambda x: x["references"][0].update(url="https://www.jamf.com.evil.example/a")),
             "report without https": (("[schema] references[1].url",), lambda x: x["references"][0].update(url="http://www.jamf.com/a")),
-            "one check": (("[evidence] detection",), lambda x: x["detection"].update(endpoint=[])),
             "unknown source": (("[schema] evidence_source",), lambda x: x.update(evidence_source="a friend")),
             "empty source": (("[schema] evidence_source",), lambda x: x.update(evidence_source=None)),
             "no source": (("[evidence] seen_in", "[evidence] evidence_level"), lambda x: x.pop("evidence_source")),
@@ -190,13 +197,14 @@ class Contribute(unittest.TestCase):
         files = build.render(self.root, detections=True)
         page = files[f"techniques/{SAMPLE}.html"].decode()
         self.assertIn(f'<p class="note">{LABEL}: <a href="https://www.jamf.com/{CANARY}" rel="noopener noreferrer">A Sample Report</a>', page)
-        for text in ("Sightings", "In at least one case", "The cases do not", "Download this Sigma rule"):
+        for text in ("Sightings", "In at least one case", "The cases do not", "Detection logic"):
             self.assertNotIn(text, page)
         entries = [x for _, x in library.load(self.root)[2] if library.from_report(x)]
         reported = {x["id"] for x in entries}
         self.assertIn(SAMPLE, reported)
         self.assertEqual(files["index.html"].decode().count(LABEL), len(reported))
-        self.assertEqual(files["coverage.html"].decode().count(LABEL), sum(bool(x["detection"][slot]) for x in entries for slot in build.SLOT_ORDER))
+        self.assertNotIn(LABEL, files["coverage.html"].decode())    # there the row names the report
+        self.assertIn(f'<a href="https://www.jamf.com/{CANARY}" rel="noopener noreferrer">Sample Research</a>', files["coverage.html"].decode())
         self.assertEqual({x["id"] for x in json.loads(files["entries.json"])["entries"] if "evidence_source" in x}, reported)
         for name, data in files.items():
             if name.startswith("techniques/"):
@@ -403,8 +411,8 @@ class Contribute(unittest.TestCase):
         config.pop("allowed_link_hosts")
         self.assertEqual(config, {
             "name": "LOLHub: Living off the Hub", "short_name": "LOLHub",
-            "tagline": "A framework of GitHub abuse techniques for defenders, with prevention and indicators.",
-            "show_detections": False,
+            "tagline": "A framework of GitHub abuse techniques for defenders, with detection, prevention and indicators.",
+            "show_detections": True,
             "repository_url": "https://github.com/scoope3/living-off-the-hub", "site_url": "https://scoope3.github.io/living-off-the-hub",
             "feed_start": 1797951567, "stix_start": 1797987043,
             "cases_name": "Groundwork", "cases_url": "https://github.com/scoope3/groundwork/blob/main",
@@ -416,7 +424,9 @@ class Contribute(unittest.TestCase):
                 "encrypted-powershell-kit": "A PowerShell kit that starts a program waiting for orders",
                 "mcp-aevo-server-unclaimed-name": "Unclaimed package name, helper for a trading platform",
                 "weex-mcp-unclaimed-name": "Unclaimed package name, helper for a second trading platform",
-                "fake-mcp-servers-clipboard-wallet-swap": "Fake crypto helpers for AI tools that swap copied wallet addresses"},
+                "fake-mcp-servers-clipboard-wallet-swap": "Fake crypto helpers for AI tools that swap copied wallet addresses",
+                "fake-fixes-github-issues": "Fake fixes in issue comments that ask you to paste a command",
+                "fake-github-install-pages": "Fake install pages that ask you to paste a command"},
             "not_an_address": ["Node.js"]})
 
     def test_the_style_and_the_icon_load_nothing(self):

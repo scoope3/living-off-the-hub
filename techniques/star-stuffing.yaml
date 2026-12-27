@@ -51,14 +51,20 @@ seen_in:
   - page
 detection:
   repository:
-  - look_for: Some allow rules or review steps accept a repository or a tool because of its star count,
-      so check whether yours do.
-    status: suggested
-  account: []
+  - log: Stargazers (GitHub API)
+    field: starred_at
+    value: 'many stars within a short time; created_at of those accounts: recent'
+    status: seen in cases
+    basis:
+    - windows-defender-cc-lure-repos
+  account:
+  - log: User record (GitHub API)
+    field: created_at
+    value: 'the day of the star; followers: 0 or 1; public_gists: 0; public_repos: 4 or fewer'
+    status: reported
+    source: https://dagster.io/blog/fake-stars
   package_registry: []
-  network:
-  - look_for: Search your logs for connections to the hosts named in the cracked-software case, the fake desktop app case and the MIOU case.
-    status: suggested
+  network: []
   endpoint: []
 honest_lookalikes:
 - An honest project can gain many stars in a short time, for example after a news post.
@@ -126,4 +132,4 @@ limits:
   who described such repositories with bought stars on 2026-09-04.
 status: published
 created: '2026-12-22'
-updated: '2026-12-26'
+updated: '2026-12-27'

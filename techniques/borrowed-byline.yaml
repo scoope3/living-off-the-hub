@@ -58,22 +58,27 @@ variants:
 seen_in: []
 detection:
   repository:
-  - look_for: In the commit history, a commit under an automation account or a known developer that is
-      not marked Verified. StepSecurity took the missing verification of the malicious commit in the incident
-      of 2025-03-14 as the sign that the attacker had likely set its author.
-    status: suggested
-  - look_for: A commit under the name of a dependency management tool that has the message "fix", adds
-      a workflow file or appends a line to every JavaScript file. Checkmarx reports all three for the
-      commits of July 2023.
-    status: suggested
+  - log: Commit history (GitHub API)
+    field: commit.verification.verified
+    value: 'false; commit.author.name: dependabot[bot] or renovate[bot]'
+    status: reported
+    source: https://www.stepsecurity.io/blog/harden-runner-detection-tj-actions-changed-files-action-is-compromised
+  - log: Commit history (GitHub API)
+    field: commit.message
+    value: 'fix; commit.author.name: dependabot[bot]'
+    status: reported
+    source: https://checkmarx.com/blog/surprise-when-dependabot-contributes-malicious-code/
+  - log: Commit history (GitHub API)
+    field: files.status
+    value: 'added; files.filename: */workflows/*; commit.author.name: dependabot[bot]'
+    status: reported
+    source: https://checkmarx.com/blog/surprise-when-dependabot-contributes-malicious-code/
   account:
-  - look_for: In the audit log of an enterprise account, the access log activity of personal access tokens
-      around the time of such a commit. Checkmarx notes that accounts outside an enterprise cannot see
-      this activity.
-    status: suggested
-  - look_for: Repositories that list your account as a contributor although you do not know them. Checkmarx
-      advises this check, and notes that the named account is not notified.
-    status: suggested
+  - log: GitHub audit log
+    field: action
+    value: 'git.push; programmatic_access_type: a personal access token'
+    status: reported
+    source: https://checkmarx.com/blog/surprise-when-dependabot-contributes-malicious-code/
   package_registry: []
   network: []
   endpoint: []
@@ -167,4 +172,4 @@ limits:
   GitHub Enterprise customers, and the announcement gives no date for general availability.
 status: published
 created: '2026-12-26'
-updated: '2026-12-26'
+updated: '2026-12-27'

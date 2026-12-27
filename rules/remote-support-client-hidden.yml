@@ -1,0 +1,29 @@
+title: Script Names a Remote Support Client and the Value That Hides a Program
+id: fdc606da-a00e-4cdb-a7f4-bbed667a1c2a
+status: experimental
+description: |
+    A hunt, no alert. One script block names ScreenConnect and the registry value SystemComponent.
+    Windows leaves a program with that value out of the list of installed programs. Read what the script does with it.
+author: LOLHub
+date: 2026-12-26
+license: CC-BY-4.0
+tags:
+    - attack.stealth
+    - attack.command-and-control
+    - attack.t1219
+    - attack.t1564
+    - lolhub.readme-paste-trap
+    - groundwork.github-game-lure-hidden-screenconnect
+logsource:
+    product: windows
+    category: ps_script
+    definition: PowerShell script block logging must be switched on (event 4104)
+detection:
+    selection:
+        ScriptBlockText|contains|all:
+            - 'ScreenConnect'
+            - 'SystemComponent'
+    condition: selection
+falsepositives:
+    - Inventory and removal scripts of support teams that read the value and name the product
+level: low

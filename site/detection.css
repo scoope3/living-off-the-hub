@@ -1,7 +1,32 @@
-/* The rules on the Detection page and on the page of a technique. The build adds this file to style.css while detections are switched on. */
-.body h4, .prose h4 { font: 700 1.05rem/1.3 var(--slab); margin: 1.2rem 0 0.3rem; }
-.prose .rules h4 { margin-top: 0; }
-.rule-facts { display: grid; grid-template-columns: max-content minmax(0, 1fr); gap: 0.15rem 1.25rem; margin: 0.5rem 0; font-size: 0.95rem; }
+/* The rules and the artifacts on the Detection page and on the page of a technique. The build adds this file to style.css while detections are switched on. */
+.body h4 { font: 700 1.05rem/1.3 var(--slab); margin: 0; }
+.body .rules { list-style: none; padding: 0; }
+.rules > li, .body .rules > li { max-width: none; margin: 0; padding-block: 1.25rem; border-top: 1px solid var(--line); }
+.rules p { margin-top: 0.3rem; }
+.rule-facts { display: grid; grid-template-columns: max-content minmax(0, 1fr); gap: 0.15rem 1.25rem; margin: 0.8rem 0; font-size: 0.95rem; }
 .rule-facts div { display: contents; }
 .rule-facts dt { color: var(--soft); }
-.rule-facts dd { margin: 0; }
+.rule-facts dd { margin: 0; max-width: 68ch; }
+.rules details { margin-block: 0.6rem; }
+.rules summary { width: fit-content; padding-block: 0.35rem; color: var(--blue); cursor: pointer; }
+.rules summary:hover { text-decoration: underline; text-underline-offset: 0.18em; }
+.rules pre { margin: 0.3rem 0 0.6rem; padding: 1rem 1.1rem; overflow-x: auto; background: var(--panel); border-radius: 0.4rem; font-size: 0.9rem; line-height: 1.45; }
+.artifacts { width: 100%; border-collapse: collapse; table-layout: fixed; font-size: 0.95rem; line-height: 1.4; }
+.artifacts th { text-align: left; color: var(--soft); font-weight: 600; padding: 0.4rem 1rem 0.4rem 0; }
+.artifacts td { vertical-align: top; padding: 0.6rem 1rem 0.6rem 0; border-top: 1px solid var(--line); overflow-wrap: anywhere; }
+.artifacts code { font-size: 0.9em; overflow-wrap: anywhere; }
+.artifacts .log { width: 15%; }
+.artifacts .event-id { width: 6rem; }
+.artifacts .field { width: 16%; }
+.artifacts .technique { width: 13%; }
+.artifacts .source { width: 18%; }
+@media (max-width: 42rem) {
+  .rule-facts { grid-template-columns: 5.5rem minmax(0, 1fr); column-gap: 0.75rem; }
+  .artifacts, .artifacts tbody, .artifacts tr, .artifacts td { display: block; }
+  .artifacts thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+  .artifacts tr { padding-block: 0.8rem; border-top: 1px solid var(--line); }
+  .artifacts td { display: grid; grid-template-columns: 5.5rem minmax(0, 1fr); gap: 0 0.75rem; padding: 0.1rem 0; border: 0; }
+  .artifacts td:empty { display: none; }
+  .artifacts td::before { content: attr(data-label); color: var(--soft); }
+}
+@media print { .rules pre { overflow: visible; white-space: pre-wrap; overflow-wrap: anywhere; } }

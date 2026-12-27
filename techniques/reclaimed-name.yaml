@@ -74,25 +74,28 @@ variants:
 seen_in: []
 detection:
   repository:
-  - look_for: In your own repositories, a link that fetches from another GitHub repository, such as in
-      an install script, a README or a Go module reference, is redirected, and the old owner name in it
-      does not exist. Aqua recommends checking for such links regularly, and it counted this state as
-      open to takeover.
-    status: suggested
-  - look_for: The repository ID of a repository that you fetch from, which the Get a repository API returns,
-      differs from the ID that you recorded earlier. GitHub's blog says that the ID does not change when
-      a repository is renamed and does change when the repository is replaced by a new one.
-    status: suggested
+  - log: Repository record (GitHub API)
+    field: id
+    value: differs from the ID recorded for this address
+    status: reported
+    source: https://blog.github.com/security/supply-chain-security/how-to-stay-safe-from-repo-jacking/
+  - log: GitHub API answer
+    field: Status code
+    value: 301 for the repository, and 404 for the old owner name
+    status: reported
+    source: https://www.aquasec.com/blog/github-dataset-research-reveals-millions-potentially-vulnerable-to-repojacking/
   account:
-  - look_for: After a rename of your organisation, its old name is free to register or belongs to an account
-      that is not yours. Aqua advises owners to keep the old name, even as a placeholder, to prevent attackers
-      from creating it.
-    status: suggested
+  - log: GitHub audit log
+    field: action
+    value: 'org.rename; old_login: a name that install instructions still use'
+    status: reported
+    source: https://www.aquasec.com/blog/github-dataset-research-reveals-millions-potentially-vulnerable-to-repojacking/
   package_registry:
-  - look_for: A package in Go, Swift or Packagist has a source address under a GitHub user name that was
-      renamed. Checkmarx reported in October 2022 that it had identified over 10,000 such packages, and
-      it released an open-source tool that identifies them.
-    status: suggested
+  - log: Packagist API
+    field: repository
+    value: a GitHub address that answers with a redirect (301)
+    status: reported
+    source: https://checkmarx.com/blog/attacking-the-software-supply-chain-with-a-simple-rename/
   network: []
   endpoint: []
 honest_lookalikes:
@@ -193,4 +196,4 @@ limits:
   as well.
 status: published
 created: '2026-12-26'
-updated: '2026-12-26'
+updated: '2026-12-27'

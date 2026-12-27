@@ -21,8 +21,8 @@ route:
   where: github
 - step: Page on an outside host
   where: elsewhere
-- step: Download or command
-  where: unknown
+- step: Command to paste into PowerShell
+  where: device
 what_the_visitor_sees: The repository seems to offer paid software or a game trainer, and it has a website
   on a github[.]io address. On some of these websites the download comes from another host, and on others
   a screen fills the page and asks you to copy a PowerShell command. On the three hosts from December
@@ -83,31 +83,41 @@ seen_in:
     address that other links of this case also use.
   observed:
   - page
+- case: fake-github-install-pages
+  source: case-page
+  dates: Read 2026-12-26
+  shows: On 10 of 35 repositories the page on github[.]io claims to be verified, asks the visitor to pause
+    the virus protection and shows a PowerShell command. The page files of the other 25 lead to an outside
+    host, 24 of them after a countdown, and public scans show some of these hosts passing visitors on to
+    an install page of the same kind. All 31 stored scripts read the text fields of a picture, and the one
+    that was opened to readable text takes a program out of them and runs it in memory.
+  observed:
+  - read
+  - page
+  - record
 detection:
-  repository: []
+  repository:
+  - log: README
+    field: Link target
+    value: '*github[.]io of the same account, in a README without a command'
+    status: seen in cases
+    basis:
+    - github-lure-page-hops
+  - log: GitHub Pages site
+    field: Page text
+    value: Redirecting in, with a countdown and a download button
+    status: seen in cases
+    basis:
+    - github-lure-page-hops
   account: []
   package_registry: []
   network:
-  - look_for: Search your logs, the older ones too, for connections to the outside hosts named on the Pages Detour page, and block these hosts.
-    status: seen in cases
-    basis:
-    - github-lure-page-hops
-  - look_for: A visit to a github[.]io page is followed at once by a host that was registered only days
-      or weeks before.
-    status: seen in cases
-    basis:
-    - github-lure-page-hops
-  endpoint:
-  - look_for: PowerShell starts from the Windows Run box or a terminal soon after a browser visited a
-      github[.]io page.
-    status: suggested
-  - look_for: In the PowerShell script-block logs, look for one line that downloads a script and runs
-      it at once. The command behind the github[.]io pages was not seen, but the README lures of other cases work
-      this way. Windows keeps these logs only where they are switched on.
-    status: suggested
-  - look_for: A downloaded archive or installer has an unknown host as its recorded source, soon after
-      a visit to a github[.]io page.
-    status: suggested
+  - log: Web proxy
+    field: c-uri
+    value: '*/download-archive?user_code=*&domain=*'
+    status: reported
+    source: https://arcticwolf.com/resources/blog/fake-github-repositories-deliver-boryptgrab-lineage-infostealer/
+  endpoint: []
 honest_lookalikes:
 - GitHub Pages is made for project websites, so a github[.]io link in a README is normal.
 - An honest website may also link to a download on another host, so compare that host with the one the
@@ -168,11 +178,13 @@ related:
 limits:
 - The command of the three December hosts was not seen, and neither was a file from them, so it is not
   known what they deliver.
-- The files behind the two activation-gateway hosts and behind the share-link site are not known either.
+- In the case with the install pages, activation-gateway[.]cc showed a page with a command, and activation-gateway[.]com
+  passed visitors on to such a page. The program that the scripts start is not known, and neither are the
+  files behind the share-link site.
 - Not every one of the 3,750 websites was checked to be online.
 - It is not known whether the accounts were made for this or taken from other people, or whether one operator
   runs all of these repositories.
 - No figure was found for how many people followed the links.
 status: published
 created: '2026-12-22'
-updated: '2026-12-26'
+updated: '2026-12-27'

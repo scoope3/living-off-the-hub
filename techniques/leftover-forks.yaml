@@ -52,22 +52,36 @@ seen_in:
   - reported
 detection:
   repository:
-  - look_for: Before you run a copy, open the start-up file (__init__.py) of every folder in it. In the MIOU tools, the loader sits in such a file, in a folder with a harmless name.
+  - log: Python files
+    field: Code
+    value: sys.stdin.buffer.read() in __init__.py
     status: seen in cases
     basis:
     - fake-mcp-servers-clipboard-wallet-swap
-  account: []
+  - log: Python files
+    field: Code
+    value: noisses/htua/1v/ipa/ or cnys/atad/1v/ipa/
+    status: reported
+    source: https://www.stepsecurity.io/blog/miou-malicious-mcp-servers-after-disclosure
+  - log: Repository files
+    field: File names
+    value: gup.xml and libcurl.dll beside one .exe file
+    status: reported
+    source: https://www.stepsecurity.io/blog/trojanpony-fake-ai-agent-skill-forks-analysis
+  - log: Repository record (GitHub API)
+    field: parent.full_name
+    value: the name of a repository already known as malicious
+    status: reported
+    source: https://www.stepsecurity.io/blog/trojanpony-fake-ai-agent-skill-forks-analysis
+  account:
+  - log: User record (GitHub API)
+    field: created_at
+    value: 'less than a day before created_at of the fork; followers: 0'
+    status: reported
+    source: https://www.stepsecurity.io/blog/miou-malicious-mcp-servers-after-disclosure
   package_registry: []
-  network:
-  - look_for: Search your DNS and proxy logs for the servers of the MIOU loaders, api[.]failproxy[.]space
-      and api[.]nailproxy[.]space. A block on the address of the original repository does not cover its
-      forks.
-    status: seen in cases
-    basis:
-    - fake-mcp-servers-clipboard-wallet-swap
-  endpoint:
-  - look_for: Compare the folders cloned from GitHub with the hashes of the loader files listed with the MIOU case. The loader differs between repositories, so a folder without a match can still be bad.
-    status: suggested
+  network: []
+  endpoint: []
 honest_lookalikes:
 - Forking is a normal way to work on GitHub, and a fork is not malicious for that reason alone.
 - Honest projects get deleted too, and their forks can live on.
@@ -146,4 +160,4 @@ limits:
 - All of this rests on one case, the MIOU campaign.
 status: published
 created: '2026-12-23'
-updated: '2026-12-26'
+updated: '2026-12-27'

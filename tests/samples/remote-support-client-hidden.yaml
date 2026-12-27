@@ -1,0 +1,18 @@
+match:
+- ScriptBlockText: '$n = ''ScreenConnect Client''; Set-ItemProperty $key SystemComponent 1'
+no_match:
+- ScriptBlockText: 'Get-Service ''ScreenConnect Client'''
+- ScriptBlockText: 'Set-ItemProperty $key SystemComponent 1'
+measured:
+  date: '2026-12-27'
+  case_texts:
+    matched: 1
+    of: 1
+    what: listing of text lines, script not stored
+  ordinary_scripts:
+    hits: 0
+    of: 8011
+  ordinary_events:
+    hits: 0
+    of: 302
+  attack_events: none

@@ -8,8 +8,8 @@ The workspace has the layout of this library: rules/<name>.yml and tests/samples
 against it and its samples, and when its tags name its technique (lolhub.<id>) and its case (groundwork.<case>). That is all the
 website needs to put the rule on the page of the technique and on the Detection page, so no entry is edited. No file is removed.
 
-A rule with the status experimental can be taken too. The website shows a rule only once its status is test or stable, and only
-while show_detections is on in config.yaml. Whether a rule judges its samples the right way is checked by the tests, which need the
+A rule without the numbers it was measured on can be taken too. The website shows a rule only once its samples hold them, and only while
+show_detections is on in config.yaml. Whether a rule judges its samples the right way is checked by the tests, which need the
 libraries in requirements-test.txt: python3 -m unittest discover tests
 """
 import argparse
@@ -76,12 +76,12 @@ def judge(source, root, cases=None):
         return out, [str(p) for p in found.problems]
 
 
-def place_of(path):
+def place_of(path, source):
     """A few words on where the website will show a rule that is taken."""
     rule = library.read_yaml(path)
     techniques, cases = check.rule_places(rule)
-    shown = "shown once detections are on" if rule.get("status") in check.STATUS_SHOWN else \
-        f"not shown until its status is {' or '.join(check.STATUS_SHOWN)}"
+    why = check.gate(source, path)
+    shown = f"not shown, because {why}" if why else "shown while detections are on"
     return f"{', '.join(dict.fromkeys(techniques))}; {', '.join(dict.fromkeys(cases))}; status {rule.get('status')}: {shown}"
 
 
@@ -120,9 +120,9 @@ def main():
             print(f"refuse  rules/{path.name}")
             print("\n".join(f"          {p if p.isprintable() else ascii(p)}" for p in against))
         elif args.write:
-            print(f"taken   rules/{path.name} ({copy_in(path, args.source, args.root)}; {place_of(path)})")
+            print(f"taken   rules/{path.name} ({copy_in(path, args.source, args.root)}; {place_of(path, args.source)})")
         else:
-            print(f"take    rules/{path.name} ({place_of(path)})")
+            print(f"take    rules/{path.name} ({place_of(path, args.source)})")
     for name in others:
         print(f"skip    rules/{name if name.isprintable() else ascii(name)}: only files named like some-name.yml are rules")
     refused = len(rules) - len(taken)

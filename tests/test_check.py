@@ -111,16 +111,15 @@ class Faults(unittest.TestCase):
         self.assertFalse([job for job in other["jobs"].values() if "permissions" in job])
         self.assertTrue(all("run" in s or "uses" in s for job in jobs.values() for s in job["steps"]))
 
-    def test_every_check_is_on_the_page_and_in_the_export(self):
+    def test_every_artifact_is_on_the_page_and_in_the_export(self):
         files = build.render(ROOT, left_out=check.examine(ROOT)[1], detections=True)
         exported = {x["id"]: x for x in json.loads(files["entries.json"])["entries"]}
         for _, entry in library.load(ROOT)[2]:
             with self.subTest(entry["id"]):
-                checks = [c["look_for"] for slot in entry["detection"].values() for c in slot]
-                self.assertGreaterEqual(len(checks), 2)
                 page = files[f'techniques/{entry["id"]}.html'].decode()
-                for text in checks:
-                    self.assertIn(f"<li>{build.e(text)}", page)
+                for artifact in (a for slot in entry["detection"].values() for a in slot):
+                    self.assertIn(f"<div>{build.code(artifact['field'])}</div>", page)
+                    self.assertIn(f"<div>{build.conditions(artifact['value'])}</div>", page)
                 self.assertEqual(exported[entry["id"]]["detection"], entry["detection"])
 
     def test_text_from_entries_is_escaped(self):
@@ -173,7 +172,7 @@ class Pages(unittest.TestCase):
                 page = self.files[f'techniques/{x["id"]}.html'].decode()
                 above, below = page.split("<h1>")
                 self.assertEqual(re.findall(r'<li class="at-([a-z-]+)">([^<]*)</li>', above), [(s, build.e(stages[s][0])) for s in x["stage"]])
-                facts = {name: html.unescape(value) for name, value in re.findall(r"<div><dt>([^<]*)</dt><dd>([^<]*)</dd></div>", below)}
+                facts = {name: html.unescape(value) for name, value in re.findall(r"<div><dt>([^<]*)</dt><dd>([^<]*)</dd></div>", below.partition("</dl>")[0])}
                 self.assertEqual(list(facts), ["GitHub feature", "Aimed at", "Repository"])
                 self.assertEqual(facts["GitHub feature"], ", ".join(self.labels(x, "github_feature")))
                 self.assertEqual(facts["Aimed at"], ", ".join(self.labels(x, "target")))

@@ -1,0 +1,27 @@
+title: PowerShell Download From an Address Glued From Quoted Pieces
+id: 410d6b61-7d51-457b-b70a-98a752989c91
+status: experimental
+description: |
+    The address given to the REST download command is written as quoted pieces joined with a plus sign, so the host never appears as one string.
+    An opening piece that holds a variable is left out.
+author: LOLHub
+date: 2026-12-26
+license: CC-BY-4.0
+tags:
+    - attack.execution
+    - attack.stealth
+    - attack.t1059.001
+    - attack.t1027
+    - lolhub.readme-paste-trap
+    - groundwork.windows-defender-cc-lure-repos
+logsource:
+    product: windows
+    category: ps_script
+    definition: PowerShell script block logging must be switched on (event 4104)
+detection:
+    selection:
+        ScriptBlockText|re|i: '\b(irm|Invoke-RestMethod)\b\s*(-Uri\s+)?\(?\s*["''][^"''$\r\n]*["'']\s*\+\s*["'']'
+    condition: selection
+falsepositives:
+    - Scripts that join a fixed base address and a fixed path
+level: medium

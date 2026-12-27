@@ -1,0 +1,13 @@
+match:
+- TargetObject: 'HKU\S-1-5-21-1-2-3-1001_Classes\CLSID\{AAA288BA-9A4C-45B0-95D7-94D524869DB5}\InprocServer32\(Default)'
+no_match:
+- TargetObject: 'HKLM\SOFTWARE\Classes\CLSID\{AAA288BA-9A4C-45B0-95D7-94D524869DB5}\InprocServer32\(Default)'
+- TargetObject: 'HKU\S-1-5-21-1-2-3-1001_Classes\CLSID\{11111111-2222-4333-8444-555555555555}\InprocServer32\(Default)'
+- TargetObject: 'HKU\S-1-5-21-1-2-3-1001_Classes\CLSID\{AAA288BA-9A4C-45B0-95D7-94D524869DB5}\InprocServer32\ThreadingModel'
+measured:
+  date: '2026-12-26'
+  case_texts: read in the code
+  ordinary_events:
+    hits: 0
+    of: 677630
+  attack_events: none

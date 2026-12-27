@@ -58,26 +58,27 @@ variants:
   to a comment in progress.
 seen_in: []
 detection:
-  repository:
-  - look_for: A download address holds the name of your repository, but the file is not in its source
-      code. BleepingComputer found no setting to manage the files attached to a project, so compare a
-      reported address with the code.
-    status: suggested
+  repository: []
   account: []
   package_registry: []
   network:
-  - look_for: In web proxy logs, a ZIP file is fetched from GitHub at an address made of an owner, a repository
-      name, a files part, a number and a file name. BleepingComputer gave this address form for attached
-      files in April 2024.
-    status: suggested
+  - log: Web proxy
+    field: c-uri
+    value: '*/*/*/files/<number>/*.zip, not */user-attachments/files/*; cs-host: github[.]com'
+    status: reported
+    source: https://www.bleepingcomputer.com/news/security/github-comments-abused-to-push-malware-via-microsoft-repo-urls/
   endpoint:
-  - look_for: During the installation of an MSI installer from a downloaded ZIP file, a scheduled task
-      is created that starts a program from the Lua project with a purported text file as its argument.
-      McAfee described this in April 2024.
-    status: suggested
-  - look_for: After a ZIP file was downloaded, a batch script raises its rights and runs a Lua JIT file
-      in a LuaJIT interpreter. OALABS Research describes these three parts for the malware of March 2024.
-    status: suggested
+  - log: File content
+    field: Leading bytes
+    value: 1B 4C 4A (compiled LuaJIT code) in a file named data
+    status: reported
+    source: https://research.openanalysis.net/github/lua/2024/03/03/lua-malware.html
+  - log: Sysmon
+    event_id: 11
+    field: TargetFilename
+    value: '*\lua51.dll, beside a .bat file and one .exe file'
+    status: reported
+    source: https://research.openanalysis.net/github/lua/2024/03/03/lua-malware.html
 honest_lookalikes:
 - People attach archives and documents to comments for honest reasons, and those files got the same kind
   of address. The address form alone does not show malware.
@@ -163,4 +164,4 @@ limits:
   or who uploaded the files.
 status: published
 created: '2026-12-26'
-updated: '2026-12-26'
+updated: '2026-12-27'

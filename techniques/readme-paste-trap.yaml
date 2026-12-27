@@ -73,33 +73,93 @@ seen_in:
   - page
   - record
 detection:
-  repository: []
-  account: []
-  package_registry: []
-  network:
-  - look_for: PowerShell fetches a script from a recently registered host, and an archive and an unpacking
-      tool follow closely. In one run curl made the last two downloads, so don't look at PowerShell alone.
+  repository:
+  - log: README
+    field: Code block
+    value: '&(gal, followed by a name with a wildcard'
     status: seen in cases
     basis:
     - windows-defender-cc-lure-repos
-  - look_for: PowerShell asks a public lookup service which country the computer is in.
+  - log: README
+    field: Code block
+    value: a host in quoted pieces joined with +, such as ("monolit" + "[.]sbs")
+    status: seen in cases
+    basis:
+    - windows-defender-cc-lure-repos
+  - log: README
+    field: Label
+    value: mirror sync, beside distribution type, platform and file size
+    status: seen in cases
+    basis:
+    - windows-defender-cc-lure-repos
+  account: []
+  package_registry: []
+  network:
+  - log: Sysmon
+    event_id: 22
+    field: QueryName
+    value: 'ipwho[.]is, ipapi[.]co or ipinfo[.]io; Image: *\powershell.exe'
+    status: seen in cases
+    basis:
+    - encrypted-powershell-kit
+  - log: Web proxy
+    field: c-useragent
+    value: aizkHkKtfNdz* or aizzHkKtfNdz*, 111 or 112 letters long
+    status: seen in cases
+    basis:
+    - encrypted-powershell-kit
+  - log: Web proxy
+    field: c-uri
+    value: '*/apix.ps1, */encrypted/update.ps1, */encrypted/1.zip, */powershell/Loader.ps1 or */powershell/Setup.ps1'
+    status: seen in cases
+    basis:
+    - encrypted-powershell-kit
+  - log: Web proxy
+    field: c-uri-query
+    value: 'pc=, country=, hwid=, osbuild= and av= in one request; c-uri-stem: /start.php or /end.php'
     status: seen in cases
     basis:
     - encrypted-powershell-kit
   endpoint:
-  - look_for: In the PowerShell script-block logs (event 4104), look for one line that downloads a script
-      and runs it at once. Windows keeps these logs only where they are switched on.
+  - log: PowerShell Operational
+    event_id: 4104
+    field: ScriptBlockText
+    value: Add-MpPreference -ExclusionPath, $env:TEMP and svc_ in one script block
+    status: seen in cases
+    basis:
+    - encrypted-powershell-kit
+  - log: Sysmon
+    event_id: 1
+    field: Image
+    value: '*\Temp\svc_*\7za.exe; CommandLine: x and -p'
+    status: seen in cases
+    basis:
+    - encrypted-powershell-kit
+  - log: Sysmon
+    event_id: 11
+    field: TargetFilename
+    value: C:\ProgramData\Windows\Microsoft\dwm.exe
+    status: seen in cases
+    basis:
+    - encrypted-powershell-kit
+  - log: Sysmon
+    event_id: 13
+    field: TargetObject
+    value: '*\CurrentVersion\Uninstall\*\SystemComponent; Details: DWORD (0x00000001); Image: *\powershell.exe'
     status: seen in cases
     basis:
     - github-game-lure-hidden-screenconnect
-    - encrypted-powershell-kit
-  - look_for: An unpacking tool starts with a password, and then a program starts from the folder it has
-      just filled.
+  - log: System
+    event_id: 7045
+    field: ServiceName
+    value: ScreenConnect Client (*), with a code that is not your own, such as 85bd2f1a18c85ac2
     status: seen in cases
     basis:
-    - windows-defender-cc-lure-repos
-    - encrypted-powershell-kit
-  - look_for: A new remote-control service shows up that your own support did not install. In the fake game case the client is hidden from the list of installed programs.
+    - github-game-lure-hidden-screenconnect
+  - log: Sysmon
+    event_id: 11
+    field: TargetFilename
+    value: C:\Windows\Temp\cw_silent_* or C:\Windows\Temp\cw_msi_*
     status: seen in cases
     basis:
     - github-game-lure-hidden-screenconnect
@@ -170,4 +230,4 @@ limits:
 - The number of people who ran one of these commands and the operators of the repositories are not known.
 status: published
 created: '2026-12-22'
-updated: '2026-12-26'
+updated: '2026-12-27'

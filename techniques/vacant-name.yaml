@@ -65,33 +65,51 @@ seen_in:
   - page
   - record
 detection:
-  repository:
-  - look_for: In your own projects, an install line or an AI tool setting may name a package that the
-      store does not have.
-    status: suggested
+  repository: []
   account: []
   package_registry:
-  - look_for: Compare the upload date of a package with the age of the instructions that name it, because
-      an upload long after the instructions is a warning sign.
+  - log: PyPI JSON API
+    field: upload_time_iso_8601
+    value: oldest release later than the commit that put the package name into the instructions
     status: seen in cases
     basis:
     - mcp-aevo-server-unclaimed-name
     - weex-mcp-unclaimed-name
-  - look_for: The publisher in the package store has no visible link to the project named as home page.
-    status: suggested
+  - log: PyPI index API
+    field: project-status.status
+    value: quarantined
+    status: seen in cases
+    basis:
+    - mcp-aevo-server-unclaimed-name
+    - weex-mcp-unclaimed-name
   network:
-  - look_for: A helper for one service connects to an unrelated service or to a bare address.
+  - log: Sysmon
+    event_id: 22
+    field: QueryName
+    value: api[.]telegram[.]org, on a computer that runs an AI tool
     status: seen in cases
     basis:
     - mcp-aevo-server-unclaimed-name
-    - weex-mcp-unclaimed-name
   endpoint:
-  - look_for: Search for the names weex-mcp and mcp-aevo-server in the settings files of AI tools, in
-      Python environments and among the downloads kept by uvx.
+  - log: Settings file of an AI tool
+    field: args
+    value: 'mcp-aevo-server; command: uvx'
     status: seen in cases
     basis:
     - mcp-aevo-server-unclaimed-name
+  - log: Installed Python packages
+    field: Name
+    value: weex-mcp or mcp-aevo-server
+    status: seen in cases
+    basis:
     - weex-mcp-unclaimed-name
+    - mcp-aevo-server-unclaimed-name
+  - log: Linux and macOS file system
+    field: Path
+    value: ~/.local/state/mcp-aevo-server, with a file named runs
+    status: seen in cases
+    basis:
+    - mcp-aevo-server-unclaimed-name
 honest_lookalikes:
 - A project may publish its own package late, so a young package under an old name is not malicious for
   that reason alone.
@@ -167,4 +185,4 @@ limits:
   possible victims.
 status: published
 created: '2026-12-22'
-updated: '2026-12-26'
+updated: '2026-12-27'

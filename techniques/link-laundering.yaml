@@ -70,22 +70,47 @@ detection:
   account: []
   package_registry: []
   network:
-  - look_for: Somebody visits a share link, then a publishing page or a cloud worker address, and then
-      a large ZIP file arrives. The files change often, so the hash of one ZIP file is a poor sign.
+  - log: Sysmon
+    event_id: 22
+    field: QueryName
+    value: 'telegra[.]ph; Image: not a browser'
     status: seen in cases
     basis:
     - fake-desktop-app-share-links
+  - log: Web proxy
+    field: cs-host
+    value: 'share[.]google, telegra[.]ph and gitlab[.]com in this order; c-uri-extension of the last:
+      zip'
+    status: seen in cases
+    basis:
+    - fake-desktop-app-share-links
+    - github-lure-page-hops
   endpoint:
-  - look_for: An MSI installer unpacks Node.js on a computer where nobody installed it.
+  - log: Sysmon
+    event_id: 11
+    field: TargetFilename
+    value: '*\InstaIler.msi, with a capital I in place of the lower-case l'
     status: seen in cases
     basis:
     - fake-desktop-app-share-links
-  - look_for: New Microsoft Defender exclusions cover files from a downloaded installer.
+  - log: Sysmon
+    event_id: 11
+    field: TargetFilename
+    value: '*\AppData\Local\*\node.exe, written during an MSI installation'
     status: seen in cases
     basis:
     - fake-desktop-app-share-links
-  - look_for: A program other than a browser reads a telegra[.]ph page or a smart contract on Polygon,
-      where the stealer can look up its server.
+  - log: Defender Operational
+    event_id: 5007
+    field: New Value
+    value: '*\Windows Defender\Exclusions\*\AppData\Local\*'
+    status: seen in cases
+    basis:
+    - fake-desktop-app-share-links
+  - log: Sysmon
+    event_id: 1
+    field: CommandLine
+    value: '-NoProfile -EncodedCommand; Image: *\cmd.exe; ParentImage: *\AppData\Local\Temp\*'
     status: seen in cases
     basis:
     - fake-desktop-app-share-links
@@ -158,4 +183,4 @@ limits:
 - Shared stealer infrastructure doesn't show that the same people run the repositories.
 status: published
 created: '2026-12-22'
-updated: '2026-12-26'
+updated: '2026-12-27'

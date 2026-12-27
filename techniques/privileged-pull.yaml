@@ -69,31 +69,35 @@ variants:
 seen_in: []
 detection:
   repository:
-  - look_for: In the workflow files of your own repositories, the pull_request_target trigger stands together
-      with a checkout of the head of the pull request.
-    status: suggested
-  - look_for: A shell step of a workflow holds an expression with the title, the branch name or another
-      value that the sender of a pull request sets.
-    status: suggested
-  - look_for: A pull request from a fork has a branch name or a title with shell syntax or encoded text
-      in it, while the change itself is a single trivial line.
-    status: suggested
+  - log: Workflow file
+    field: steps.with.ref
+    value: '${{ github.event.pull_request.head.sha }} under actions/checkout; on: pull_request_target'
+    status: reported
+    source: https://www.stepsecurity.io/blog/hackerbot-claw-github-actions-exploitation
+  - log: Workflow file
+    field: steps.run
+    value: ${{ github.event.pull_request.title }} or ${{ github.head_ref }}
+    status: reported
+    source: https://wiz.io/blog/s1ngularity-supply-chain-attack
+  - log: Pull requests (GitHub API)
+    field: head.ref
+    value: ${IFS} or $(
+    status: reported
+    source: https://www.stepsecurity.io/blog/hackerbot-claw-github-actions-exploitation
   account:
-  - look_for: The GitHub audit log shows a push straight to a branch, deleted releases, a rename or a
-      change to private, minutes after a workflow ran for a pull request from a fork. In one 2026 case
-      that StepSecurity reports, the push came 19 minutes after the run.
-    status: suggested
+  - log: GitHub audit log
+    field: action
+    value: 'git.push within minutes of workflows.created_workflow_run; event: pull_request_target'
+    status: reported
+    source: https://www.stepsecurity.io/blog/hackerbot-claw-github-actions-exploitation
+  - log: GitHub audit log
+    field: action
+    value: repo.access and repo.rename on one repository, soon after a git.push by a workflow run on pull_request_target
+    status: reported
+    source: https://www.stepsecurity.io/blog/hackerbot-claw-github-actions-exploitation
   package_registry: []
-  network:
-  - look_for: A runner that handles a pull request from a fork connects to a host that the workflow does
-      not need. StepSecurity reports that every attack of the 2026 campaign depended on an outbound call
-      to one outside host.
-    status: suggested
-  endpoint:
-  - look_for: On the build runner, the log of a run for a pull request from a fork shows that a script
-      was fetched from an outside host and run in a shell. StepSecurity reports the same payload of this
-      kind in every attack of the 2026 campaign.
-    status: suggested
+  network: []
+  endpoint: []
 honest_lookalikes:
 - The trigger was made so that a workflow can label a pull request or comment on it. GitHub Security Lab
   writes that it is safe when what the pull request holds is treated as passive data and has no influence
@@ -188,4 +192,4 @@ limits:
 - It is not known how many public repositories still have such a workflow.
 status: published
 created: '2026-12-26'
-updated: '2026-12-26'
+updated: '2026-12-27'

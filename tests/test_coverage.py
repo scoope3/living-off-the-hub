@@ -80,7 +80,7 @@ class Samples(unittest.TestCase):
                     changed = copy.deepcopy(rule)
                     # A selection then fits everything, and an exception nothing.
                     changed["detection"][part] = {"Any|re": ".*" if part.startswith("selection") else "(?!)"}
-                    changed_samples = {k: [{**e, "Any": "x"} for e in v] for k, v in samples.items()}
+                    changed_samples = {k: [{**e, "Any": "x"} for e in samples[k]] for k in ("match", "no_match")}
                     self.assertTrue(wrong(changed, changed_samples))
 
 
@@ -104,15 +104,18 @@ class Off(unittest.TestCase):
                 self.assertFalse([k for k in files if k == "coverage.html" or k.startswith("rules/")])
                 for x in json.loads(files["entries.json"])["entries"]:
                     self.assertFalse({"detection", "rules", "coverage"} & set(x))
-                checks = [c["look_for"] for x in entries for slot in x["detection"].values() for c in slot]
+                checks = [text for x in entries for slot in x["detection"].values() for a in slot for text in (build.code(a["field"]), build.conditions(a["value"]))]
                 self.assertTrue(checks)
+                pages = "".join(data.decode() for name, data in files.items() if name.endswith(".html"))
+                self.assertFalse([text for text in checks if text in pages])
+                checks = []
                 checks += [t for x in entries for t in x["for_visitors"]["how_to_tell"] + x["honest_lookalikes"]]
                 for name, data in files.items():
                     page = data.decode()
                     for text in [*checks, "A Sample Rule", "sample-rule"]:
                         self.assertNotIn(build.e(text), page, name)
                         self.assertNotIn(json.dumps(text, ensure_ascii=False), page, name)
-                    for text in ("coverage.html", "<h2>Detection</h2>", "<h2>Rules</h2>", "Sigma rules", 'class="rule-facts"', "rules/index.json",
+                    for text in ("coverage.html", "<h2>Detection</h2>", "<h2>Rules</h2>", 'class="artifacts"', 'class="rule-facts"', build.HUNTS, "rules/index.json",
                                  *build.PLACES.values(), "Visible signs", "False positives"):
                         self.assertNotIn(text, page, name)
 
@@ -142,117 +145,192 @@ class Coverage(unittest.TestCase):
         self.files = build.render(self.root)
         self.page = self.files["coverage.html"].decode()
 
-    def test_every_check_is_on_the_page_under_its_place(self):
+    def sections(self, page=None):
+        return dict(re.findall(r"<section><h2>([^<]*)</h2>(.*?)</section>", page or self.page, re.S))
+
+    def rows(self, table):
+        return [dict(re.findall(r'<td data-label="([^"]*)"><div>(.*?)</div></td>', row, re.S)) for row in re.findall(r"<tr>(<td.*?)</tr>", table, re.S)]
+
+    def test_every_artifact_is_on_the_page_under_its_place(self):
         exported = {x["id"]: x["coverage"] for x in json.loads(self.files["entries.json"])["entries"]}
-        sections = dict(re.findall(r"<section><h2>([^<]*)</h2>(.*?)</section>", self.page, re.S))
+        sections = self.sections()
         self.assertEqual(set(build.PLACES), set(build.SLOT_ORDER))
-        shown = [t for slot, t in build.PLACES.items() if any(x["detection"][slot] for x in self.site.entries)]
-        self.assertEqual(list(sections)[:len(shown)], shown)
         for slot, title in build.PLACES.items():
-            groups = re.findall(r'<h3><a href="techniques/([a-z0-9-]+)\.html">.*?</h3>.*?<ul>(.*?)</ul>', sections.get(title, ""), re.S)
-            entries = [x for x in self.site.entries if x["detection"][slot]]
-            self.assertEqual([name for name, _ in groups], [x["id"] for x in entries])
-            for (_, items), x in zip(groups, entries):
-                items = re.findall(r"<li>(.*?)</li>", items, re.S)
-                self.assertEqual(len(items), len(x["detection"][slot]))
-                for item, c in zip(items, x["detection"][slot]):
-                    self.assertTrue(item.startswith(build.e(c["look_for"])))
-                    self.assertEqual("(not seen in a case yet)" in item, c["status"] == "suggested")
+            found = self.rows(sections.get(title, ""))
+            wanted = [(x, a) for x in self.site.entries for a in x["detection"][slot]]
+            for x, a in wanted:
+                ids = a.get("event_id", [])
+                row, = [r for r in found if (r["Log"], r["Field"], r["Value"]) == (build.e(a["log"]), build.code(a["field"]), build.conditions(a["value"]))
+                        and r.get("Event ID", "") == ", ".join(map(str, ids if isinstance(ids, list) else [ids]))]
+                self.assertIn(f'<a href="techniques/{x["id"]}.html">{build.e(x["name"])}</a>', row["Technique"])
+                for source in self.site.artifact_source(x, a):
+                    self.assertIn(source, row["Source"])
+            self.assertLessEqual(len(found), len(wanted))
+            for row in found:
+                self.assertTrue(all(row.get(key) for key in ("Log", "Field", "Value", "Technique", "Source")), row)
         for x in self.site.entries:
             for slot in build.SLOT_ORDER:
-                seen = [c["status"] for c in x["detection"][slot]].count("seen in cases")
-                self.assertEqual(exported[x["id"]][slot], {"seen_in_cases": seen, "suggested": len(x["detection"][slot]) - seen})
+                seen = [a["status"] for a in x["detection"][slot]].count("seen in cases")
+                self.assertEqual(exported[x["id"]][slot], {"seen_in_cases": seen, "reported": len(x["detection"][slot]) - seen})
             self.assertEqual(exported[x["id"]]["rules"], len(x.get("rules", [])))
+
+    def test_the_same_artifact_of_two_techniques_is_one_row(self):
+        one, two = [x for x in self.site.entries if not library.from_report(x)][:2]
+        rows = lambda x: [{"log": "Sysmon", "event_id": [12, 13], "field": "TargetObject", "value": "*\\sample; Image: *\\sample.exe", "status": "seen in cases",
+                           "basis": [x["seen_in"][0]["case"]]}, {"log": "Another log", "field": "a", "value": "b", "status": "seen in cases", "basis": [x["seen_in"][0]["case"]]}]
+        for x in (one, two):
+            x["detection"] = {**x["detection"], "endpoint": rows(x)}
+        table = self.site.artifacts([one, two], "endpoint", technique=True)
+        other, row = self.rows(table)
+        self.assertNotIn("Event ID", other)
+        self.assertIn("<td></td>", table)
+        self.assertEqual(row["Event ID"], "12, 13")
+        self.assertEqual(row["Value"], "<code>*\\<wbr>sample</code><br><code>Image: *\\<wbr>sample.exe</code>")
+        self.assertEqual(build.code("commit.author.name"), "<code>commit.<wbr>author.<wbr>name</code>")
+        self.assertEqual(build.code("/a/b or /c.txt"), "<code>/a/<wbr>b or /c.txt</code>")
+        self.assertTrue(all(f'techniques/{x["id"]}.html' in row["Technique"] for x in (one, two)))
+        self.assertNotIn(">Technique<", self.site.artifacts([one], "endpoint"))
+        for x in (one, two):
+            x["detection"]["endpoint"].pop(0)
+        self.assertNotIn("Event ID", self.site.artifacts([one, two], "endpoint"))    # no row has one
 
     def test_the_headings_are_the_ones_of_the_trade(self):
         self.assertEqual(list(build.PLACES.values()), ["Endpoint Artifacts", "Network Artifacts", "Repository Artifacts",
-                                                       "Account and Audit Log Artifacts", "Package Registry Artifacts"])
-        self.assertEqual(re.findall(r"<h2>([^<]*)</h2>", self.page), [t for slot, t in build.PLACES.items()
-                                                                    if any(x["detection"][slot] for x in self.site.entries)])
+                                                       "Account Artifacts", "Package Registry Artifacts"])
+        self.assertEqual((build.RULES, build.HUNTS), ("Detections", "Threat Hunting"))
+        self.assertIn('<div class="intro"><h1>Detection</h1><p>', self.page)
+        self.assertEqual(re.findall(r"<h2>([^<]*)</h2>", self.page), ["Detections"] + [t for slot, t in build.PLACES.items()
+                                                                                       if any(x["detection"][slot] for x in self.site.entries)])
         for name, data in self.files.items():
             for old in ("On the device", "In DNS, proxy and firewall logs", "On the repository", "On the GitHub account", "On the package page",
-                        "Look-alikes", "What to look for"):
+                        "Look-alikes", "What to look for", "Visible signs", "Account and Audit Log Artifacts"):
                 self.assertNotIn(old, data.decode(), name)
 
-    def test_a_rule_stands_first_under_its_place_with_its_facts(self):
+    def test_the_page_says_once_what_was_not_tested(self):
+        rows, rules = "The artifacts in the tables were not run against logs.", "All rules are experimental and were not tested on recorded events of an attack."
+        shown = {name for name, data in self.files.items() if data.decode().count(rows) == 1}
+        self.assertEqual(shown, {"coverage.html"} | {f'techniques/{x["id"]}.html' for x in self.site.entries if any(x["detection"].values()) or x.get("rules")})
+        for name in self.site.rules:
+            measured, status = self.site.measured[name], self.site.rule_data[name]["status"]
+            self.site.measured[name], self.site.rule_data[name]["status"] = {**measured, "attack_events": "none"}, "experimental"
+            self.addCleanup(self.site.measured.__setitem__, name, measured)
+        self.assertEqual(self.site.testing([name]), f"{rules} {rows}")
+        self.site.measured[name] = {**self.site.measured[name], "attack_events": {"matched": 1, "of": 1}}
+        self.assertEqual(self.site.testing([name]), rows)
+        self.assertEqual(self.site.testing([]), rows)
+
+    def test_a_rule_has_its_facts_and_its_logic(self):
         technique, case = test_rules.TECHNIQUE, test_rules.CASE
         name = build.e(next(x["name"] for x in self.site.entries if x["id"] == technique))
         address = build.e(f'{self.site.config["cases_url"]}/cases/{case}/index.md')
-        facts = (f'<dl class="rule-facts"><div><dt>Technique</dt><dd><a href="techniques/{technique}.html">{name}</a></dd></div>'
+        used = f'<div><dt>Technique</dt><dd><a href="techniques/{technique}.html">{name}</a></dd></div>'
+        facts = (f'<dl class="rule-facts">{used}'
                  f'<div><dt>Case</dt><dd><a href="{address}" rel="noopener noreferrer">{build.e(self.site.config["cases"][case])}</a></dd></div>'
-                 '<div><dt>Log source</dt><dd>PowerShell script-block logs (event 4104)</dd></div><div><dt>Level</dt><dd>high</dd></div>'
+                 '<div><dt>Log</dt><dd>PowerShell Operational</dd></div><div><dt>Event ID</dt><dd>4104</dd></div><div><dt>Level</dt><dd>high</dd></div>'
                  '<div><dt>ATT&amp;CK</dt><dd><a href="https://attack.mitre.org/techniques/T1059/001/" rel="noopener noreferrer">T1059.001</a></dd></div>'
-                 '<div><dt>Status</dt><dd>test</dd></div></dl>')
-        rule = (f'<h3>Sigma rules</h3><ul class="rules"><li><h4>A Sample Rule</h4>{facts}'
-                '<p><a href="rules/sample-rule.yml" download>Download<span class="sr"> the rule A Sample Rule</span></a></p></li></ul>')
-        self.assertIn(f'<section><h2>Endpoint Artifacts</h2>{rule}<h3><a href="techniques/', self.page)
-        self.assertEqual(self.page.count("<h4>"), 1)    # a rule is listed once, and its text is not on this page
-        self.assertNotIn("A line for the tests.", self.page)
-        self.assertNotIn("<pre", self.page)
-        self.assertIn('<p>The rules are also listed <a href="rules/index.json">as JSON</a>.</p>', self.page)
+                 f'<div><dt>Status</dt><dd>test</dd></div><div><dt>Tested</dt><dd>{test_rules.TESTED}</dd></div></dl>')
+        logic = build.e(build.detection_block(test_rules.PLACED))
+        rest = ('<details open><summary>Detection logic<span class="sr">: A Sample Rule</span></summary>'
+                f'<pre tabindex="0" role="region" aria-label="A Sample Rule"><code>{logic}</code></pre></details>'
+                '<p><a href="%srules/sample-rule.yml" download>Download<span class="sr"> the rule A Sample Rule</span></a></p></li></ul>')
+        self.assertEqual(self.sections()["Detections"], f'<ul class="rules"><li><h3>A Sample Rule</h3><p>A line for the tests.</p>{facts}{rest % ""}')
+        self.assertIn('<p><a href="rules/index.json">Rules as JSON</a></p>', self.page)
         # On the page of its technique the same facts stand without the technique, and the links start one folder up.
         page = self.files[f"techniques/{technique}.html"].decode()
-        own = facts.replace(f'<div><dt>Technique</dt><dd><a href="techniques/{technique}.html">{name}</a></dd></div>', "")
-        self.assertIn(f"<h3>Sigma rules</h3><h4>A Sample Rule</h4><p>A line for the tests.</p>{own}<details>", page)
+        self.assertIn(f'<h3>Detections</h3><ul class="rules"><li><h4>A Sample Rule</h4><p>A line for the tests.</p>{facts.replace(used, "")}{rest % "../"}', page)
 
-    def test_a_rule_for_network_logs_stands_under_the_network_heading(self):
+    def test_the_level_and_the_log_decide_where_a_rule_stands(self):
         path = self.root / "rules/sample-rule.yml"
-        for category, title in (("network_connection", "Network Artifacts"), ("dns_query", "Network Artifacts"), ("proxy", "Network Artifacts"),
-                                ("process_creation", "Endpoint Artifacts"), ("registry_event", "Endpoint Artifacts")):
+        samples = self.root / "tests/samples/sample-rule.yaml"
+        for level, heading in (("critical", "Detections"), ("medium", "Detections"), ("low", "Threat Hunting"), ("informational", "Threat Hunting")):
+            with self.subTest(level):
+                path.write_text(test_rules.PLACED.replace("level: high", f"level: {level}"), encoding="utf-8")
+                self.assertEqual([t for t, text in self.sections(build.Site(self.root).coverage_page()).items() if "<h3>A Sample Rule</h3>" in text], [heading])
+                listed = json.loads(build.render(self.root)["rules/index.json"])["rules"][0]
+                self.assertEqual(listed["kind"], "threat hunting" if heading == "Threat Hunting" else "detection")
+        samples.write_text(test_rules.SAMPLES.replace("  ordinary_scripts: {hits: 0, of: 8011}\n", ""), encoding="utf-8")
+        for category, place in (("network_connection", "network"), ("dns_query", "network"), ("proxy", "network"),
+                                ("process_creation", "endpoint"), ("registry_event", "endpoint")):
             with self.subTest(category):
                 path.write_text(test_rules.PLACED.replace("category: ps_script", f"category: {category}"), encoding="utf-8")
                 self.assertEqual(check.run(self.root)[0], [])
-                sections = dict(re.findall(r"<section><h2>([^<]*)</h2>(.*?)</section>", build.Site(self.root).coverage_page(), re.S))
-                self.assertEqual([t for t, text in sections.items() if "<h4>A Sample Rule</h4>" in text], [title])
-                self.assertTrue(sections[title].startswith("<h3>Sigma rules</h3>"))
                 listed = json.loads(build.render(self.root)["rules/index.json"])["rules"][0]
-                self.assertEqual(listed["place"], "network" if title.startswith("Network") else "endpoint")
-                self.assertEqual(listed["log"], build.LOGS.get(category, category))
+                self.assertEqual((listed["place"], listed["log"]), (place, build.LOGS.get(category, [category])[0]))
 
     def test_the_detection_of_a_technique_starts_with_its_rules(self):
         for x in self.site.entries:
             page = self.files[f'techniques/{x["id"]}.html'].decode()
             section = page.partition("<h2>Detection</h2>")[2].partition("<h2>")[0]
-            headings = re.findall(r"<h3>([^<]*)</h3>", section)
             places = [title for slot, title in build.PLACES.items() if x["detection"][slot]]
-            self.assertEqual(headings, (["Sigma rules"] if x.get("rules") else []) + places + ["Visible signs", "False positives"])
-            for text in x["for_visitors"]["how_to_tell"] + x["honest_lookalikes"]:
-                self.assertIn(f"<li>{build.e(text)}</li>", section)
-            self.assertNotIn("<h2>Rules</h2>", page)
+            rules = bool(x.get("rules"))
+            self.assertEqual(re.findall(r"<h3>([^<]*)</h3>", section), ["Detections"] * rules + places + ["False positives"] * rules)
+            if rules:
+                self.assertIn("<h3>False positives</h3><ul><li>Test scripts</li></ul>", section)
+            for text in x["for_visitors"]["how_to_tell"] + x["honest_lookalikes"]:    # they stay in the file of the entry
+                self.assertFalse([name for name, data in self.files.items() if build.e(text) in data.decode()])
         self.assertEqual([x["id"] for x in self.site.entries if x.get("rules")], [test_rules.TECHNIQUE])
+        x["detection"] = {slot: [] for slot in build.SLOT_ORDER}    # an entry without a rule and an artifact has no such section
+        self.assertNotIn("<h2>Detection</h2>", self.site.entry({**x, "rules": []}))
 
-    def test_names_and_checks_are_escaped(self):
+    def test_names_and_values_are_escaped(self):
         x = next(x for x in self.site.entries if x["detection"]["network"])
-        x["name"] = x["detection"]["network"][0]["look_for"] = "<b>bold</b>"
+        x["name"] = "<b>bold</b>"
+        x["detection"]["network"][0].update(log="<b>bold</b>", field="<b>bold</b>", value="<b>bold</b>; Image: <b>bold</b>")
         for page in (self.site.coverage_page(), self.site.entry(x)):
             self.assertNotIn("<b>", page)
-            self.assertIn("&lt;b&gt;bold", page)
+            self.assertGreaterEqual(page.count("&lt;b&gt;bold"), 5)
 
-    def test_the_page_has_no_counts_or_gaps(self):
-        for word in ("<table", " seen<", " suggested<", ">gap<", ">none<"):
-            self.assertNotIn(word, self.page)
+    def test_what_a_field_and_a_value_may_hold(self):
+        config = self.site.config
+        found = lambda text: [p.split("]")[0][1:] for p in check.artifact_text_problems("x", text, config)]
+        for text in (r"*\Temp\sample.exe; ParentImage: *\python.exe", "commit.author.name", "repo.create", "github.event.pull_request.title", "README.md",
+                     r"*\fix.zip", "*/workflows/*", "/tmp/a_b/c.txt.bak", "api[.]github[.]com", "actions/checkout", "*/encrypted/1.zip",
+                     r"*\pl.py", "repo.access and repo.rename, soon after a git.push", "steps.with.ref: main"):
+            with self.subTest(text):
+                self.assertEqual(found(text), [])
+        for text, tag in (("evil.com", "live address"), (r"*\evil.com", "live address"), ("evil.zip", "live address"), ("evil.cc.exe", "live address"),
+                          ("evil.com/fix.zip", "live address"), ("repo.evil.com", "live address"), ("git.io", "live address"), ("192.0.2.7", "live address"),
+                          ("https://evil[.]com", "live address"), ("someone(at)users[.]example", "e-mail"), (test_rules.WALLET, "wallet"), ("by @some-user", "name"),
+                          ("some-user/free-tool", "name"), ("*some-user/free-tool", "name"), ("~/.local/state/x-1/y", "name"), ("*github[.]com/someone", "name"), ("irm x | iex", "command"), ("irm, iex", "command"), ("iex", "command"),
+                          *((name, "live address") for name in ("files.badhost.info/x", "time.evil.info", "events.payload.online", "git.push.evil.info", "git.push/x",
+                                                               "git.push:8080", "x.git.push", "steps.run.evil.info", "steps.running", "*evilhost.zip", "/evilhost.zip",
+                                                               r"\evilhost.sh", r"*\evilhost.sh", "*evilhost.exe", "*README.md", "evilhost.zip/x", "*/evilhost.zip:80", "evil.php:80", "evil.js/x")),
+                          *((line, "command") for line in ("npx evilpkg", "npm install evilpkg", "pip install evilpkg", "git clone x", "bash -c x",
+                                                           "powershell -e x", "Image: *; CommandLine: npx evilpkg"))):
+            with self.subTest(text):
+                self.assertIn(tag, found(text))
+        self.assertEqual(found("a\nb"), ["detection"])
 
-    def test_a_technique_page_shows_its_checks_by_place(self):
-        for x in self.site.entries:
-            page = self.files[f'techniques/{x["id"]}.html'].decode()
-            self.assertNotIn("<h2>Coverage</h2>", page)
-            for slot, title in build.PLACES.items():
-                self.assertEqual(f"<h3>{title}</h3>" in page, bool(x["detection"][slot]))
-                for c in x["detection"][slot]:
-                    self.assertIn(f"<li>{build.e(c['look_for'])}", page)
-
-    def test_techniques_without_a_rule_are_named(self):
-        named = self.page.partition("Techniques without a Sigma rule: ")[2].partition("</p>")[0]
-        self.assertEqual(set(re.findall(r'techniques/([a-z0-9-]+)\.html', named)),
-                         {x["id"] for x in self.site.entries if not x.get("rules")})
+    def test_each_fault_in_an_artifact_is_named(self):
+        path = self.root / "techniques" / f"{test_rules.TECHNIQUE}.yaml"
+        entry = library.read_yaml(path)
+        good = {"log": "Sysmon", "event_id": 13, "field": "TargetObject", "value": "sample", "status": "seen in cases", "basis": [test_rules.CASE]}
+        other = next(case for case in self.site.config["cases"] if case not in {s["case"] for s in entry["seen_in"]})
+        report = entry["earliest_public_report"].get("url") or entry["references"][0]["url"]
+        reported = {**{k: v for k, v in good.items() if k != "basis"}, "status": "reported", "source": report}
+        def problems(artifact):
+            path.write_text(yaml.safe_dump({**entry, "detection": {**entry["detection"], "endpoint": [artifact]}}, sort_keys=False), encoding="utf-8")
+            return check.examine(self.root)[0]
+        for artifact in (good, reported, {**good, "event_id": [12, 13]}, {k: v for k, v in good.items() if k != "event_id"}):
+            self.assertEqual(problems(artifact), [])
+        for label, (words, change) in {
+                "text as id": ("event_id: fits none", {"event_id": "13"}), "yes as id": ("event_id: fits none", {"event_id": True}),
+                "no id": ("event_id: fits none", {"event_id": 0}), "list of one": ("event_id: fits none", {"event_id": [13]}),
+                "sentence of old": ("'look_for' is not known", {"look_for": "x"}), "old status": ("closed list", {"status": "suggested"}),
+                "long value": ("longer than 200", {"value": "a " * 101}), "two sources": ("has no source", {"source": report}),
+                "case of another technique": (f"{other!r} is not a case under seen_in", {"basis": [other]}),
+                "live host": ("'evil.com' is not defanged", {"value": "evil.com"})}.items():
+            with self.subTest(label):
+                found = problems({**good, **change})
+                self.assertEqual(len(found), 1, found)
+                self.assertIn(words, found[0])
+                self.assertIn("detection.endpoint[1]", found[0])
 
     @unittest.skipUnless(sigma, "left to the library tests, because a failure in the website job would stop the feeds")
-    def test_every_rule_is_listed_with_its_log(self):
-        for name, path in self.site.rules.items():
-            rule = library.read_yaml(path)
-            self.assertIn(f"<h4>{build.e(rule['title'])}</h4>", self.page)
-            self.assertIn(f'href="rules/{name}.yml" download', self.page)
-            self.assertIn(rule["logsource"]["category"], build.LOGS)
+    def test_every_rule_here_has_a_known_log(self):
+        for path in (ROOT / "rules").glob("*.yml"):
+            self.assertIn(library.read_yaml(path)["logsource"]["category"], build.LOGS)
+            self.assertEqual(check.gate(ROOT, path), "")
 
     def test_the_link_to_the_feeds_needs_the_feeds(self):
         self.assertNotIn("indicators.html", self.page)

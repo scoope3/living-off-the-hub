@@ -63,34 +63,49 @@ variants:
 seen_in: []
 detection:
   repository:
-  - look_for: In the Python files of a copy, look for a call to exec whose argument starts with Fernet,
-      requests, __import, bytes or compile. Apiiro says to search for these patterns and to investigate
-      every match.
-    status: suggested
-  - look_for: A line of code ends in a long run of spaces with more code after it. In the example that
-      Trend Micro shows, the added call sat after 521 spaces, which pushed it off the screen.
-    status: suggested
-  - look_for: The fork counter of a repository shows thousands of forks and its fork list shows none.
-      Apiiro gives this as a trace of automatic forks that GitHub had removed.
-    status: suggested
-  - look_for: The README holds download buttons in place of technical content, and every link in it leads
-      to the same ZIP archive, which sits deep in the folders of the repository. Hexastrike found one
-      such archive in each of the 109 copies it identified in 2026.
-    status: suggested
+  - log: Python files
+    field: Code
+    value: exec(Fernet, exec(requests, exec(__import, exec(bytes or exec(compile
+    status: reported
+    source: https://apiiro.com/blog/malicious-code-campaign-github-repo-confusion-attack
+  - log: Python files
+    field: Code
+    value: hundreds of spaces in one line, then ;exec(
+    status: reported
+    source: https://www.trendmicro.com/en_gb/research/23/j/infection-techniques-across-supply-chains-and-codebases.html
+  - log: ZIP file in the repository
+    field: File names
+    value: lua51.dll or a LuaJIT program beside a .bat or .cmd file
+    status: reported
+    source: https://hexastrike.com/resources/blog/threat-intelligence/cloned-loaded-and-stolen-how-109-fake-github-repositories-delivered-smartloader-and-stealc/
   account: []
   package_registry: []
   network:
-  - look_for: A Python tool cloned from GitHub sends unexpected web requests to an unknown domain. Trend
-      Micro reports that the hidden call fetched the next stage from the attacker's server with a web
-      request, and advises to monitor outgoing requests.
-    status: suggested
+  - log: Sysmon
+    event_id: 22
+    field: QueryName
+    value: '*.drpc[.]org; Image: not a browser or a wallet'
+    status: reported
+    source: https://hexastrike.com/resources/blog/threat-intelligence/cloned-loaded-and-stolen-how-109-fake-github-repositories-delivered-smartloader-and-stealc/
   endpoint:
-  - look_for: On developer computers, look for local copies of repositories that automate actions on social
-      platforms, of bots and of gaming tools. Apiiro advises to check for them and to remove them.
-    status: suggested
-  - look_for: A Python process writes a script into the application data folder of the user and starts
-      it without a window. Trend Micro describes this as the second stage of the infection.
-    status: suggested
+  - log: Sysmon
+    event_id: 11
+    field: TargetFilename
+    value: '*\AppData\Roaming\pl.py'
+    status: reported
+    source: https://www.trendmicro.com/en_gb/research/23/j/infection-techniques-across-supply-chains-and-codebases.html
+  - log: Sysmon
+    event_id: 11
+    field: TargetFilename
+    value: '*\Start Menu\Programs\Startup\*.py'
+    status: reported
+    source: https://www.trendmicro.com/en_gb/research/23/j/infection-techniques-across-supply-chains-and-codebases.html
+  - log: Security
+    event_id: 4698
+    field: TaskContent
+    value: a program under \AppData\Local\ with .txt, .log or raw[.]githubusercontent[.]com in its arguments
+    status: reported
+    source: https://hexastrike.com/resources/blog/threat-intelligence/cloned-loaded-and-stolen-how-109-fake-github-repositories-delivered-smartloader-and-stealc/
 honest_lookalikes:
 - Cloning open source repositories is a common practice that developers are encouraged to follow, so a
   copy under the same name is not malicious for that reason alone.
@@ -188,4 +203,4 @@ limits:
   does not say how many of the 109 repositories GitHub removed.
 status: published
 created: '2026-12-26'
-updated: '2026-12-26'
+updated: '2026-12-27'

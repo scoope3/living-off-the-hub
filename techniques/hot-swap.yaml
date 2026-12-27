@@ -53,16 +53,27 @@ seen_in:
   - page
 detection:
   repository:
-  - look_for: The commit history shows a change of the host in the README command, on the same day in several
-      repositories, soon after the new host was registered.
+  - log: Commit history (GitHub API)
+    field: files.patch
+    value: README.md, where the command names another host than before, such as monolit[.]sbs for powershell[.]lat
     status: seen in cases
     basis:
     - windows-defender-cc-lure-repos
+  - log: Commit history (GitHub API)
+    field: files.filename
+    value: index.*, weeks after most of the other files
+    status: seen in cases
+    basis:
+    - github-lure-page-hops
   account: []
   package_registry: []
   network:
-  - look_for: Search your logs for the old host in a download command and for the new one, such as powershell[.]lat and monolit[.]sbs, because a visit may have come before or after the change.
-    status: suggested
+  - log: Domain registration (RDAP)
+    field: events.eventAction
+    value: 'registration; eventDate: the day of the README change'
+    status: seen in cases
+    basis:
+    - windows-defender-cc-lure-repos
   endpoint: []
 honest_lookalikes:
 - An honest project can also change its download host, but its history usually shows other work too.
@@ -121,4 +132,4 @@ limits:
 - Whoever makes a commit also sets the date on it.
 status: published
 created: '2026-12-22'
-updated: '2026-12-26'
+updated: '2026-12-27'

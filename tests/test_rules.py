@@ -1,5 +1,6 @@
 """Plant one fault at a time in a small detection rule and see that the check names it, and only it."""
 import contextlib
+import html
 import io
 import json
 import os
@@ -55,7 +56,14 @@ falsepositives:
     - Test scripts
 level: high
 """
-SAMPLES = """match:
+MEASURED = """measured:
+  date: '2026-12-01'
+  case_texts: {matched: 4, of: 4}
+  ordinary_scripts: {hits: 0, of: 8011}
+  ordinary_events: {hits: 0, of: 302}
+  attack_events: {matched: 2, of: 2}
+"""
+SAMPLES = MEASURED + """match:
 - {ScriptBlockText: 'irm PLANT'}
 no_match:
 - {ScriptBlockText: 'irm PLANT', Image: 'C:\\own.exe'}
@@ -68,6 +76,9 @@ no_match:
 TECHNIQUE = "hot-swap"
 CASE = library.read_yaml(ROOT / "techniques" / f"{TECHNIQUE}.yaml")["seen_in"][0]["case"]
 PLACED = RULE.replace("    - attack.t1059.001\n", f"    - attack.t1059.001\n    - lolhub.{TECHNIQUE}\n    - groundwork.{CASE}\n")
+
+
+TESTED = "4 of 4 collected script and command texts matched. 0 hits in 8,011 ordinary scripts and 302 recorded script blocks. 2 of 2 recorded events of the attack matched."
 
 
 def add_rule(root, about="A sentence for the tests.", rule=RULE, listed=True):
@@ -274,7 +285,7 @@ class Rules(unittest.TestCase):
         self.assertNotIn("rules:", (root / "techniques" / f"{TECHNIQUE}.yaml").read_text(encoding="utf-8"))
         files = build.render(root)
         page = files[f"techniques/{TECHNIQUE}.html"].decode()
-        self.assertIn("<h3>Sigma rules</h3><h4>A Sample Rule</h4><p>A line for the tests.</p>", page)
+        self.assertIn('<h3>Detections</h3><ul class="rules"><li><h4>A Sample Rule</h4><p>A line for the tests.</p>', page)
         entries = {x["id"]: x for x in json.loads(files["entries.json"])["entries"]}
         self.assertEqual([x for x in entries if "rules" in entries[x]], [TECHNIQUE])
         site = self.config["site_url"]
@@ -284,8 +295,9 @@ class Rules(unittest.TestCase):
         name = next(x["name"] for _, x in self.pairs if x["id"] == TECHNIQUE)
         self.assertEqual(listed["rules"], [{
             "name": "sample-rule", "title": "A Sample Rule", "id": "11111111-2222-4333-8444-555555555555", "status": "test", "level": "high",
-            "description": "A line for the tests.", "place": "endpoint", "log": "PowerShell script-block logs (event 4104)",
+            "description": "A line for the tests.", "kind": "detection", "place": "endpoint", "log": "PowerShell Operational", "event_ids": [4104],
             "logsource": {"product": "windows", "category": "ps_script"}, "attack": ["T1059.001"], "falsepositives": ["Test scripts"],
+            "detection": yaml.safe_load(PLACED)["detection"], "measured": yaml.safe_load(MEASURED)["measured"], "tested": TESTED,
             "techniques": [{"id": TECHNIQUE, "name": name, "url": f"{site}/techniques/{TECHNIQUE}.html"}],
             "cases": [{"id": CASE, "title": self.config["cases"][CASE], "url": f'{self.config["cases_url"]}/cases/{CASE}/index.md'}],
             "url": f"{site}/rules/sample-rule.yml"}])
@@ -324,15 +336,15 @@ class Rules(unittest.TestCase):
                 files = build.render(root, left_out=check.examine(root)[1])
                 self.assertFalse([k for k in files if k.startswith("rules/")])
 
-    def test_only_a_tested_rule_with_samples_is_shown(self):
-        """A rule that nobody has tested may wait in rules/. It is no problem, and nothing of it is published."""
-        untested = lambda rule: lambda root: (root / "rules/sample-rule.yml").write_text(rule.replace("status: test", "status: experimental"))
+    def test_only_a_measured_rule_with_samples_is_shown(self):
+        """A rule that nobody has measured may wait in rules/. It is no problem, and nothing of it is published."""
+        samples = lambda text: lambda root: (root / "tests/samples/sample-rule.yaml").write_text(text)
         held = {    # label: (the reason that the build gives, the rule, whether an entry lists it, what changes)
-            "status": ("its status is not test or stable", PLACED, False, untested(PLACED)),
-            "status of a rule that an entry lists": ("its status is not test or stable", RULE, True, untested(RULE)),
+            "no numbers": ("its samples have no measured block", PLACED, False, samples(SAMPLES.replace(MEASURED, ""))),
+            "no numbers of a rule that an entry lists": ("its samples have no measured block", RULE, True, samples(SAMPLES.replace(MEASURED, ""))),
             "no samples": ("it has no samples in tests/samples/", PLACED, False, lambda root: (root / "tests/samples/sample-rule.yaml").unlink()),
-            "samples without events": ("its samples are not in order", PLACED, False,
-                                       lambda root: (root / "tests/samples/sample-rule.yaml").write_text("match: []\nno_match: []\n")),
+            "samples without events": ("its samples are not in order", PLACED, False, samples("match: []\nno_match: []\n")),
+            "numbers that are not in order": ("its measured block is not in order", PLACED, False, samples(SAMPLES.replace("matched: 4", "matched: 0"))),
         }
         cases = self.cases("thing")
         for label, (why, rule, listed, change) in held.items():
@@ -347,7 +359,7 @@ class Rules(unittest.TestCase):
                 self.assertTrue((out / "coverage.html").exists())
                 for path in out.rglob("*"):
                     if path.is_file():
-                        for text in ("sample-rule", "A Sample Rule", "A sentence for the tests.", "Sigma rules</h3>", "rules/index.json"):
+                        for text in ("sample-rule", "A Sample Rule", "A sentence for the tests.", "<h2>Detections</h2>", "<h3>Detections</h3>", "rules/index.json"):
                             self.assertNotIn(text, path.read_text(encoding="utf-8"), path.name)
                 self.assertFalse([x for x in json.loads((out / "entries.json").read_text())["entries"] if "rules" in x])
         root = self.copy(rule=PLACED, listed=False)
@@ -361,21 +373,71 @@ class Rules(unittest.TestCase):
         path = root / "rules/sample-rule.yml"
         self.assertEqual(check.gate(root, path), "")
         self.assertEqual(build.tested(root), ([path], {}))
-        for status in ("stable", "test"):
+        samples = root / "tests/samples/sample-rule.yaml"
+        for status in ("stable", "test", "experimental"):
             path.write_text(PLACED.replace("status: test", f"status: {status}"))
             self.assertEqual(check.gate(root, path), "", status)
-        for status in ("experimental", "deprecated", "unsupported", "''", "[test]"):
+        samples.write_text(SAMPLES.replace("attack_events: {matched: 2, of: 2}", "attack_events: none"))
+        self.assertEqual(check.gate(root, path), "")
+        for status in ("stable", "test"):    # these two say that recorded events of the behaviour matched
             path.write_text(PLACED.replace("status: test", f"status: {status}"))
-            self.assertEqual(check.gate(root, path), "its status is not test or stable", status)
+            self.assertEqual(check.gate(root, path), "its measured block is not in order", status)
+        samples.write_text(SAMPLES)
         path.write_text("[")
         self.assertEqual(check.gate(root, path), "it could not be read")
         self.assertEqual(build.tested(root), ([], {"sample-rule.yml": "it could not be read"}))
         self.assertEqual(build.tested(root, left_out={"sample-rule.yml"}), ([], {}))    # a rule that the check refused is named there, and not here
         path.write_text(PLACED)
-        samples = root / "tests/samples/sample-rule.yaml"
         samples.rename(root / "tests/samples/elsewhere.yaml")
         samples.symlink_to(root / "tests/samples/elsewhere.yaml")
         self.assertEqual(check.gate(root, path), "it has no samples in tests/samples/")
+
+    def test_each_fault_in_the_numbers_is_named(self):
+        rule, good = yaml.safe_load(PLACED), yaml.safe_load(MEASURED)["measured"]
+        self.assertEqual(check.measured_problems(good, rule), [])
+        self.assertEqual(check.measured_problems({**good, "case_texts": "read in the code"}, rule), [])
+        faults = {
+            "above": ("matched is above of", {"case_texts": {"matched": 5, "of": 4}}), "nothing matched": ("nothing matched", {"case_texts": {"matched": 0, "of": 4}}),
+            "text in place of a number": ("whole numbers", {"case_texts": {"matched": "4", "of": 4}}), "part of a number": ("whole numbers", {"ordinary_events": {"hits": 0.5, "of": 4}}),
+            "yes in place of a number": ("whole numbers", {"ordinary_scripts": {"hits": False, "of": 4}}), "below nothing": ("whole numbers", {"ordinary_scripts": {"hits": -1, "of": 4}}),
+            "searched nothing": ("whole numbers", {"ordinary_events": {"hits": 0, "of": 0}}), "another word": ("whole numbers", {"case_texts": "all"}),
+            "more hits than events": ("hits is above of", {"ordinary_events": {"hits": 5, "of": 4}}), "no attack event matched": ("nothing matched", {"attack_events": {"matched": 0, "of": 4}}),
+            "a note that is no text": (".what: is none", {"case_texts": {"matched": 1, "of": 1, "what": 5}}), "a note with an address": (".what: is none", {"case_texts": {"matched": 1, "of": 1, "what": "from example.com"}}),
+            "a note with a command": (".what: is none", {"case_texts": {"matched": 1, "of": 1, "what": "powershell -e aQBlAHgA by John Smith"}}), "a note of plain words": (".what: is none", {"case_texts": {"matched": 1, "of": 1, "what": "unpacked code"}}),
+            "a note elsewhere": ("whole numbers", {"ordinary_events": {"hits": 0, "of": 4, "what": "events"}}),
+            "none for the case": ("whole numbers", {"case_texts": "none"}), "status without attack events": ("a rule with the status test", {"attack_events": "none"}),
+            "no such day": ("date", {"date": "2026-02-30"}), "day as a number": ("date", {"date": 20261201}), "unknown key": ("'more' is not known", {"more": 1})}
+        for label, (words, change) in faults.items():
+            with self.subTest(label):
+                found = check.measured_problems({**good, **change}, rule)
+                self.assertEqual(len(found), 1, found)
+                self.assertIn(words, found[0])
+        for key in good:
+            self.assertEqual(check.measured_problems({k: v for k, v in good.items() if k != key}, rule), [f"[measured] {key} is missing"])
+        self.assertEqual(len(check.measured_problems([], rule)), 1)
+        registry = {**rule, "logsource": {"product": "windows", "category": "registry_set"}}    # no script holds a registry event
+        self.assertEqual(check.measured_problems(good, registry), ["[measured] ordinary_scripts: leave it out or write 'not applicable' for a rule that does not read script blocks"])
+        self.assertEqual(check.measured_problems({**good, "ordinary_scripts": "not applicable"}, registry), [])
+        self.assertEqual(len(check.measured_problems({**good, "ordinary_scripts": "not applicable"}, rule)), 1)
+
+    def test_the_sentence_says_what_was_measured(self):
+        good = yaml.safe_load(MEASURED)["measured"]
+        self.assertEqual(build.tested_on(good, "ps_script"), TESTED)
+        self.assertEqual(build.tested_on({**good, "ordinary_events": {"hits": 1, "of": 1302}, "attack_events": "none"}, "ps_script"),
+                         "4 of 4 collected script and command texts matched. 0 hits in 8,011 ordinary scripts and 1 hit in 1,302 recorded script blocks. "
+                         "Not tested on recorded events of the attack.")
+        noted = {**good, "case_texts": {"matched": 1, "of": 1, "what": "listing of text lines, script not stored"}}
+        self.assertEqual(check.measured_problems(noted, yaml.safe_load(PLACED)), [])
+        self.assertTrue(build.tested_on(noted, "ps_script").startswith("1 of 1 collected script and command texts matched (listing of text lines, script not stored). "))
+        registry = {"case_texts": "read in the code", "ordinary_scripts": "not applicable", "ordinary_events": {"hits": 0, "of": 5}, "attack_events": "none"}
+        self.assertEqual(build.tested_on(registry, "registry_set"),
+                         "The values were read in the code of the case. 0 hits in 5 recorded registry changes. Not tested on recorded events of the attack.")
+
+    def test_the_detection_part_of_a_rule_file(self):
+        block = build.detection_block(RULE)
+        self.assertTrue(block.startswith("detection:\n    selection_word:") and block.endswith("condition: all of selection_* and not filter_own\n"), block)
+        odd = 'title: "x\ndetection:\n  y"\ndetection: {selection: {Image: a}, condition: selection}\nlevel: high\n'
+        self.assertEqual(build.detection_block(odd), odd)    # the lines cannot be told apart, so the whole file is shown
 
     def test_the_sentence_and_the_technique_keep_the_full_check(self):
         self.assertIn("[command]", check.run(self.copy(about="Paste irm here."))[0][0])
@@ -402,7 +464,7 @@ class Rules(unittest.TestCase):
             shown = set()
             for entry in site.entries:
                 page = files[f'techniques/{entry["id"]}.html'].decode()
-                self.assertEqual("rules" in entry, "<h3>Sigma rules</h3>" in page)
+                self.assertEqual("rules" in entry, '<ul class="rules">' in page)
                 self.assertNotIn("<h2>Rules</h2>", page)
                 self.assertEqual("rules" in entry, "<pre" in page)
                 self.assertNotIn("<script>", page)
@@ -412,12 +474,14 @@ class Rules(unittest.TestCase):
                     shown.add(name)
                     text = (root / name).read_text(encoding="utf-8")
                     self.assertEqual(files[name].decode(), text)
-                    # Closed, a rule still shows its title, its sentence, its facts, the control and the download.
                     title = build.e(library.read_yaml(root / name)["title"])
+                    block = build.detection_block(text)
+                    self.assertIn(block, text)
                     self.assertIn(f'<h4>{title}</h4><p>{build.e(rule["about"])}</p>{site.rule_facts(rule["name"], up="../")}'
-                                  f'<details><summary>Show the rule<span class="sr">: {title}</span></summary>'
-                                  f'<pre tabindex="0" role="region" aria-label="{title}"><code>{build.e(text)}</code></pre></details>'
-                                  f'<p><a href="../{name}" download>Download this Sigma rule</a></p>', page)
+                                  f'<details open><summary>Detection logic<span class="sr">: {title}</span></summary>'
+                                  f'<pre tabindex="0" role="region" aria-label="{title}"><code>{build.e(block)}</code></pre></details>'
+                                  f'<p><a href="../{name}" download>Download<span class="sr"> the rule {title}</span></a></p>', page)
+                    self.assertIn(site.rule_tested(rule["name"]), html.unescape(page))
                     self.assertTrue(exported[entry["id"]]["rules"][i]["url"].endswith("/" + name))
             self.assertEqual({k for k in files if k.startswith("rules/")}, shown | ({"rules/index.json"} if shown else set()))
             if root != ROOT:
@@ -479,7 +543,7 @@ class Rules(unittest.TestCase):
         code, printed, out = self.build(root, cases)
         self.assertEqual(code, build.RULES_LEFT_OUT, printed)
         self.assertFalse((out / "rules").exists())
-        self.assertNotIn("<h3>Sigma rules</h3>", (out / "techniques/hot-swap.html").read_text())
+        self.assertNotIn('<ul class="rules">', (out / "techniques/hot-swap.html").read_text())
         self.assertFalse([x for x in json.loads((out / "entries.json").read_text())["entries"] if "rules" in x])
 
     def test_a_bad_entry_is_left_out_too_and_any_other_problem_stops_the_build(self):
@@ -579,7 +643,7 @@ class Take(unittest.TestCase):
 
     def fill(self):
         self.put("good-one", 2)
-        self.put("untested", 3, PLACED.replace("status: test", "status: experimental"))
+        self.put("untested", 3, PLACED.replace("status: test", "status: experimental"), SAMPLES.replace(MEASURED, ""))
         self.put("with-host", 4, PLACED.replace("PLANT", "bad-host.cc"))
         self.put("no-tags", 5, RULE)
         self.put("no-samples", 6, samples="")
@@ -594,7 +658,7 @@ class Take(unittest.TestCase):
         code, printed = self.take()
         self.assertEqual(code, 1, printed)
         self.assertEqual(self.state(), before)
-        self.assertIn(f"take    rules/untested.yml ({TECHNIQUE}; {CASE}; status experimental: not shown until its status is test or stable)", printed)
+        self.assertIn(f"take    rules/untested.yml ({TECHNIQUE}; {CASE}; status experimental: not shown, because its samples have no measured block)", printed)
         self.assertIn("7 rule(s): 1 can be taken, 6 refused.", printed)
         self.assertIn("Nothing was changed.", printed)
 
@@ -609,7 +673,7 @@ class Take(unittest.TestCase):
             "with-host": "[live address] detection.selection_word.ScriptBlockText|contains: 'bad-host.cc' is not defanged",
             "no-tags": "[rule] tags: name the technique as lolhub.<id> and the case as groundwork.<case>",
             "no-samples": "samples: [file] is missing",
-            "wrong-samples": "samples: [schema] needs match and no_match, and nothing else",
+            "wrong-samples": "samples: [schema] needs match and no_match, and beside them only measured",
         }
         for name, message in refused.items():
             self.assertIn(f"refuse  rules/{name}.yml\n          {message}\n", printed)
@@ -622,13 +686,13 @@ class Take(unittest.TestCase):
         self.assertEqual(self.state(), {**before, **new})
         self.assertEqual(check.run(self.root)[0] + check.pull_request_problems(self.root), [])
 
-    def test_a_rule_that_is_taken_shows_on_the_site_once_it_is_tested(self):
+    def test_a_rule_that_is_taken_shows_on_the_site_once_it_is_measured(self):
         self.put("good-one", 2, PLACED.replace("A Sample Rule", "Another Rule"))
-        self.put("untested", 3, PLACED.replace("status: test", "status: experimental").replace("A Sample Rule", "A Third Rule"))
+        self.put("untested", 3, PLACED.replace("status: test", "status: experimental").replace("A Sample Rule", "A Third Rule"), SAMPLES.replace(MEASURED, ""))
         techniques = {path.name: path.read_bytes() for path in (self.root / "techniques").iterdir()}
         code, printed = self.take("--write")
         self.assertEqual(code, 0, printed)
-        self.assertIn(f"taken   rules/good-one.yml (new; {TECHNIQUE}; {CASE}; status test: shown once detections are on)", printed)
+        self.assertIn(f"taken   rules/good-one.yml (new; {TECHNIQUE}; {CASE}; status test: shown while detections are on)", printed)
         self.assertEqual({path.name: path.read_bytes() for path in (self.root / "techniques").iterdir()}, techniques)    # no entry was edited
         files = build.render(self.root, left_out=check.examine(self.root)[1])
         self.assertEqual(sorted(k for k in files if k.startswith("rules/")), ["rules/good-one.yml", "rules/index.json", "rules/sample-rule.yml"])

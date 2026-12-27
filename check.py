@@ -28,7 +28,7 @@ import feed
 import library
 import patterns
 
-URL_FIELDS = re.compile(r"^(references\[\d+\]|earliest_public_report)\.url$")
+URL_FIELDS = re.compile(r"^(?:(?:references\[\d+\]|earliest_public_report)\.url|detection\.[a-z_]+\[\d+\]\.source)$")
 SCHEME = re.compile(r"\b[a-z][a-z0-9+.-]*://|\bwww\.", re.I)
 DOMAIN = re.compile(r"(?<![\w\[\]@-])(?:[a-z0-9-]+\.)+[a-z]{2,24}(?![\w\[-])", re.I)
 IP = re.compile(r"(?<![\d.])(?:\d{1,3}\.){3}\d{1,3}(?![\d.])")
@@ -65,6 +65,22 @@ DOT_IN_PATTERN = re.compile(r"\\\.|\[\\?\.\]|\((?:\?:)?\\?\.\)|\\x2e|\\u002e", r
 # A command word together with what it runs on, an encoded command, or a pipe into a shell.
 LINE = re.compile(r"\b(?:curl|wget|irm|iwr|mshta|certutil|msiexec|bitsadmin|invoke-webrequest|invoke-restmethod)(?:\.exe)?\s+\S|"
                   r"\s-e[a-z]*\s+[a-z0-9+/=]{16}|\|\s*(?:ba|z)?sh\b", re.I)
+
+
+# An artifact names files, keys and paths, so its log, field and value may hold what looks like a host or a repository elsewhere.
+ARTIFACT_TEXT = re.compile(r"detection\.[a-z_]+\[\d+\]\.(?:log|field|value)")
+# Endings of files that are not the ending of any host. zip and py are one too, so such a name passes only at the end of a path, and no name passes
+# directly after a star. Whether the end of a path is a file and no host is for the person who reads the row.
+FILE_ENDING = r"(?:exe|dll|msi|js|mjs|php|json|xml|txt|pid|bak|tar|gz)"
+NAME_END = r"(?=[\s,;)*]|[.:](?:\s|$)|$)"    # no port, path or further part of a host behind the name
+FILE_NAME = re.compile(rf"(?<![\w.*-])\.?[\w-]+(?:\.{FILE_ENDING})+{NAME_END}|(?<=[\w*][\\/])[\w-]+\.(?:zip|py){NAME_END}|(?<![\w./*-])README\.md{NAME_END}", re.I)
+# Keys of the GitHub API, a workflow file or a package record, and actions of an audit log. Only these whole names pass. A new one goes into this
+# list in the same change as its row, so that a reviewer sees it.
+KEY_NAMES = """commit.author.name commit.message commit.verification.verified events.eventAction files.filename files.patch files.status git.push
+    github.event.pull_request.head.sha github.event.pull_request.title head.ref oauth_authorization.create object.sha org.rename parent.full_name
+    project-status.status repo.access repo.add_member repo.create repo.rename scripts.install scripts.postinstall scripts.preinstall steps.run
+    steps.with.ref sys.stdin.buffer.read() tasks.command time.created workflows.created_workflow_run""".split()
+KEY_NAME = re.compile(rf"(?<![^\s,;(])(?:{'|'.join(map(re.escape, KEY_NAMES))}){NAME_END}")
 
 
 ENTRY_FILE = re.compile(r"[a-z0-9]+(?:-[a-z0-9]+)*\.yaml")
@@ -117,9 +133,7 @@ def form_problems(where, text):
 
 def evidence_problems(entry):
     """What an entry must rest on: a Groundwork case, or one named public report and nothing that only a case can show."""
-    checks = [(slot, check) for slot, found in entry["detection"].items() for check in found]
-    if len(checks) < 2:
-        yield "[evidence] detection: needs at least two checks"
+    artifacts = [(slot, artifact) for slot, found in entry["detection"].items() for artifact in found]
     if not library.from_report(entry):
         if not entry["seen_in"]:
             yield "[evidence] seen_in: needs a Groundwork case, or evidence_source: public-report"
@@ -132,9 +146,9 @@ def evidence_problems(entry):
         yield "[evidence] evidence_level: must be 'reported' for an entry based on a public report"
     if entry["seen_in"]:
         yield "[evidence] seen_in: must be empty for an entry based on a public report"
-    for slot, check in checks:
-        if check["status"] != "suggested" or "basis" in check:
-            yield f"[evidence] detection.{slot}: a check based on a public report is 'suggested' and has no basis"
+    for slot, artifact in artifacts:
+        if artifact["status"] != "reported" or "basis" in artifact:
+            yield f"[evidence] detection.{slot}: an artifact based on a public report is 'reported' and has no basis"
     for field in ("rules", "prevention"):    # both rest on a case
         if field in entry:
             yield f"[evidence] {field}: an entry based on a public report has no {field}"
@@ -170,6 +184,35 @@ def text_problems(where, text, config, programs=False):
     for rx, what in WORDING:
         if (m := rx.search(text)):
             yield f"[wording] {where}: {m.group()!r} is {what}"
+
+
+def artifact_text_problems(where, text, config):
+    """The checks for the log, the field or the value of an artifact: those of every text, except that the name of a file and a key of the list
+    above pass. A host is written with [.] here too, and a command is described. A person reads each artifact, as each rule."""
+    if "\n" in text:
+        yield f"[detection] {where}: is longer than one line"
+        return
+    found = text_problems(where, KEY_NAME.sub(" ", FILE_NAME.sub(" ", text)), config)
+    yield from (p for p in dict.fromkeys(found) if not p.startswith("[command]") and "shaped like an account" not in p)
+    if HANDLE.search(text) or OWNER_REPO.search(text):
+        yield f"[name] {where}: holds something shaped like an account or repository name"
+    if (m := COMMAND.search(text) or LINE.search(text)):
+        yield f"[command] {where}: {m.group()!r} looks like a command somebody could run"
+
+
+def artifact_problems(entry):
+    """How each artifact fits the entry: a case of its sightings, or one of its reports."""
+    seen = {sighting["case"] for sighting in entry["seen_in"]}
+    reports = {report["url"] for report in [*entry["references"], entry["earliest_public_report"]] if "url" in report}
+    for slot, artifacts in entry["detection"].items():
+        for i, artifact in enumerate(artifacts, 1):
+            where = f"detection.{slot}[{i}]"
+            wanted, other = ("basis", "source") if artifact["status"] == "seen in cases" else ("source", "basis")
+            if wanted not in artifact or other in artifact:
+                yield f"[schema] {where}: an artifact {'seen in cases needs a basis and has no source' if wanted == 'basis' else 'that is reported needs a source and has no basis'}"
+            yield from (f"[case link] {where}: {case!r} is not a case under seen_in" for case in artifact.get("basis", []) if case not in seen)
+            if "source" in artifact and artifact["source"] not in reports:
+                yield f"[detection] {where}: the source is not one of the reports of this entry"
 
 
 def pattern_problems(where, field, text, config):
@@ -238,7 +281,11 @@ def detection_problems(detection, config):
 
 
 RULE_TEXT = 500          # characters in one text of a rule file
-STATUS_SHOWN = ("test", "stable")    # the Sigma status of a rule that the website may show: experimental means that nobody has tested it
+ON_ATTACK = ("test", "stable")    # the Sigma status of a rule that matched recorded events of the behaviour
+NOT_READ = "not applicable"    # in place of numbers on ordinary scripts, for a rule that reads another log
+READ = "read in the code"    # in place of numbers, when the values of a rule were read in the code of a case and no text of it can be matched
+# What the collected texts are, when they are not all scripts as served. The page shows these words, so a new phrase goes into this list.
+NOTES = ("the commands printed on the case page", "unpacked code, 0 of 31 as served", "encrypted form of the script", "listing of text lines, script not stored")
 PLACE = re.compile(r"(lolhub|groundwork)\.(.+)")    # a tag that names a technique of this library, or a case
 
 
@@ -253,19 +300,69 @@ def rule_places(rule):
 
 
 def gate(root, path):
-    """Why the website does not show a rule that has no problem, or nothing. A rule is shown once its status says that it was tested, and
-    when its samples are there for the library tests. This is no problem of the file, so nothing here counts as left out."""
+    """Why the website does not show a rule that has no problem, or nothing. A rule is shown once its samples are there for the library
+    tests, with the numbers it was measured on. This is no problem of the file, so nothing here counts as left out."""
     try:
-        if library.read_yaml(path).get("status") not in STATUS_SHOWN:
-            return f"its status is not {' or '.join(STATUS_SHOWN)}"
+        rule = library.read_yaml(path)
         samples = root / "tests" / "samples" / f"{path.stem}.yaml"
         if samples.is_symlink() or not samples.is_file() or samples.stat().st_size > ENTRY_BYTES:
             return "it has no samples in tests/samples/"
-        if sample_shape(library.read_yaml(samples)):
+        data = library.read_yaml(samples)
+        if sample_shape(data):
             return "its samples are not in order"
+        if "measured" not in data:
+            return "its samples have no measured block"
+        if measured_problems(data["measured"], rule):
+            return "its measured block is not in order"
     except Exception:    # a file that cannot be read is not shown either
         return "it could not be read"
     return ""
+
+
+def whole(value, least=0):
+    """Whether a value is a whole number. YAML reads yes and no as numbers of a kind, and those are none."""
+    return type(value) is int and value >= least
+
+
+def measured_problems(measured, rule):
+    """What is wrong with the numbers that a rule was measured on: the texts of the case, ordinary scripts, ordinary events, and recorded
+    events of the attack."""
+    if not isinstance(measured, dict):
+        return ["[measured] needs date, case_texts, ordinary_scripts, ordinary_events and attack_events"]
+    source = rule.get("logsource") if isinstance(rule, dict) else None
+    scripts = isinstance(source, dict) and source.get("category") == "ps_script"
+    needed = {"date", "case_texts", "ordinary_events", "attack_events"} | ({"ordinary_scripts"} if scripts else set())
+    out = [f"[measured] {key} is missing" for key in sorted(needed - set(measured))]
+    out += [f"[measured] {key!r} is not known" for key in measured if key not in needed and key != "ordinary_scripts"]
+    if not scripts and measured.get("ordinary_scripts", NOT_READ) != NOT_READ:
+        out.append(f"[measured] ordinary_scripts: leave it out or write {NOT_READ!r} for a rule that does not read script blocks")
+
+    def counts(key, first, word=None):
+        value = measured.get(key)
+        if key not in measured or key not in needed or word is not None and value == word:
+            return
+        if key == "case_texts" and isinstance(value, dict) and "what" in value:
+            if value["what"] not in NOTES:
+                out.append(f"[measured] {key}.what: is none of the phrases in NOTES")
+            value = {k: v for k, v in value.items() if k != "what"}
+        if not isinstance(value, dict) or set(value) != {first, "of"} or not whole(value[first]) or not whole(value["of"], 1):
+            out.append(f"[measured] {key}: needs {first} and of as whole numbers" + (f", or the text {word!r}" if word else ""))
+        elif value[first] > value["of"]:
+            out.append(f"[measured] {key}: {first} is above of")
+        elif first == "matched" and not value[first]:
+            out.append(f"[measured] {key}: nothing matched")
+    try:
+        if "date" in measured and str(datetime.date.fromisoformat(measured["date"])) != measured["date"]:
+            raise ValueError
+    except (TypeError, ValueError):
+        out.append("[measured] date: needs a day such as '2026-01-31'")
+    counts("case_texts", "matched", READ)
+    counts("ordinary_scripts", "hits")
+    counts("ordinary_events", "hits")
+    counts("attack_events", "matched", "none")
+    if isinstance(rule, dict) and rule.get("status") in ON_ATTACK and measured.get("attack_events") == "none":
+        out.append(f"[measured] attack_events: a rule with the status {rule['status']} matched recorded events of the behaviour")
+    return out
 
 
 def rule_problems(path, config, schema, name_rx=None, listed=None, techniques=None):
@@ -443,7 +540,7 @@ def entry_problems(path, config, schema, name_rx, listed, rules, cases):
     if not isinstance(entry, dict):
         return problems, None
     for where, text in library.strings(entry):
-        problems += list(form_problems(where, text)) or text_problems(where, text, config)
+        problems += list(form_problems(where, text)) or (artifact_text_problems if ARTIFACT_TEXT.fullmatch(where) else text_problems)(where, text, config)
         problems += name_problems(where, text, name_rx, listed, path)
     if shape:
         return problems, None
@@ -456,12 +553,8 @@ def entry_problems(path, config, schema, name_rx, listed, rules, cases):
         problems.append("[schema] updated is earlier than created")
     if entry["updated"] > str((datetime.datetime.now(datetime.timezone.utc) + datetime.timedelta(days=1)).date()):
         problems.append("[schema] updated is in the future")
-    linked = []
-    for slot, checks in entry["detection"].items():
-        for check in checks:
-            if (check["status"] == "seen in cases") != ("basis" in check):
-                problems.append(f"[schema] detection.{slot}: a check seen in cases needs a basis, a suggested one has none")
-            linked += check.get("basis", [])
+    problems += artifact_problems(entry)
+    linked = [key for artifacts in entry["detection"].values() for artifact in artifacts for key in artifact.get("basis", [])]
     linked += [key for advice in entry.get("prevention", []) for key in advice["basis"]]
     for seen in entry["seen_in"]:
         if seen["case"] not in config["cases"]:
@@ -601,12 +694,12 @@ def line_problems(path, config, words, name_rx):
 
 
 def sample_shape(data):
-    """What a sample must look like: events under match and no_match, each a list of fields with text."""
-    if not isinstance(data, dict) or set(data) != {"match", "no_match"}:
-        return ["[schema] needs match and no_match, and nothing else"]
+    """What a sample must look like: events under match and no_match, each a list of fields with text. measured may stand beside them."""
+    if not isinstance(data, dict) or set(data) - {"measured"} != {"match", "no_match"}:
+        return ["[schema] needs match and no_match, and beside them only measured"]
     return [f"[schema] {key}: needs a list of events, each with the fields of a rule and text as values" for key, events in data.items()
-            if not isinstance(events, list) or not events or not all(
-                isinstance(e, dict) and e and all(isinstance(v, str) and FIELD.fullmatch(str(k)) and "|" not in k for k, v in e.items()) for e in events)]
+            if key != "measured" and (not isinstance(events, list) or not events or not all(
+                isinstance(e, dict) and e and all(isinstance(v, str) and FIELD.fullmatch(str(k)) and "|" not in k for k, v in e.items()) for e in events))]
 
 
 def pull_request_problems(root, cases=None):
@@ -638,6 +731,11 @@ def pull_request_problems(root, cases=None):
                 # A command is what a sample is for, and its paths and options have the shape of names.
                 found = [p for p in found if not p.startswith(("[command]", "[wording]")) and "shaped like an account" not in p]
                 found += [] if data is None else sample_shape(data)
+                if isinstance(data, dict) and "measured" in data:
+                    try:
+                        found += measured_problems(data["measured"], library.read_yaml(root / "rules" / f"{path.stem}.yml"))
+                    except (yaml.YAMLError, ValueError, OSError):
+                        pass    # findings() names a rule that cannot be read
             out += messages({name: found}, ENTRY_FILE, f"{folder}/")
     return out
 

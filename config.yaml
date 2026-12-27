@@ -4,10 +4,11 @@ name: "LOLHub: Living off the Hub"
 # The same name inside a sentence.
 short_name: LOLHub
 
-tagline: A framework of GitHub abuse techniques for defenders, with prevention and indicators.
+tagline: A framework of GitHub abuse techniques for defenders, with detection, prevention and indicators.
 
-# Whether the website shows detections and rules. They stay off until each one has been tested on recorded events.
-show_detections: false
+# Whether the website shows detections and rules. A rule is shown only with the numbers it was measured on, and the page says so when
+# no recorded event of the attack was among them.
+show_detections: true
 
 # Public address of this repository, for the "suggest a change" links.
 repository_url: "https://github.com/scoope3/living-off-the-hub"
@@ -35,6 +36,8 @@ cases:
   mcp-aevo-server-unclaimed-name: Unclaimed package name, helper for a trading platform
   weex-mcp-unclaimed-name: Unclaimed package name, helper for a second trading platform
   fake-mcp-servers-clipboard-wallet-swap: Fake crypto helpers for AI tools that swap copied wallet addresses
+  fake-fixes-github-issues: Fake fixes in issue comments that ask you to paste a command
+  fake-github-install-pages: Fake install pages that ask you to paste a command
 
 # Links to outside reports may only go to these hosts. Add a publisher here in the same change
 # that adds the link, so that a reviewer sees it.

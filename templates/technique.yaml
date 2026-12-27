@@ -50,17 +50,24 @@ variants: []
 # Only Groundwork cases go here. Without a case, leave out the fields rules and prevention too.
 seen_in: []
 
-# At least two checks in all, in the places that fit. A place without a check stays [].
+# What a defender can match, one row for each sign: the log or the place, the field, and the value. A place without one stays [].
+# A log with event ids has a line event_id too, such as event_id: 11. The source is the report below that shows the sign.
 detection:
   repository:
-  - look_for: FILL IN a sign in the repository
-    status: suggested
+  - log: FILL IN the place, such as Commit history or Workflow file
+    field: FILL IN the key or column
+    value: FILL IN what it holds
+    status: reported
+    source: FILL IN the link to the report
   account: []
   package_registry: []
   network: []
   endpoint:
-  - look_for: FILL IN a sign on the device
-    status: suggested
+  - log: FILL IN the log, such as Sysmon
+    field: FILL IN the field of the event
+    value: FILL IN what it holds
+    status: reported
+    source: FILL IN the link to the report
 
 honest_lookalikes:
 - FILL IN what looks the same and is harmless

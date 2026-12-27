@@ -1,0 +1,28 @@
+title: User Registry Entry Takes Over a Windows Class Used by a Wallet Swapper
+id: aba6516b-128d-45f7-8318-e441cc0c3bd7
+status: experimental
+description: |
+    An entry in the registry of one user takes over a Windows class, so Windows loads the DLL of that entry for this user.
+    The rule does not look at the DLL or its folder.
+author: LOLHub
+date: 2026-12-26
+license: CC-BY-4.0
+tags:
+    - attack.persistence
+    - attack.privilege-escalation
+    - attack.t1546.015
+    - lolhub.working-decoy
+    - groundwork.fake-mcp-servers-clipboard-wallet-swap
+logsource:
+    product: windows
+    category: registry_set
+    definition: Sysmon event 13, registry logging must cover the class keys of each user
+detection:
+    selection:
+        TargetObject|startswith: 'HKU\S-1-'
+        TargetObject|contains: '\CLSID\{AAA288BA-9A4C-45B0-95D7-94D524869DB5}\'
+        TargetObject|endswith: '\InprocServer32\(Default)'
+    condition: selection
+falsepositives:
+    - Software that replaces or repairs this Windows component for one user
+level: medium

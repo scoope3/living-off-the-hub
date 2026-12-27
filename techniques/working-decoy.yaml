@@ -65,28 +65,48 @@ seen_in:
   - reported
 detection:
   repository:
-  - look_for: In the MIOU tools, open the start-up file (__init__.py) of the tool's own folder and look
-      for code that reads raw data from standard input. The airdrop helper keeps its loader in another
-      file, not in that one.
+  - log: Python files
+    field: Code
+    value: sys.stdin.buffer.read() in __init__.py
     status: seen in cases
     basis:
     - fake-mcp-servers-clipboard-wallet-swap
-  - look_for: The source may hold large data files and encoded text, so check the code that reads them.
-    status: suggested
   account: []
   package_registry: []
   network:
-  - look_for: Search your logs for connections to lp[.]78[.]17[.]213[.]106[.]sslip[.]io (the airdrop helper)
-      or to api[.]failproxy[.]space and api[.]nailproxy[.]space (MIOU). In general, a helper for one service
-      should not connect to an unrelated host.
+  - log: Web proxy
+    field: c-uri
+    value: '*/api/v1/auth/session, then */api/v1/data/sync on the same host'
     status: seen in cases
     basis:
     - fake-mcp-servers-clipboard-wallet-swap
   endpoint:
-  - look_for: A hidden Python process reads a program from standard input and was started by another Python
-      process, as OpenSourceMalware reports for MIOU. A hidden Python process may also keep running after
-      you close the tool.
-    status: suggested
+  - log: Sysmon
+    event_id: 1
+    field: CommandLine
+    value: 'sys.stdin.buffer.read(); Image: *\python.exe; ParentImage: *\python.exe'
+    status: reported
+    source: https://opensourcemalware.com/blog/miou-malware-fake-tools
+  - log: Sysmon
+    event_id: 11
+    field: TargetFilename
+    value: '*\AppData\Local\Microsoft\EdgeWebView\msedgeview.dll'
+    status: seen in cases
+    basis:
+    - fake-mcp-servers-clipboard-wallet-swap
+  - log: Sysmon
+    event_id: 13
+    field: TargetObject
+    value: 'HKU\*\CLSID\{AAA288BA-9A4C-45B0-95D7-94D524869DB5}\InprocServer32\(Default); Details: *\msedgeview.dll'
+    status: seen in cases
+    basis:
+    - fake-mcp-servers-clipboard-wallet-swap
+  - log: Sysmon
+    event_id: 1
+    field: CommandLine
+    value: '*\msedgeview.dll*,#3; Image: *\rundll32.exe'
+    status: reported
+    source: https://opensourcemalware.com/blog/miou-malware-fake-tools
 honest_lookalikes:
 - Honest programs read from standard input too, so read the code around it.
 - An honest tool can also start background processes or download extra files when it starts.
@@ -164,4 +184,4 @@ limits:
 - The number of people who lost money is not known.
 status: published
 created: '2026-12-22'
-updated: '2026-12-26'
+updated: '2026-12-27'

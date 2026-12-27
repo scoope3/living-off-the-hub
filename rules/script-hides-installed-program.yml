@@ -1,0 +1,29 @@
+title: PowerShell Hides a Program From the List of Installed Programs
+id: f2dfa2cb-0213-4b18-be0a-9418449f0f14
+status: experimental
+description: |
+    A hunt, no alert. PowerShell sets SystemComponent to 1 on an uninstall entry, so the program is left out of the list of installed programs.
+author: LOLHub
+date: 2026-12-26
+license: CC-BY-4.0
+tags:
+    - attack.defense-impairment
+    - attack.stealth
+    - attack.t1112
+    - attack.t1564
+    - lolhub.readme-paste-trap
+    - groundwork.github-game-lure-hidden-screenconnect
+logsource:
+    product: windows
+    category: registry_set
+    definition: Sysmon event 13, registry logging must cover the uninstall keys
+detection:
+    selection:
+        TargetObject|contains: '\CurrentVersion\Uninstall\'
+        TargetObject|endswith: '\SystemComponent'
+        Details: 'DWORD (0x00000001)'
+        Image|endswith: '\powershell.exe'
+    condition: selection
+falsepositives:
+    - Installation and packaging scripts that hide a helper entry on purpose
+level: low

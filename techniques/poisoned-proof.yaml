@@ -70,46 +70,58 @@ variants:
 seen_in: []
 detection:
   repository:
-  - look_for: A proof of concept written in a script language holds an executable, or an executable has
-      replaced the scripts of the original. Trend Micro names the executable in a Python project as the
-      sign that raised suspicion in its case.
-    status: suggested
-  - look_for: The build file starts a program that is shipped in the source folder, as in the Uptycs case,
-      or the main script downloads an archive, unpacks it and runs the content, as in the VulnCheck case.
-    status: suggested
-  - look_for: The list of requirements names a package that reached the package store only weeks before.
-      In the YesWeHack case the package was a month old.
-    status: suggested
-  account:
-  - look_for: The owner's account is only weeks old and shows no public activity. In the YesWeHack case
-      the owner had created the account two weeks earlier, with all activity set to private.
-    status: suggested
-  - look_for: The profile names a security company that does not exist, links to a dead company website,
-      or shows the headshot of a real researcher from another company, as in the VulnCheck case.
-    status: suggested
+  - log: Repository files
+    field: File type
+    value: a Linux program (ELF) named aclocal.m4, started by the Makefile
+    status: reported
+    source: https://www.uptycs.com/blog/new-poc-exploit-backdoor-malware
+  - log: Repository files
+    field: File names
+    value: poc.exe in place of the Python files of the original
+    status: reported
+    source: https://www.trendaisecurity.com/en-us/resources-insights/trendai-security-blog/information-stealer-masquerades-as-ldapnightmare-poc-exploit
+  account: []
   package_registry:
-  - look_for: A package that a proof of concept requires is newly published and depends on another newly
-      published package, as in the YesWeHack case.
-    status: suggested
+  - log: PyPI JSON API
+    field: upload_time_iso_8601
+    value: oldest release about a month old, for a package named in requirements.txt
+    status: reported
+    source: https://www.yeswehack.com/news/chocopocs-vulnerability-researchers-trojanised-exploits
   network:
-  - look_for: A device used for security testing downloads a script from Pastebin and then uploads a ZIP
-      file to an outside FTP server, as in the Trend Micro case.
-    status: suggested
-  - look_for: A Python process on such a device reads a dataset through the Mapbox API, which the malware
-      in the YesWeHack case used to fetch its code.
-    status: suggested
+  - log: Sysmon
+    event_id: 3
+    field: DestinationPort
+    value: '21; Image: *\powershell.exe'
+    status: reported
+    source: https://www.trendaisecurity.com/en-us/resources-insights/trendai-security-blog/information-stealer-masquerades-as-ldapnightmare-poc-exploit
+  - log: Web proxy
+    field: c-uri
+    value: '*/datasets/v1/*/features/*; cs-host: api[.]mapbox[.]com'
+    status: reported
+    source: https://www.yeswehack.com/news/chocopocs-vulnerability-researchers-trojanised-exploits
   endpoint:
-  - look_for: On Linux, a file named kworker in a hidden folder of the home directory, a line in the shell
-      startup file (bashrc) that points to it, and an unknown key in the list of authorised SSH keys.
-      Uptycs reports all three for its case.
-    status: suggested
-  - look_for: On Windows, a PowerShell script appears in the temporary folder after somebody starts a
-      downloaded proof of concept, and a new scheduled job runs an encoded script. Trend Micro reports
-      both for its case.
-    status: suggested
-  - look_for: Path configuration files (pth files) and a package are dropped into the site-packages folder
-      of Python, and a hidden Python process starts. YesWeHack reports these for its case.
-    status: suggested
+  - log: Linux file system
+    field: Path
+    value: ~/.local/kworker, /tmp/.iCE-unix.pid or /tmp/.ICE-unix.pid
+    status: reported
+    source: https://www.uptycs.com/blog/new-poc-exploit-backdoor-malware
+  - log: Linux shell startup file
+    field: Line in ~/.bashrc
+    value: .local/kworker
+    status: reported
+    source: https://www.uptycs.com/blog/new-poc-exploit-backdoor-malware
+  - log: Sysmon
+    event_id: 1
+    field: Image
+    value: '*\Temp\cveswindows\cveswindows.exe; ParentImage: *\python.exe'
+    status: reported
+    source: https://www.vulncheck.com/blog/fake-repos-deliver-malicious-implant
+  - log: Sysmon
+    event_id: 11
+    field: TargetFilename
+    value: '*\AppData\Local\Temp\*.tmp\*.tmp\*.ps1'
+    status: reported
+    source: https://www.trendaisecurity.com/en-us/resources-insights/trendai-security-blog/information-stealer-masquerades-as-ldapnightmare-poc-exploit
 honest_lookalikes:
 - A genuine proof of concept looks the same on the page. Uptycs writes that it can be challenging to tell
   legitimate proofs of concept from deceptive ones, and its sample was copied from an older, legitimate
@@ -213,4 +225,4 @@ limits:
   say by whom. Whether GitHub has changed any feature because of these cases is not known here.
 status: published
 created: '2026-12-26'
-updated: '2026-12-26'
+updated: '2026-12-27'

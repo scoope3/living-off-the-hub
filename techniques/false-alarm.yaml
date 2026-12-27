@@ -72,33 +72,20 @@ variants:
 seen_in: []
 detection:
   repository:
-  - look_for: In the issue list of the repository, a new issue that poses as a security alert from GitHub
-      and whose links lead to an OAuth authorisation page or to a host that is not GitHub's. In March
-      2025 all of the issues held the same text.
-    status: suggested
-  - look_for: New or unexpected GitHub Actions workflows in a repository whose maintainer may have authorised
-      such an app.
-    status: suggested
-  - look_for: A repository whose contents were wiped and whose name was changed, with a note that asks
-      for contact on Telegram, as in the Gitloker activity.
-    status: suggested
+  - log: Issues (GitHub API)
+    field: body
+    value: Security Alert and a link with the path /login/oauth/authorize
+    status: reported
+    source: https://www.bleepingcomputer.com/news/security/fake-security-alert-issues-on-github-use-oauth-app-to-hijack-accounts/
   account:
-  - look_for: On the Applications page of the account's settings, an authorised OAuth app or GitHub App
-      that is unfamiliar or suspicious. In March 2025 the app was named gitsecurityapp, and BleepingComputer
-      advises looking for similar names.
-    status: suggested
-  - look_for: Private gists in the account that its owner did not create.
-    status: suggested
+  - log: GitHub security log
+    field: action
+    value: 'oauth_authorization.create; oauth_application_name: gitsecurityapp'
+    status: reported
+    source: https://www.bleepingcomputer.com/news/security/fake-security-alert-issues-on-github-use-oauth-app-to-hijack-accounts/
   package_registry: []
-  network:
-  - look_for: In the mail system, a message from GitHub's notification address about a new issue or a
-      tag in a comment, with a text that is signed as a GitHub security team or offers a job at GitHub,
-      and with a link to a host that is not GitHub's.
-    status: suggested
-  endpoint:
-  - look_for: On a Windows device, a command that was started from the Run box soon after the person opened
-      a link from a GitHub notification. This is the September 2024 variant.
-    status: suggested
+  network: []
+  endpoint: []
 honest_lookalikes:
 - GitHub sends its e-mail for honest issues and comments from the same address, so the sender does not
   tell an honest report from a false one.
@@ -196,4 +183,4 @@ limits:
   and tags from strangers trigger, or changed the authorisation page, is not known here.
 status: published
 created: '2026-12-26'
-updated: '2026-12-26'
+updated: '2026-12-27'

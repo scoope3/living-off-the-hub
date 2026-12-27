@@ -70,39 +70,20 @@ variants:
 seen_in: []
 detection:
   repository:
-  - look_for: A file, a README or a commit message holds encoded or hidden data in a set form. The reports
-      name image files that hide a configuration (McAfee), a file with a base64 encoded list of servers
-      (Recorded Future) and a commit message made of a keyword and two base64 encoded parts (Hunt Intelligence).
-      The repository around it can look ordinary. The Hacker News reports a fork of a seemingly legitimate
-      project.
-    status: suggested
+  - log: Commit history (GitHub API)
+    field: commit.message
+    value: FIRESCALE, then two Base64 parts
+    status: reported
+    source: https://hunt.io/blog/teampcp-python-toolkit-firescale-github-c2-takedown
   account: []
   package_registry: []
   network:
-  - look_for: A program that is not a browser makes DNS requests for GitHub domains. Recorded Future suggests
-      this check among its log-based detections, and says to confirm the legitimate uses of GitHub in
-      your environment and to exempt them before you switch it on.
-    status: suggested
-  - look_for: Requests to the GitHub API come from a device or a department that does not develop software.
-      Recorded Future gives the example that only developers may need the GitHub API, which makes traffic
-      to it from other departments suspicious.
-    status: suggested
-  - look_for: A device sends a query for one fixed search term to the commit search of the GitHub API
-      on api.github[.]com. Hunt Intelligence reports that the toolkit it analysed sends the search term
-      FIRESCALE with a user agent that imitates a standard git client, and that the query string can be
-      seen in network captures.
-    status: suggested
-  - look_for: A program fetches the same content on GitHub at a fixed interval. McAfee reports an interval
-      of 2 hours for Astaroth, and Recorded Future suggests time-based checks that find regular check-ins.
-      The address that McAfee lists starts with a short link, so the request may go to a link shortener
-      before it reaches GitHub.
-    status: suggested
-  endpoint:
-  - look_for: A process or script fetches content from GitHub and soon after connects to a server. The
-      ATT&CK detection strategy DET0058 describes a process or script that accesses a common web service
-      to retrieve content containing obfuscated indicators of a secondary server, and it uses a time window
-      between the fetch and the traffic that follows.
-    status: suggested
+  - log: Web proxy
+    field: c-uri
+    value: '*/search/commits?q=FIRESCALE; cs-host: api[.]github[.]com'
+    status: reported
+    source: https://hunt.io/blog/teampcp-python-toolkit-firescale-github-c2-takedown
+  endpoint: []
 honest_lookalikes:
 - Developers use the GitHub API in their work, and self-hosted runners connect to several GitHub hosts
   for job assignments and updates. Recorded Future says to confirm such legitimate uses and to exempt
@@ -198,4 +179,4 @@ limits:
   here.
 status: published
 created: '2026-12-26'
-updated: '2026-12-26'
+updated: '2026-12-27'

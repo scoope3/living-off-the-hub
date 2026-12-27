@@ -36,7 +36,7 @@ body:
     id: tests
     attributes:
       label: Tests and false positives
-      description: The recorded events that the rule was tested on, and what harmless activity it may match. A rule that was not tested keeps the status experimental, and the website does not show it.
+      description: What the rule was measured on, with counts, and what harmless activity it may match. The website shows a rule only with these numbers.
     validations:
       required: false
   - type: checkboxes

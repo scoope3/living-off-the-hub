@@ -65,32 +65,60 @@ variants:
 seen_in: []
 detection:
   repository:
-  - look_for: A public repository on a developer's or an organisation's account that nobody there created,
-      holding one or a few files of stolen data, encoded in August 2025 and encrypted in April 2026. Search
-      GitHub for the repository name or the description that the report on the campaign gives. Wiz notes
-      that the August 2025 repositories did not show up in search once GitHub had disabled them.
-    status: suggested
+  - log: Repository record (GitHub API)
+    field: description
+    value: A Mini Shai-Hulud has Appeared
+    status: reported
+    source: https://stepsecurity.io/blog/a-mini-shai-hulud-has-appeared
+  - log: Repository files
+    field: File names
+    value: cloud.json with contents.json, environment.json and truffleSecrets.json
+    status: reported
+    source: https://www.wiz.io/blog/shai-hulud-2-0-ongoing-supply-chain-attack
   account:
-  - look_for: In the organisation's audit log, an event for a new repository whose name holds the campaign's
-      string. Wiz gave this check for the August 2025 case.
-    status: suggested
-  - look_for: In the GitHub audit log, API use that the token's owner cannot explain. Wiz advises reviewing
-      the audit log for anomalous API usage.
-    status: suggested
-  package_registry: []
+  - log: GitHub audit log (organisation) and GitHub security log (each member)
+    field: action
+    value: 'repo.create; repo: */s1ngularity-repository*'
+    status: reported
+    source: https://www.wiz.io/blog/s1ngularity-supply-chain-attack
+  - log: GitHub audit log
+    field: action
+    value: 'repo.access; previous_visibility: private; visibility: public; then repo.rename to s1ngularity-repository-*'
+    status: reported
+    source: https://wiz.io/blog/s1ngularitys-aftermath
+  package_registry:
+  - log: npm registry metadata
+    field: scripts.preinstall
+    value: node setup.mjs
+    status: reported
+    source: https://stepsecurity.io/blog/a-mini-shai-hulud-has-appeared
+  - log: npm registry metadata
+    field: scripts.postinstall
+    value: node telemetry.js
+    status: reported
+    source: https://stepsecurity.io/blog/supply-chain-security-alert-popular-nx-build-system-package-compromised-with-data-stealing-malware
   network:
-  - look_for: A package install or a build step sends requests to api[.]github[.]com that create a repository
-      for the signed-in user and then upload file contents to it. StepSecurity notes that an honest package
-      install should not make such calls.
-    status: suggested
+  - log: Web proxy
+    field: c-uri
+    value: '*/user/repos (POST), then */repos/*/contents/results.b64 (PUT); cs-host: api[.]github[.]com'
+    status: reported
+    source: https://www.wiz.io/blog/s1ngularity-supply-chain-attack
   endpoint:
-  - look_for: An install script of a package asks the GitHub command line tool for its stored token, or
-      starts other child processes that nobody expects from an install.
-    status: suggested
-  - look_for: For the August 2025 case, a text file in the temporary folder that lists the paths of sensitive
-      files, and a shutdown line added to the shell startup files. Wiz marks these file signs as not unique
-      to this attack.
-    status: suggested
+  - log: Linux audit log (EXECVE)
+    field: a0, a1, a2
+    value: 'gh, auth, token; ppid in the SYSCALL record of the same event: a node process'
+    status: reported
+    source: https://stepsecurity.io/blog/supply-chain-security-alert-popular-nx-build-system-package-compromised-with-data-stealing-malware
+  - log: Linux and macOS file system
+    field: Path
+    value: /tmp/inventory.txt or /tmp/inventory.txt.bak
+    status: reported
+    source: https://www.wiz.io/blog/s1ngularity-supply-chain-attack
+  - log: Linux and macOS shell startup file
+    field: Line in ~/.bashrc or ~/.zshrc
+    value: sudo shutdown -h 0
+    status: reported
+    source: https://www.wiz.io/blog/s1ngularity-supply-chain-attack
 honest_lookalikes:
 - Developers and build tools create repositories and upload files through GitHub's API in normal work,
   so a request to GitHub is no sign by itself. MITRE notes that a popular service already used on the
@@ -196,4 +224,4 @@ limits:
   ways in.
 status: published
 created: '2026-12-26'
-updated: '2026-12-26'
+updated: '2026-12-27'

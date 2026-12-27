@@ -189,35 +189,35 @@
         "repository": {
           "type": "array",
           "items": {
-            "$ref": "#/$defs/check"
+            "$ref": "#/$defs/artifact"
           },
           "title": "Repository"
         },
         "account": {
           "type": "array",
           "items": {
-            "$ref": "#/$defs/check"
+            "$ref": "#/$defs/artifact"
           },
           "title": "GitHub account"
         },
         "package_registry": {
           "type": "array",
           "items": {
-            "$ref": "#/$defs/check"
+            "$ref": "#/$defs/artifact"
           },
           "title": "Package registry"
         },
         "network": {
           "type": "array",
           "items": {
-            "$ref": "#/$defs/check"
+            "$ref": "#/$defs/artifact"
           },
           "title": "Network"
         },
         "endpoint": {
           "type": "array",
           "items": {
-            "$ref": "#/$defs/check"
+            "$ref": "#/$defs/artifact"
           },
           "title": "Device"
         }
@@ -715,9 +715,9 @@
           "description": "A published case shows this sign."
         },
         {
-          "const": "suggested",
-          "title": "Suggested",
-          "description": "A reasonable check that the cases did not test."
+          "const": "reported",
+          "title": "Reported",
+          "description": "A public report that the entry names shows this sign."
         }
       ]
     },
@@ -800,20 +800,64 @@
           "const": "fake-mcp-servers-clipboard-wallet-swap",
           "title": "fake-mcp-servers-clipboard-wallet-swap",
           "description": "A published case."
+        },
+        {
+          "const": "fake-fixes-github-issues",
+          "title": "fake-fixes-github-issues",
+          "description": "A published case."
+        },
+        {
+          "const": "fake-github-install-pages",
+          "title": "fake-github-install-pages",
+          "description": "A published case."
         }
       ]
     },
-    "check": {
+    "artifact": {
       "type": "object",
       "additionalProperties": false,
       "required": [
-        "look_for",
+        "log",
+        "field",
+        "value",
         "status"
       ],
       "properties": {
-        "look_for": {
+        "log": {
           "type": "string",
-          "minLength": 1
+          "minLength": 1,
+          "maxLength": 80,
+          "description": "The log, or the place to look, such as Sysmon, GitHub audit log or Workflow file."
+        },
+        "event_id": {
+          "oneOf": [
+            {
+              "type": "integer",
+              "minimum": 1
+            },
+            {
+              "type": "array",
+              "items": {
+                "type": "integer",
+                "minimum": 1
+              },
+              "minItems": 2,
+              "uniqueItems": true
+            }
+          ],
+          "description": "The id of the event in that log, or a list of ids."
+        },
+        "field": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 80,
+          "description": "The field, key, column or action."
+        },
+        "value": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 200,
+          "description": "What the field holds."
         },
         "status": {
           "$ref": "#/$defs/detection_status"
@@ -824,7 +868,13 @@
             "$ref": "#/$defs/basis"
           },
           "minItems": 1,
-          "uniqueItems": true
+          "uniqueItems": true,
+          "description": "The cases that show it. Only with the status 'seen in cases'."
+        },
+        "source": {
+          "type": "string",
+          "pattern": "^https://[A-Za-z0-9.-]+/[^\\s\"'<>\\\\@]*$",
+          "description": "The address of one of the reports of the entry. Only with the status 'reported'."
         }
       }
     },

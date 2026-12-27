@@ -63,28 +63,25 @@ seen_in:
   - page
 detection:
   repository:
-  - look_for: Compare the dates of the earliest commits with the day the repository was created. One MIOU
-      repository was made on 2026-12-04 and shows commits dated January 2026.
-    status: seen in cases
-    basis:
-    - fake-mcp-servers-clipboard-wallet-swap
-  - look_for: Commits keep arriving while most files stay unchanged for weeks. In the fake desktop app
-      case one such commit was titled "keepalive update".
+  - log: Commit history (GitHub API)
+    field: commit.message
+    value: keepalive update
     status: seen in cases
     basis:
     - fake-desktop-app-share-links
-    - fake-mcp-servers-clipboard-wallet-swap
-  - look_for: A workflow file in the repository runs on a timer and commits a change on every run.
-    status: suggested
-  account:
-  - look_for: Some allow rules or review steps accept a repository because of its age, its number of commits
-      or a recent update, so check whether yours do.
-    status: suggested
+  - log: Commit history (GitHub API)
+    field: commit.message
+    value: 'Auto commit: YYYY-MM-DD HH:MM:SS; files: none'
+    status: reported
+    source: https://www.stepsecurity.io/blog/miou-malicious-mcp-servers-after-disclosure
+  - log: Commit history (GitHub API)
+    field: commit.message
+    value: 'refresh fix #<number>, every hour'
+    status: reported
+    source: https://socket.dev/blog/github-mops-stealer
+  account: []
   package_registry: []
-  network:
-  - look_for: Search your logs for connections to the hosts named in the MIOU case and the fake desktop
-      app case, which are listed in the feeds.
-    status: suggested
+  network: []
   endpoint: []
 honest_lookalikes:
 - Honest projects also run jobs that commit on a timer, for example to refresh a list or a data file.
@@ -158,4 +155,4 @@ limits:
   back-dated commits on one MIOU repository. How common either is among lures is not known.
 status: published
 created: '2026-12-26'
-updated: '2026-12-26'
+updated: '2026-12-27'

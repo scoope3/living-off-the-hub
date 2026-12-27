@@ -66,37 +66,40 @@ variants:
 seen_in: []
 detection:
   repository:
-  - look_for: In the repository of the action, the commit behind a version tag is not part of the main
-      branch. CrowdStrike reports a moved tag whose commit could be reached only through the tag.
-    status: suggested
-  - look_for: Many version tags of one action point to the same commit hash. StepSecurity reports this
-      for the case of March 2025.
-    status: suggested
-  - look_for: The commit behind a version tag is unverified and names a bot as its author. StepSecurity
-      reports this for the case of March 2025.
-    status: suggested
-  - look_for: In the build logs of workflow runs that used the action, secrets are printed. StepSecurity
-      identified public repositories with such logs on 2025-03-14.
-    status: suggested
+  - log: Git references (GitHub API)
+    field: object.sha
+    value: the same commit behind many version tags
+    status: reported
+    source: https://stepsecurity.io/blog/harden-runner-detection-tj-actions-changed-files-action-is-compromised
+  - log: Commit comparison (GitHub API)
+    field: status
+    value: diverged or ahead, with the default branch as base and the version tag as head
+    status: reported
+    source: https://www.crowdstrike.com/en-us/blog/from-scanner-to-stealer-inside-the-trivy-action-supply-chain-compromise
   account:
-  - look_for: Your account or organisation holds a public repository that nobody there created, with a
-      release that holds an encrypted file. CrowdStrike describes this as the fallback way out for the
-      data in March 2026.
-    status: suggested
+  - log: GitHub audit log (organisation) and GitHub security log (each member)
+    field: action
+    value: 'repo.create; repo: */tpcp-docs; visibility: public'
+    status: reported
+    source: https://www.crowdstrike.com/en-us/blog/from-scanner-to-stealer-inside-the-trivy-action-supply-chain-compromise
   package_registry: []
   network:
-  - look_for: A workflow run connects to a host that it has no reason to call. StepSecurity noticed the
-      case of March 2025 when an unexpected endpoint appeared in the network traffic of a run, and it
-      tells its users to check whether their workflows called gist.githubusercontent[.]com.
-    status: suggested
+  - log: Web proxy
+    field: c-uri
+    value: '*/raw/memdump.py; cs-host: gist[.]githubusercontent[.]com'
+    status: reported
+    source: https://stepsecurity.io/blog/harden-runner-detection-tj-actions-changed-files-action-is-compromised
   endpoint:
-  - look_for: On a build runner, a script that an action started reads the memory of the worker process
-      of the runner through the proc file system. CrowdStrike reports this for March 2026.
-    status: suggested
-  - look_for: On a build runner, the entry script of an action collects credentials, stages encrypted
-      data and sends it out. CrowdStrike noticed the case of March 2026 through a spike of script detections,
-      seen on Linux runners on 2026-03-19.
-    status: suggested
+  - log: Linux audit log (PATH)
+    field: name
+    value: '/proc/*/mem; exe of the same event: *python3*, on a build runner'
+    status: reported
+    source: https://www.crowdstrike.com/en-us/blog/from-scanner-to-stealer-inside-the-trivy-action-supply-chain-compromise
+  - log: Linux audit log (PATH)
+    field: name
+    value: tpcp.tar.gz
+    status: reported
+    source: https://www.crowdstrike.com/en-us/blog/from-scanner-to-stealer-inside-the-trivy-action-supply-chain-compromise
 honest_lookalikes:
 - The maintainers of the action are victims. In the observed cases the reports describe an attacker who
   wrote to the repository of a real project.
@@ -198,4 +201,4 @@ limits:
   here.
 status: published
 created: '2026-12-26'
-updated: '2026-12-26'
+updated: '2026-12-27'
