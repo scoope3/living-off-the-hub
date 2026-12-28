@@ -1,0 +1,24 @@
+match:
+- ScriptBlockText: '[HMACSHA256]; ($a).CreateDecryptor(); [GZipStream]; ($p).GetScriptBlock()'
+- ScriptBlockText: '[HMACSHA256]; ($a).CreateDecryptor(); [DeflateStream]; [scriptblock]::Create($t)'
+- ScriptBlockText: '[HMACSHA256]; ($a).CreateDecryptor(); [GZipStream]; iex $t'
+- ScriptBlockText: '[HMACSHA256]; ($a).CreateDecryptor(); [GZipStream]; Invoke-Expression $t'
+- ScriptBlockText: '[HMACSHA256]; ($a).CreateDecryptor(); [GZipStream]; [scriptblock] :: Create($t)'
+no_match:
+- ScriptBlockText: '($a).CreateDecryptor(); [GZipStream]; ($p).GetScriptBlock()'
+- ScriptBlockText: '[HMACSHA256]; ($a).CreateEncryptor(); [GZipStream]; ($p).GetScriptBlock()'
+- ScriptBlockText: '[HMACSHA256]; ($a).CreateDecryptor(); ($p).GetScriptBlock()'
+- ScriptBlockText: '[HMACSHA256]; ($a).CreateDecryptor(); [GZipStream]; ($t).Length'
+measured:
+  date: '2026-12-27'
+  case_texts:
+    matched: 7
+    of: 7
+    what: encrypted form of the script
+  ordinary_scripts:
+    hits: 0
+    of: 8011
+  ordinary_events:
+    hits: 0
+    of: 302
+  attack_events: none

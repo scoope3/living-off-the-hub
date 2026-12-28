@@ -1,0 +1,37 @@
+title: PowerShell Checks, Decrypts, Unpacks and Runs Code in One Script Block
+id: b3cb28f9-eefb-471e-b759-fa998af73f96
+status: experimental
+description: |
+    One script block checks a keyed hash, decrypts data, unpacks it and holds a command that turns text into code.
+    The scripts this rule comes from repeat that for several layers.
+author: LOLHub
+date: 2026-12-27
+license: CC-BY-4.0
+tags:
+    - attack.execution
+    - attack.stealth
+    - attack.t1059.001
+    - attack.t1140
+    - attack.t1027.013
+    - lolhub.readme-paste-trap
+    - groundwork.encrypted-powershell-kit
+logsource:
+    product: windows
+    category: ps_script
+    definition: PowerShell script block logging must be switched on (event 4104)
+detection:
+    selection_decrypt:
+        ScriptBlockText|contains|all:
+            - 'HMACSHA256'
+            - '.CreateDecryptor('
+    selection_unpack:
+        ScriptBlockText|contains:
+            - 'GZipStream'
+            - 'DeflateStream'
+    selection_run:
+        ScriptBlockText|re|i: '\.GetScriptBlock\(|\[scriptblock\]\s*::\s*Create\(|\b(iex|Invoke-Expression)\b'
+    condition: all of selection_*
+falsepositives:
+    - Software whose maker protects its scripts with the same kind of packer
+    - Large modules that hold encryption, compression and a script runner in one file
+level: high
