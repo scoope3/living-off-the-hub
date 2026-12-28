@@ -21,7 +21,7 @@ logsource:
     definition: PowerShell script block logging must be switched on (event 4104)
 detection:
     selection_address:
-        ScriptBlockText|re|i: '\b(irm|iwr|Invoke-(RestMethod|WebRequest))\b[\sa-z(-]{0,40}["''](https?://)?[^"''/\r\n]*\{\d[^"''\r\n]*["'']\s*-f\s*["'']'
+        ScriptBlockText|re|i: '\b(irm|iwr|Invoke-(RestMethod|WebRequest))\b[\sa-z(-]{0,40}["'']{1}(https?://)?[^"''/\r\n]*\{\d[^"''\r\n]*["'']\s*-f\s*["'']'
     selection_before:
         ScriptBlockText|re|i: '(\biex|\bInvoke-Expression|&\s*\([^)\n]*\))[ \t(]+(irm|iwr|Invoke-(RestMethod|WebRequest))[\sa-z(-]*["''][^"''\r\n]*\{\d'
     selection_piped:
