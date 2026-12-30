@@ -37,7 +37,7 @@ The template is for an entry based on a public report:
 - The report comes first under `references`, with its title. Its host must be in `allowed_link_hosts` in `config.yaml`, and a new host goes into that list in the same pull request.
 - Every row under `detection` is `reported` and has the address of the report as its `source`.
 - `seen_in` stays empty, and the entry has no `rules` and no `prevention`.
-- The page says "Based on a public report, not verified in a Groundwork case".
+- The page names the first report under `references` as its source.
 
 ### With a Groundwork case
 

@@ -25,7 +25,7 @@ import test_feed  # noqa: E402
 import test_rules  # noqa: E402
 
 PRIVATE = "https://github.com/scoope3/living-off-the-hub/security/advisories/new"
-LABEL = "Based on a public report, not verified in a Groundwork case"
+LABEL = "Reported by "
 TEMPLATE = ROOT / "templates/technique.yaml"
 CANARY = "canarytext"
 # An id that no entry has, so that no entry can ever clash with the tests.
@@ -196,19 +196,19 @@ class Contribute(unittest.TestCase):
         self.save()
         files = build.render(self.root, detections=True)
         page = files[f"techniques/{SAMPLE}.html"].decode()
-        self.assertIn(f'<p class="note">{LABEL}: <a href="https://www.jamf.com/{CANARY}" rel="noopener noreferrer">A Sample Report</a>', page)
+        self.assertIn(f'<p class="note">Source: <a href="https://www.jamf.com/{CANARY}" rel="noopener noreferrer">A Sample Report</a>', page)
         for text in ("Sightings", "In at least one case", "The cases do not", "Detection logic"):
             self.assertNotIn(text, page)
         entries = [x for _, x in library.load(self.root)[2] if library.from_report(x)]
         reported = {x["id"] for x in entries}
         self.assertIn(SAMPLE, reported)
-        self.assertEqual(files["index.html"].decode().count(LABEL), len(reported))
-        self.assertNotIn(LABEL, files["coverage.html"].decode())    # there the row names the report
+        self.assertEqual(files["index.html"].decode().count(f'<p class="quiet">{LABEL}'), len(reported))
+        self.assertNotIn(f'<p class="quiet">{LABEL}', files["coverage.html"].decode())    # there the row names the report
         self.assertIn(f'<a href="https://www.jamf.com/{CANARY}" rel="noopener noreferrer">Sample Research</a>', files["coverage.html"].decode())
         self.assertEqual({x["id"] for x in json.loads(files["entries.json"])["entries"] if "evidence_source" in x}, reported)
         for name, data in files.items():
             if name.startswith("techniques/"):
-                self.assertEqual(LABEL in data.decode(), pathlib.Path(name).stem in reported, name)
+                self.assertEqual('<p class="note">Source: ' in data.decode(), pathlib.Path(name).stem in reported, name)
 
     def test_a_link_in_the_label_is_escaped(self):
         self.entry["references"][0]["title"] = "'><script>alert(1)</script>"
@@ -220,7 +220,7 @@ class Contribute(unittest.TestCase):
     def test_the_contribute_page_leads_to_files_that_exist(self):
         files = build.render(ROOT)
         page, repo = files["contribute.html"].decode(), library.load(ROOT)[0]["repository_url"]
-        self.assertIn(LABEL, page)
+        self.assertIn("names the public report it comes from", page)
         paths = re.findall(re.escape(repo) + r'/([^"]+)"', page)
         self.assertEqual(paths.count("security/advisories/new"), 1)
         paths = [p for p in paths if p != "security/advisories/new"]

@@ -206,18 +206,10 @@ class Coverage(unittest.TestCase):
                         "Look-alikes", "What to look for", "Visible signs", "Account and Audit Log Artifacts"):
                 self.assertNotIn(old, data.decode(), name)
 
-    def test_the_page_says_once_what_was_not_tested(self):
-        rows, rules = "The artifacts in the tables were not run against logs.", "All rules are experimental and were not tested on recorded events of an attack."
-        shown = {name for name, data in self.files.items() if data.decode().count(rows) == 1}
-        self.assertEqual(shown, {"coverage.html"} | {f'techniques/{x["id"]}.html' for x in self.site.entries if any(x["detection"].values()) or x.get("rules")})
-        for name in self.site.rules:
-            measured, status = self.site.measured[name], self.site.rule_data[name]["status"]
-            self.site.measured[name], self.site.rule_data[name]["status"] = {**measured, "attack_events": "none"}, "experimental"
-            self.addCleanup(self.site.measured.__setitem__, name, measured)
-        self.assertEqual(self.site.testing([name]), f"{rules} {rows}")
-        self.site.measured[name] = {**self.site.measured[name], "attack_events": {"matched": 1, "of": 1}}
-        self.assertEqual(self.site.testing([name]), rows)
-        self.assertEqual(self.site.testing([]), rows)
+    def test_what_was_not_tested_stands_once_on_the_about_page(self):
+        for words in ("were not run against logs", "until it has matched recorded events of the attack"):
+            self.assertEqual({n: d.decode().count(words) for n, d in self.files.items() if words in d.decode()}, {"about.html": 1})
+        self.assertIn(build.RULES_NOTE, self.page)
 
     def test_a_rule_has_its_facts_and_its_logic(self):
         technique, case = test_rules.TECHNIQUE, test_rules.CASE

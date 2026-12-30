@@ -424,14 +424,13 @@ class Rules(unittest.TestCase):
         good = yaml.safe_load(MEASURED)["measured"]
         self.assertEqual(build.tested_on(good, "ps_script"), TESTED)
         self.assertEqual(build.tested_on({**good, "ordinary_events": {"hits": 1, "of": 1302}, "attack_events": "none"}, "ps_script"),
-                         "4 of 4 collected script and command texts matched. 0 hits in 8,011 ordinary scripts and 1 hit in 1,302 recorded script blocks. "
-                         "Not tested on recorded events of the attack.")
+                         "4 of 4 collected script and command texts matched. 0 hits in 8,011 ordinary scripts and 1 hit in 1,302 recorded script blocks.")
         noted = {**good, "case_texts": {"matched": 1, "of": 1, "what": "listing of text lines, script not stored"}}
         self.assertEqual(check.measured_problems(noted, yaml.safe_load(PLACED)), [])
         self.assertTrue(build.tested_on(noted, "ps_script").startswith("1 of 1 collected script and command texts matched (listing of text lines, script not stored). "))
         registry = {"case_texts": "read in the code", "ordinary_scripts": "not applicable", "ordinary_events": {"hits": 0, "of": 5}, "attack_events": "none"}
         self.assertEqual(build.tested_on(registry, "registry_set"),
-                         "The values were read in the code of the case. 0 hits in 5 recorded registry changes. Not tested on recorded events of the attack.")
+                         "The values were read in the code of the case. 0 hits in 5 recorded registry changes.")
 
     def test_the_detection_part_of_a_rule_file(self):
         block = build.detection_block(RULE)

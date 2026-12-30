@@ -106,6 +106,9 @@ def conditions(value):
     return "<br>".join(code(part) for part in re.split(r"; (?=[A-Za-z][\w.-]*(?: [a-z]+){0,4}: )", value))
 
 
+RULES_NOTE = "Each rule shows what it was run on and what it matched."
+
+
 def tested_on(measured, category=None):
     """What a rule was measured on, in sentences. check.py has seen the numbers."""
     def hits(n):
@@ -121,8 +124,8 @@ def tested_on(measured, category=None):
         out.append(f"{hits(0)} in {scripts['of']:,} ordinary scripts and {events}.")
     else:
         out.append(f"{hits(scripts['hits'])} in {scripts['of']:,} ordinary scripts and {hits(n)} in {events}.")
-    out.append("Not tested on recorded events of the attack." if attack == "none" else
-               f"{attack['matched']:,} of {attack['of']:,} recorded events of the attack matched.")
+    if attack != "none":
+        out.append(f"{attack['matched']:,} of {attack['of']:,} recorded events of the attack matched.")
     return " ".join(out)
 
 
@@ -250,11 +253,11 @@ class Site:
         return self.page(f"{self.name} | GitHub abuse techniques for defenders", self.config["tagline"], body, current="index")
 
     def report_label(self, x, link=False):
-        """The label of an entry that rests on a public report. Every other entry has none."""
+        """Who reported the technique, for an entry that rests on a public report. Every other entry has none."""
         if not library.from_report(x):
             return ""
-        label = e(library.closed_list(self.schema, "evidence_source")["public-report"][0])
-        return f'<p class="note">{label}: {self.outside(x["references"][0])}</p>' if link else f'<p class="quiet">{label}</p>'
+        first = x["references"][0]
+        return f'<p class="note">Source: {self.outside(first)}</p>' if link else f'<p class="quiet">Reported by {e(first["publisher"])}</p>'
 
     def outside(self, r):
         when = f'<time datetime="{e(r["date"])}">{e(r["date"])}</time>'
@@ -362,7 +365,7 @@ class Site:
         if seen:
             add("Sightings", f'<ul class="cases">{seen}</ul>')
         if self.detections and (found := self.detection(x)):
-            add("Detection", f'<p>{self.testing([r["name"] for r in x.get("rules", [])])}</p>{found}')
+            add("Detection", found)
         level = f'<p>{e(self.levels[x["evidence_level"]][1])}</p>' if x["evidence_level"] == "partly-inferred" and not library.from_report(x) else ""
         add("Unknowns", f'{level}{ul(x["limits"])}')
         first = x["earliest_public_report"]
@@ -434,13 +437,6 @@ class Site:
         advice = [p["advice"] for p in x.get("prevention", [])]
         return f"<h3>For organisations</h3>{ul(advice)}" if advice else ""
 
-    def testing(self, names):
-        """What the Detection page and the Detection section of a technique say once about testing. names: the rules that stand there. The
-        sentence on the rules goes when one of them has matched recorded events of the attack."""
-        untested = names and all(self.rule_data[n]["status"] == "experimental" and self.measured[n]["attack_events"] == "none" for n in names)
-        rules = "All rules are experimental and were not tested on recorded events of an attack. " if untested else ""
-        return rules + "The artifacts in the tables were not run against logs."
-
     def coverage_page(self):
         """The rules under Detections and Threat Hunting, and then the artifacts of every technique, one table for each place."""
         rules = self.rule_lists([(name, self.rule_data[name]["description"]) for name in self.rules], "h3", technique=True)
@@ -448,7 +444,7 @@ class Site:
         tables = "".join(f"<section><h2>{e(title)}</h2>{self.artifacts(self.entries, slot, technique=True)}</section>"
                          for slot, title in PLACES.items() if any(x["detection"][slot] for x in self.entries))
         index = '<p><a href="rules/index.json">Rules as JSON</a></p>' if self.rules else ""
-        body = f"""<div class="intro"><h1>Detection</h1><p>{self.testing(self.rules)}</p></div>
+        body = f"""<div class="intro"><h1>Detection</h1><p>{RULES_NOTE if self.rules else ""}</p></div>
 <div class="prose">{rules}{tables}{index}</div>"""
         return self.page(f"Detection | {self.name}", "Sigma rules to download, and the artifacts of each technique in endpoint logs, network logs and on GitHub.",
                          body, current="coverage")
@@ -477,9 +473,12 @@ class Site:
         layer = ' The ATT&amp;CK techniques they map to are in a <a href="attack-layer.json">layer for the ATT&amp;CK Navigator</a>.' if self.mapped() else ""
         server = (f' An AI assistant can look up the techniques and check an indicator through a <a href="{e(self.config["repository_url"])}/tree/main/mcp" '
                   'rel="noopener noreferrer">read-only MCP server</a> that runs from a copy of the repository.')
+        rules = ("\n<section><h2>Testing</h2>\n<p>Every rule is run over the scripts of its case, or its values are read in the code, and it is run over ordinary Windows data. "
+                 "The numbers stand beside the rule. Its Sigma status stays experimental until it has matched recorded events of the attack. "
+                 "The artifacts in the tables come from the cases and reports and were not run against logs.</p></section>") if self.detections else ""
         body = f"""<div class="intro"><h1>About</h1>
 <p>{e(self.config["short_name"])} is a framework for defenders. It describes how GitHub features are abused: to reach people and the tools that act for them, to get into projects, and to serve attacks that began elsewhere. Each technique comes with {"ways to detect and prevent it" if self.detections else "ways to prevent it"}, and the indicators come as feeds. A technique rests on one of the <a href="{home}" rel="noopener noreferrer">{cases} cases</a>, where the evidence, screenshots and corrections are, or its page names the public report it is based on. New techniques, detection rules and fixes from the community are welcome.</p></div>
-<div class="prose">
+<div class="prose">{rules}
 <section><h2>Reuse</h2>
 <p>The text and the data are under <a href="https://creativecommons.org/licenses/by/4.0/" rel="noopener noreferrer">CC BY 4.0</a> with credit to {e(self.config["short_name"])}, and the code is under the MIT License. You can also get the techniques <a href="entries.json">as JSON</a>, and if something should be different, you can <a href="contribute.html">suggest a change</a>.{layer}{server}</p></section>
 </div>"""
@@ -487,7 +486,6 @@ class Site:
 
     def contribute(self):
         repo = e(self.config["repository_url"])
-        label = e(library.closed_list(self.schema, "evidence_source")["public-report"][0])
 
         def link(path, text):
             return f'<a href="{repo}/{path}" rel="noopener noreferrer">{text}</a>'
@@ -510,7 +508,7 @@ class Site:
 <section><h2>Checks</h2>
 <ul><li>Every pull request is checked for missing fields, live addresses, commands and names.</li>
 <li>A person reads every change before it goes on the site.</li>
-<li>A technique without a Groundwork case gets the label “{label}”.</li>
+<li>A technique without a Groundwork case names the public report it comes from.</li>
 <li>The feeds hold only indicators from the Groundwork cases. Addresses sent here are not added.</li></ul></section>
 <section><h2>Abuse and vulnerabilities</h2>
 <p>Don't post these here. <a href="{REPORT_FORM}" rel="noopener noreferrer">Report a malicious repository or account</a> to GitHub, and send a vulnerability in GitHub to its <a href="https://bounty.github.com/" rel="noopener noreferrer">bug bounty program</a>. Send a vulnerability in LOLHub itself as a {private}.</p></section>

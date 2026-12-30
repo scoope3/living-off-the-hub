@@ -673,7 +673,7 @@
       "oneOf": [
         {
           "const": "public-report",
-          "title": "Based on a public report, not verified in a Groundwork case",
+          "title": "Public report",
           "description": "An entry without this field rests on a Groundwork case."
         }
       ]

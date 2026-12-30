@@ -304,7 +304,7 @@ class Tools(Folder):
         self.assertEqual((result["isError"], result["structuredContent"]), (False, data))
         self.assertEqual([x["id"] for x in data["techniques"]], ["paste-trick", "page-trick"])
         self.assertEqual(data["techniques"][0]["evidence"], "Groundwork case")
-        self.assertEqual(data["techniques"][1]["evidence"], "public report, not verified in a Groundwork case")
+        self.assertEqual(data["techniques"][1]["evidence"], "public report")
         self.assertEqual([x["id"] for x in client.tool("list_techniques", tactic="Execution")[0]["techniques"]], ["paste-trick"])
         self.assertEqual([x["id"] for x in client.tool("list_techniques", github_feature="forks")[0]["techniques"]], ["page-trick"])
         self.assertEqual(client.tool("list_techniques", tactic="stealth", github_feature="readme")[0]["count"], 0)

@@ -340,7 +340,7 @@ def slug(text):
 
 
 def evidence_of(entry):
-    return "public report, not verified in a Groundwork case" if "evidence_source" in entry else "Groundwork case"
+    return "public report" if "evidence_source" in entry else "Groundwork case"
 
 
 def short(entry):
