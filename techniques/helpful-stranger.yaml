@@ -197,7 +197,14 @@ attack:
   name: 'User Execution: Malicious Copy and Paste'
   check: checked
 earliest_public_report:
-  status: not checked yet
+  status: found
+  title: 'Beware: Lumma stealer spreading via GitHub comments'
+  publisher: Gen Digital
+  date: '2024-08-28'
+  url: https://www.gendigital.com/blog/news/innovation/lumma-stealer-github
+  match: part
+  note: Comments on public repositories linked to an encrypted archive with Lumma Stealer and gave its
+    password. The post does not say that the comments were written as fixes for a reported problem.
 references:
 - title: GitHub comments abused to push password stealing malware masked as fixes
   publisher: BleepingComputer

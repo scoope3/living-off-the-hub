@@ -157,7 +157,15 @@ attack:
   name: 'Stage Capabilities: Link Target'
   check: checked
 earliest_public_report:
-  status: not checked yet
+  status: found
+  title: Threat actors abuse GitHub service to host a variety of phishing kits
+  publisher: Proofpoint
+  date: '2019-04-24'
+  url: https://www.proofpoint.com/us/threat-insight/post/threat-actors-abuse-github-service-host-variety-phishing-kits
+  match: part
+  note: Phishing pages had been hosted under github[.]io addresses since at least mid-2017, and some actors
+    used such an address only to redirect visitors to the phishing page. It is about phishing kits and
+    describes no repository that offers software.
 references:
 - title: Large-Scale Attack Targeting Macs via GitHub Pages Impersonating Companies to Attempt to Deliver
     Stealer Malware
@@ -187,4 +195,4 @@ limits:
 - No figure was found for how many people followed the links.
 status: published
 created: '2026-12-22'
-updated: '2026-12-27'
+updated: '2026-12-31'

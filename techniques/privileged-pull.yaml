@@ -144,7 +144,15 @@ attack:
   name: 'Supply Chain Compromise: Compromise Software Supply Chain'
   check: checked
 earliest_public_report:
-  status: not checked yet
+  status: found
+  title: Github Actions and the threat of malicious pull requests
+  publisher: Nathan Davison
+  date: '2021-03-13'
+  url: https://nathandavison.com/blog/github-actions-and-the-threat-of-malicious-pull-requests
+  match: part
+  note: It shows how a workflow on the pull_request_target trigger that checks out the code of a pull
+    request gives that code the secrets and a write token. It is a description of the risk with an example
+    and reports no attack, and it does not cover pull request titles or branch names in a shell step.
 references:
 - title: 'Keeping your GitHub Actions and workflows secure Part 1: Preventing pwn requests'
   publisher: GitHub Security Lab
@@ -192,4 +200,4 @@ limits:
 - It is not known how many public repositories still have such a workflow.
 status: published
 created: '2026-12-26'
-updated: '2026-12-27'
+updated: '2026-12-31'
