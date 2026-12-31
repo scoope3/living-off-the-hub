@@ -196,8 +196,7 @@ limits:
   keywords for GitHub searches.
 - Apiiro wrote in February 2024 that GitHub had been notified and that most of the malicious repositories
   were deleted, and that the campaign continued. GitHub told The Register in 2024 that it uses manual
-  reviews and automatic detection against content that breaks its rules. Whether GitHub has changed forking
-  or the creation of repositories since then is not known here.
+  reviews and automatic detection against content that breaks its rules.
 - For the copies of 2026, Hexastrike wrote that it keeps submitting removal requests, that repository
   removal is reactive and that fake repositories can be recreated faster than they are taken down. It
   does not say how many of the 109 repositories GitHub removed.

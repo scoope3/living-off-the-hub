@@ -215,14 +215,14 @@ limits:
 - VulnCheck writes that it is unclear whether the attacker of 2023 was successful, and the Uptycs and
   Trend Micro reports give no number of people who ran their samples. YesWeHack counts roughly 2,400 downloads
   of one package and adds that download statistics cannot prove successful compromises.
-- Who is behind the cases is not known here. VulnCheck could not tell whether it was a single individual
+- VulnCheck could not tell whether it was a single individual
   or something more advanced, YesWeHack assesses that a single threat actor ran its 2025 and 2026 campaigns
   and does not name it, and Trend Micro does not say who is behind its case.
 - The reports show only that single repositories and accounts went offline. The repository that VulnCheck
   reported to GitHub was taken down. Uptycs writes that its sample was removed from GitHub and that it
   cannot confirm whether GitHub or the profile owner took down the other repositories of that profile.
   In the YesWeHack case one repository was deleted and one account was banned, and the report does not
-  say by whom. Whether GitHub has changed any feature because of these cases is not known here.
+  say by whom.
 status: published
 created: '2026-12-26'
 updated: '2026-12-27'

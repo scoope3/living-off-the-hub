@@ -179,8 +179,7 @@ limits:
 - The Gitloker report quotes GitHub staff as saying that GitHub's teams were working on addressing the
   phishing notifications. GitHub's changelog of 2025-12-04 says that when a user or a repository is flagged
   as spam, the notifications that its activity triggered are now hidden, also for mentions made before
-  it was flagged. It does not mention e-mail. Whether GitHub has since limited the e-mails that issues
-  and tags from strangers trigger, or changed the authorisation page, is not known here.
+  it was flagged. It does not mention e-mail.
 status: published
 created: '2026-12-26'
 updated: '2026-12-27'

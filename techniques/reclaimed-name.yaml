@@ -188,8 +188,7 @@ limits:
 - GitHub has changed the feature more than once. Checkmarx's report of 2022 says that GitHub fixed two
   bypasses of the retirement of names, the second on 2022-09-19, and Aqua wrote in June 2023 that researchers
   had recently found many bypasses to these restrictions. AIR reported in July 2026 that it registered
-  the user name of a deleted account and recreated a repository. Whether GitHub changed the feature after
-  that is not known here.
+  the user name of a deleted account and recreated a repository.
 - GitHub's blog rates the chance of a successful large-scale supply chain attack through this alone as
   very small. It says that most dependencies come through package managers, and that package managers
   like npm or PyPI do not let an attacker upload a malicious package without the maintainer's credentials

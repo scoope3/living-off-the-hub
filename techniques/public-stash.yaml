@@ -217,8 +217,7 @@ limits:
 - This entry does not cover who is behind the cases. Wiz wrote of the November 2025 case that no attribution
   had been confirmed.
 - GitHub answered the August and November 2025 cases by disabling the repositories or making them private,
-  and by revoking tokens. The reports read for this entry do not say that GitHub changed what a token
-  can do, so whether GitHub has since changed the feature is not known here. The technique was still reported
+  and by revoking tokens. The reports read for this entry do not say that GitHub changed what a token can do. The technique was still reported
   in April 2026.
 - All the cases read for this entry began with a malicious npm package, so they say nothing about other
   ways in.

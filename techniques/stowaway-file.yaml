@@ -152,8 +152,7 @@ limits:
   and that a file is deleted if nothing refers to it. The example address in the post has no repository
   name in it.
 - No announcement of that change by GitHub was found for this entry, and nothing was tested here. The
-  post says only that the old behaviour lasted until some time in 2024. It is not known here whether addresses
-  made before the change still work.
+  post says only that the old behaviour lasted until some time in 2024.
 - In April 2024 GitHub told Dark Reading that it had disabled user accounts and content and was looking
   into measures to better protect against this activity. BleepingComputer wrote on 2024-04-21 that GitHub
   had removed the malware linked to the vendor's repositories, and that the malware tied to two other

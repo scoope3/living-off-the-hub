@@ -169,12 +169,10 @@ related:
 limits:
 - The reports by McAfee, Hunt Intelligence and The Hacker News give no number of devices that ran the
   programs they describe.
-- McAfee writes that the removal of the repositories disrupted the operation for a time. What Astaroth
-  used afterwards is not known here.
+- McAfee writes that the removal of the repositories disrupted the operation for a time.
 - Hunt Intelligence describes the commit search from a static analysis of the toolkit, and its report
   does not say whether a commit with a valid address was found on GitHub.
-- It is not known here whether GitHub has changed gists, raw file addresses or the commit search because
-  of this use. The reports name no such change.
+- The reports name no change by GitHub to gists, raw file addresses or the commit search because of this use.
 - The names of groups and malware families are those of the reports. Who is behind each case was not checked
   here.
 status: published

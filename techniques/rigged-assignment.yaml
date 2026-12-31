@@ -201,8 +201,7 @@ limits:
   Contagious Interview campaign, which it says has been attributed to a threat actor operating on behalf
   of North Korea.
 - GitHub said in 2023 that it suspended npm and GitHub accounts associated with that campaign, and ReversingLabs
-  and Jamf each say that the repository they reported was removed. Whether GitHub has changed any feature
-  because of this is not known here.
+  and Jamf each say that the repository they reported was removed.
 - Microsoft's release notes for Visual Studio Code 1.126 of 2026-06-24 say that new folders now open in
   Restricted Mode with a trust banner, where a dialog used to ask. The notes describe this as a changed
   default of a setting, which can be set back to the earlier behaviour. That section of the notes does
