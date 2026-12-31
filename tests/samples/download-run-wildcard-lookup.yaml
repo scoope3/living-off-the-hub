@@ -55,7 +55,7 @@ no_match:
 - ScriptBlockText: 'irm files[.]example[.]invalid/a | &(Get-Item i*x)'
 - ScriptBlockText: "& (Get-Command git.exe) pull\n& (Join-Path $root 'tool.exe') -Token (irm files[.]example[.]invalid/a)\nif ($n -as [int]) { $n }"
 - ScriptBlockText: "irm files[.]example[.]invalid/a | & (Get-Command jq.exe) .name\nGet-Command -Name *"
-- ScriptBlockText: "& (Get-Command node) app.js (irm files[.]example[.]invalid/a)\nGet-Alias -Name ie*"
+- ScriptBlockText: "& (Get-Command node) $app (irm files[.]example[.]invalid/a)\nGet-Alias -Name ie*"
 - ScriptBlockText: "& (Get-Command git) fetch\n& git add *\n& (Join-Path $bin 'notify.exe') -Token (irm files[.]example[.]invalid/a)"
 measured:
   date: '2026-12-31'
