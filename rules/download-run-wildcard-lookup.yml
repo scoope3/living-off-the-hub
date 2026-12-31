@@ -3,7 +3,7 @@ id: f79eb162-a46a-4c94-bb1b-785414cf26b8
 status: experimental
 description: |
     A script block downloads with the REST download command of PowerShell and runs a command that it finds with a wildcard.
-    The wildcard can give the command that runs text, so the name of that command never appears.
+    The letters beside the wildcard fit the command that runs text, so the whole name of that command never appears.
 author: LOLHub
 date: 2026-12-26
 license: CC-BY-4.0
@@ -21,12 +21,28 @@ logsource:
     definition: PowerShell script block logging must be switched on (event 4104)
 detection:
     selection_lookup:
-        ScriptBlockText|re|i: '&\s*\(\s*(gcm|gal|Get-Command|Get-Alias)\s+(-[a-z]+\s+)?["'']?(i[nvokexprs-]*)?[*?][invokexprs*?-]*["'']?[\s)]'
+        ScriptBlockText|re|i: '&[^!-~]*\([^!-'')-~]*(gcm|gal|Get-Command|Get-Alias)[^!-~]'
+    selection_name:
+        ScriptBlockText|re|i:
+            - '&[^\w&]*g[aec][a-z-]+[^!$-&(-~]+i[eknoprsvx-]*([*?]|\[[^\]]+\])[*?\[\]eiknoprsvx-]*[^!$-&(*-~]'
+            - '&[^\w&]*g[aec][a-z-]+[^!$-&(-~]+([*?]|\[[^\]]+\])[eikopr][-eiknoprsx][*?\[\]eiknoprsvx-]*[^!$-&(*-~]'
+            - '&[^\w&]*g[aec][a-z-]+[^!$-&(-~]+([*?]|\[[^\]]+\])(nv|vo|s[is]|xp|-e)[*?\[\]eiknoprsvx-]*[^!$-&(*-~]'
+            - '&[^\w&]*g[aec][a-z-]+[^!$-&(-~]+([*?]|\[[^\]]+\])[eiknoprsvx-]?([*?\[][*?\[\]eiknoprsvx-]*)?[^!$-&(*-~]'
+            - '&[^\w&]*g[aec][a-z-]+[^!-~]\W*[adlnv][a-z]*[^!$-&(-9;-~]+i[eknoprsvx-]*([*?]|\[[^\]]+\])[*?\[\]eiknoprsvx-]*[^!$-&(*-~]'
+            - '&[^\w&]*g[aec][a-z-]+[^!-~]\W*[adlnv][a-z]*[^!$-&(-9;-~]+([*?]|\[[^\]]+\])[eikopr][-eikn][*?\[\]eiknoprsvx-]*[^!$-&(*-~]'
+            - '&[^\w&]*g[aec][a-z-]+[^!-~]\W*[adlnv][a-z]*[^!$-&(-9;-~]+([*?]|\[[^\]]+\])[eikopr][oprsx][*?\[\]eiknoprsvx-]*[^!$-&(*-~]'
+            - '&[^\w&]*g[aec][a-z-]+[^!-~]\W*[adlnv][a-z]*[^!$-&(-9;-~]+([*?]|\[[^\]]+\])(nv|vo|s[is])[*?\[\]eiknoprsvx-]*[^!$-&(*-~]'
+            - '&[^\w&]*g[aec][a-z-]+[^!-~]\W*[adlnv][a-z]*[^!$-&(-9;-~]+([*?]|\[[^\]]+\])(xp|-e)[*?\[\]eiknoprsvx-]*[^!$-&(*-~]'
+            - '&[^\w&]*g[aec][a-z-]+[^!-~]\W*[adlnv][a-z]*[^!$-&(-9;-~]+([*?]|\[[^\]]+\])[eiknoprsvx-]?[^!$-&(*-~]'
+            - '&[^\w&]*g[aec][a-z-]+[^!-~]\W*[adlnv][a-z]*[^!$-&(-9;-~]+[*?][eiknoprsvx-]?[*?\[][*?\[\]eiknoprsvx-]*[^!$-&(*-~]'
+            - '&[^\w&]*g[aec][a-z-]+[^!-~]\W*[adlnv][a-z]*[^!$-&(-9;-~]+\[[^\]]+\][eiknoprsvx-]?[*?\[][*?\[\]eiknoprsvx-]*[^!$-&(*-~]'
     selection_piped:
-        ScriptBlockText|re|i: '\b(irm|Invoke-RestMethod)\b[^;\r\n]*\|\s*&\s*\('
+        ScriptBlockText|re|i: '\b(irm|Invoke-RestMethod)\b[^;\r\n]*\|[^!-~]*&[^!-~]*\('
     selection_first:
-        ScriptBlockText|re|i: '&\s*\([^)\r\n]*\)[^;|\r\n]*\b(irm|Invoke-RestMethod)\b'
-    condition: selection_lookup and (selection_piped or selection_first)
+        ScriptBlockText|re|i: '&[^!-~]*\([^)\r\n]*\)[^;|\r\n]*\b(irm|Invoke-RestMethod)\b'
+    condition: selection_lookup and selection_name and (selection_piped or selection_first)
 falsepositives:
     - Training, test and hunting scripts that hold this trick as text
+    - Scripts that look up another command with a wildcard and a few letters that fit too
+    - Long scripts that download, call a command they looked up by its full name, and list files with a wildcard in another called bracket
 level: medium
