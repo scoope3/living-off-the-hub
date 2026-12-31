@@ -222,7 +222,7 @@ related:
 - false-alarm
 - readme-paste-trap
 limits:
-- What the program of the December 2026 comments does is not known. The case has its hash and size from
+- The purpose of the program of the December 2026 comments is open. The case has its hash and size from
   public scans, and the file was not opened.
 - The sources do not say how many people ran the archive or the command. BleepingComputer wrote in August
   2024 that people had already reported falling for the attack.
@@ -241,4 +241,4 @@ limits:
 - None of the sources says that GitHub changed how comments on issues work.
 status: published
 created: '2026-12-26'
-updated: '2026-12-27'
+updated: '2026-12-31'
