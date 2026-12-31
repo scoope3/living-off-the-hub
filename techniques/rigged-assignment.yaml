@@ -190,6 +190,7 @@ references:
     as a changed default of a setting.
 related:
 - poisoned-proof
+- planted-task
 limits:
 - None of the reports says how many developers received such a repository or ran it. ReversingLabs says
   it confirmed that one developer had fallen victim, and later in the same article leaves open that this

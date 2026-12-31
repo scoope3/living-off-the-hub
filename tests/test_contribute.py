@@ -426,7 +426,8 @@ class Contribute(unittest.TestCase):
                 "weex-mcp-unclaimed-name": "Unclaimed package name, helper for a second trading platform",
                 "fake-mcp-servers-clipboard-wallet-swap": "Fake crypto helpers for AI tools that swap copied wallet addresses",
                 "fake-fixes-github-issues": "Fake fixes in issue comments that ask you to paste a command",
-                "fake-github-install-pages": "Fake install pages that ask you to paste a command"},
+                "fake-github-install-pages": "Fake install pages that ask you to paste a command",
+                "folder-open-task-ethereum-wallet": "Hidden editor tasks in other people's repositories that start a script"},
             "not_an_address": ["Node.js"]})
 
     def test_the_style_and_the_icon_load_nothing(self):

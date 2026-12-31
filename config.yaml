@@ -38,6 +38,7 @@ cases:
   fake-mcp-servers-clipboard-wallet-swap: Fake crypto helpers for AI tools that swap copied wallet addresses
   fake-fixes-github-issues: Fake fixes in issue comments that ask you to paste a command
   fake-github-install-pages: Fake install pages that ask you to paste a command
+  folder-open-task-ethereum-wallet: Hidden editor tasks in other people's repositories that start a script
 
 # Links to outside reports may only go to these hosts. Add a publisher here in the same change
 # that adds the link, so that a reviewer sees it.

@@ -1,0 +1,184 @@
+id: planted-task
+name: Planted Task
+aliases:
+- TasksJacker
+summary: A task file for Visual Studio Code is added to a real repository without its owner's consent, and
+  the task starts the attacker's script as soon as somebody opens the folder, trusts it and has automatic
+  tasks allowed. OpenSourceMalware reported on 2026-03-31 that more than 400 repositories carried such
+  tasks. In the case linked here a code search showed at least 700 public repositories of 342 owners on
+  2026-12-26.
+stage:
+- initial-access
+- execution
+- stealth
+github_feature:
+- commits
+feature_abused: Commits in other people's repositories. The attacker's files arrive with a commit that
+  can carry an old date, and a force push replaces the history, so the change looks as old as the project.
+target:
+- developers
+- maintainers
+repository_role: compromised
+evidence_level: seen
+route:
+- step: A force push adds the task and a script
+  where: github
+- step: You clone the repository or pull the change
+  where: github
+- step: You open the folder and trust it
+  where: device
+- step: A hidden task starts the script
+  where: device
+- step: The script fetches more code
+  where: elsewhere
+what_the_visitor_sees: An ordinary project, which can be the reader's own or a colleague's. It has a
+  folder named .vscode with a task file and, in the case linked here, a script beside it whose short name
+  has no ending. The script begins with 262 tabs, so an editor without line wrapping shows an empty file.
+  When the folder is opened, the terminal shows nothing.
+how_it_works:
+- The attacker gets write access to a repository. The Hacker News reports stolen GitHub tokens. The case
+  did not look into how the access was gained.
+- A commit adds a task file to the .vscode folder. Its settings start the task when the folder is opened,
+  keep the terminal hidden and close it at the end.
+- The change is pushed with force, and the commit can keep an old date. In the case, 69 of 71 commits
+  that were looked up came with a force push, and the dates written in them went back as far as 2022.
+- Somebody opens the folder. If the folder is trusted and automatic tasks are allowed, the editor runs the task.
+- In the case the task starts Node.js on the script beside it. The script reads the latest transaction
+  of one Ethereum wallet from a public server, takes the address of the attacker's server from it, fetches
+  code there and runs it.
+variants:
+- The task fetches from a short link and passes the answer to the shell, and no script lies in the repository.
+  OpenSourceMalware described this on 2026-03-31, and the case lists the links it found.
+- The task sits on the pull request branches of forks and not on the default branch, under the label of
+  a code check. StepSecurity described this on 2026-11-26. The task runs a script that is disguised as a font file in another folder, and a settings file turns automatic tasks on and hides the terminal.
+seen_in:
+- case: folder-open-task-ethereum-wallet
+  source: case-page
+  dates: 2026-11 to 2026-12-28
+  shows: At least 700 public repositories of 342 owners carry one of seven versions of a task file that
+    starts a hidden script when the folder is opened. Ten copies of the script were decoded, and all ten
+    hold the same program. Of 71 commits that were looked up, 68 reached GitHub between 2026-12-01 and
+    2026-12-28.
+  observed:
+  - read
+  - record
+detection:
+  repository:
+  - log: .vscode/tasks.json
+    field: tasks.command
+    value: 'node, with a file in .vscode that has no ending under args; another task in the file has runOn: folderOpen'
+    status: seen in cases
+    basis:
+    - folder-open-task-ethereum-wallet
+  - log: .gitignore
+    field: line
+    value: branch_structure.json or temp_auto_push.bat
+    status: reported
+    source: https://www.stepsecurity.io/blog/polinrider-malware-open-source-pull-requests
+  account: []
+  package_registry: []
+  network:
+  - log: Web proxy
+    field: cs-uri-stem
+    value: /0x/cls or /0x/ls
+    status: seen in cases
+    basis:
+    - folder-open-task-ethereum-wallet
+  - log: Web proxy with request headers
+    field: request header
+    value: Sec-V is present
+    status: seen in cases
+    basis:
+    - folder-open-task-ethereum-wallet
+  endpoint:
+  - log: Sysmon
+    event_id: 1
+    field: CommandLine
+    value: 'a file in .vscode that has no ending, at the end of the line, with either slash; Image: *\node.exe; ParentImage: *\Code.exe'
+    status: seen in cases
+    basis:
+    - folder-open-task-ethereum-wallet
+honest_lookalikes:
+- Tasks that start when a folder is opened are a regular feature of Visual Studio Code, and projects use
+  them to start a build. In the case, 123 of 292 other task files start Node.js when the folder is opened, and none of them points to a file without an ending in the .vscode folder.
+- Most owners of these repositories are probably victims, so a repository with such a task is no sign that
+  its owner is the attacker.
+for_visitors:
+  how_to_tell:
+  - The task file in the .vscode folder runs a file that lies in the same folder and has no ending.
+  - The task is set to start when the folder is opened, and its terminal is hidden.
+  - GitHub's record of pushes shows a recent force push for a commit that carries an old date.
+  what_to_do:
+  - Keep automatic tasks switched off in Visual Studio Code, also for your own projects.
+  - Open a folder you don't know in Restricted Mode, and read its task file on GitHub before that.
+  - Search your own repositories for task files that start when a folder is opened. GitHub's search leaves
+    out forks and other branches, so look through the history of each clone as well.
+  response:
+  - Don't open the folder in an editor. Read the files on GitHub or in a plain text viewer.
+  - Disconnect every computer that opened the folder with automatic tasks allowed, and treat it as compromised.
+  - From a clean computer, end all sessions and replace the GitHub, npm, SSH and cloud secrets. Then rebuild
+    the affected computer.
+  - Remove the task and the script on every branch, and compare each branch with a copy from before the change. Reports also describe hidden code in build settings files, in fake font files and in the settings file of the .vscode folder.
+prevention:
+- kind: switch on
+  advice: Switch on branch rules that refuse force pushes.
+  basis:
+  - folder-open-task-ethereum-wallet
+- kind: block
+  advice: Block automatic tasks in the settings of Visual Studio Code on managed computers.
+  basis:
+  - folder-open-task-ethereum-wallet
+report_to:
+- Tell the owner of the repository, who is probably a victim, and report the files to GitHub.
+attack:
+- id: T1195.002
+  name: 'Supply Chain Compromise: Compromise Software Supply Chain'
+  check: checked
+- id: T1204.002
+  name: 'User Execution: Malicious File'
+  check: checked
+- id: T1564.003
+  name: 'Hide Artifacts: Hidden Window'
+  check: checked
+- id: T1102.001
+  name: 'Web Service: Dead Drop Resolver'
+  check: checked
+earliest_public_report:
+  status: found
+  title: TasksJacker DPRK Attack Compromises GitHub Users Via VS Code Tasks
+  publisher: OpenSourceMalware
+  date: '2026-03-31'
+  url: https://opensourcemalware.com/blog/tasksjacker-dprk-attack-github-vscode
+  match: full
+  note: Task files were put into more than 400 repositories of other people, with backdated commits and
+    force pushes. The page says that the publisher had reported this in February 2026, and that version was not found.
+references:
+- title: PolinRider DPRK Attack Expands Across GitHub
+  publisher: OpenSourceMalware
+  date: '2026-04-12'
+  url: https://opensourcemalware.com/blog/polinrider-rides-again-north-korean-attack-expands-across-github
+  about: Counts 1,951 repositories of 1,047 owners in the campaign. Of the 769 entries in an earlier list, 32 were an added task file.
+    The last commit is rewritten and keeps its old time.
+- publisher: StepSecurity
+  date: '2026-11-26'
+  url: https://www.stepsecurity.io/blog/polinrider-malware-open-source-pull-requests
+  about: Hidden tasks on the pull request branches of forks. The post advises approval for the workflows
+    of all outside contributors, and a new review after a force push.
+- publisher: The Hacker News
+  date: '2026-11-26'
+  url: https://thehackernews.com/2026/11/north-korea-linked-polinrider-poisons.html
+  about: Gives a count by Apiiro of 7,609 repositories of 2,330 accounts, and describes stolen GitHub
+    tokens and force pushes that keep the author, the message and the date of a commit.
+related:
+- rigged-assignment
+limits:
+- The case ran nothing and contacted no server of the attacker, so what the server sends is open.
+- How the attacker got write access is not known from the case. StepSecurity passes on reports of other victims about a stolen GitHub token, which come from a tracker of OpenSourceMalware.
+- The number of 700 is the lowest possible one, because the search shows at most 100 copies of one file
+  and leaves out forks, private repositories and other branches. The case does not say how many people
+  opened one of the folders.
+- The Hacker News reported on 2026-03-23 that Visual Studio Code turns automatic tasks off by default from version 1.109 on, and that the settings file of a repository should no longer be able to turn them on. The technique then needs a reader who has allowed them or who runs an older version.
+- OpenSourceMalware and The Hacker News connect the campaign to North Korea. The case did not test this.
+status: published
+created: '2026-12-31'
+updated: '2026-12-31'

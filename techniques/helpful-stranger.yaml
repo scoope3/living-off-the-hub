@@ -213,12 +213,6 @@ references:
   about: Comments on issues offered fake fixes and led to a password-protected archive that held Lumma
     Stealer. A reverse engineer told BleepingComputer that over 29,000 such comments had been posted over
     three days.
-- title: 'Beware: Lumma stealer spreading via GitHub comments'
-  publisher: Gen Digital
-  date: '2024-08-28'
-  url: https://www.gendigital.com/blog/news/innovation/lumma-stealer-github
-  about: Comments on public repositories typically linked to an encrypted archive on mediafire[.]com and
-    gave its password. The post says that GitHub was removing the comments and that some stayed online.
 - publisher: BleepingComputer
   date: '2026-12-19'
   url: https://bleepingcomputer.com/news/security/fake-fixes-in-openai-codex-claude-code-github-issues-push-malware
