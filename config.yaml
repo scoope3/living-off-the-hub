@@ -145,3 +145,8 @@ allowed_link_hosts:
 # Words with a dot in them that are not addresses.
 not_an_address:
   - Node.js
+  - sample.js
+  - sample.woff
+  - sample.ttf
+  - sample.otf
+  - sample.EOT

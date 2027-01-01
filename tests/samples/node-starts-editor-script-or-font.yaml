@@ -1,0 +1,24 @@
+match:
+- {Image: 'C:\Program Files\nodejs\node.exe', CommandLine: 'node ./public/fonts/sample.woff2'}
+- {Image: 'C:\Program Files\nodejs\node.exe', CommandLine: 'node.exe public\fonts\sample.woff'}
+- {Image: 'C:\Program Files\nodejs\node.exe', CommandLine: '"C:\Program Files\nodejs\node.exe" "C:\my work\fonts\sample.ttf"'}
+- {Image: 'C:\Program Files\nodejs\node.exe', CommandLine: 'node fonts/sample.otf '}
+- {Image: 'C:\Program Files\nodejs\node.exe', CommandLine: 'NODE fonts/sample.EOT'}
+- {Image: 'C:\Program Files\nodejs\node.exe', CommandLine: 'node .vscode/sample'}
+- {Image: 'C:\Program Files\nodejs\node.exe', CommandLine: 'node "C:\my work\project\.vscode\sample"'}
+- {Image: 'C:\Program Files\nodejs\node.exe', CommandLine: '"C:\Program Files\nodejs\node.exe" c:\work\project/.vscode/sample'}
+- {Image: 'C:\Program Files\nodejs\node.exe', CommandLine: 'node.exe ".vscode/sample"'}
+no_match:
+- {Image: 'C:\Program Files\nodejs\node.exe', CommandLine: 'node sample.js fonts/sample.woff2'}
+- {Image: 'C:\Program Files\nodejs\node.exe', CommandLine: 'node .vscode/sample.js'}
+- {Image: 'C:\Program Files\nodejs\node.exe', CommandLine: 'node sample.js .vscode/sample'}
+- {Image: 'C:\Program Files\nodejs\node.exe', CommandLine: 'node sample.js'}
+- {Image: 'C:\Windows\System32\cmd.exe', CommandLine: 'cmd /c node fonts/sample.woff2'}
+- {Image: 'C:\Windows\System32\cmd.exe', CommandLine: 'cmd /c node .vscode/sample'}
+measured:
+  date: '2027-01-01'
+  case_texts: read in the code
+  ordinary_events:
+    hits: 0
+    of: 12847
+  attack_events: none

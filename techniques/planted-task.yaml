@@ -61,6 +61,12 @@ detection:
     status: seen in cases
     basis:
     - folder-open-task-ethereum-wallet
+  - log: .vscode/tasks.json
+    field: tasks.command
+    value: 'node, with a file that ends in .woff2, .woff or .ttf; runOn: folderOpen in the same task'
+    status: seen in cases
+    basis:
+    - folder-open-task-ethereum-wallet
   - log: .gitignore
     field: line
     value: branch_structure.json or temp_auto_push.bat
@@ -86,6 +92,13 @@ detection:
     event_id: 1
     field: CommandLine
     value: 'a file in .vscode that has no ending, at the end of the line, with either slash; Image: *\node.exe; ParentImage: *\Code.exe'
+    status: seen in cases
+    basis:
+    - folder-open-task-ethereum-wallet
+  - log: Sysmon
+    event_id: 1
+    field: CommandLine
+    value: 'node, then a file that ends in .woff2, .woff or .ttf, at the end of the line; Image: *\node.exe'
     status: seen in cases
     basis:
     - folder-open-task-ethereum-wallet
@@ -172,4 +185,4 @@ limits:
 - OpenSourceMalware and The Hacker News connect the campaign to North Korea. The case did not test this.
 status: published
 created: '2026-12-31'
-updated: '2026-12-31'
+updated: '2027-01-01'

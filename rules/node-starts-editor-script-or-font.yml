@@ -1,0 +1,32 @@
+title: Node.js Starts a Font File or a Script Without an Ending in .vscode
+id: 43f10706-0a74-4c88-b353-087a449fb3f3
+status: experimental
+description: |
+    Node.js is started on a file that is named like a font, or on a file without an ending in the folder .vscode.
+    Hidden Visual Studio Code tasks start the attacker's script in these two ways when a folder is opened.
+author: LOLHub
+date: 2027-01-01
+license: CC-BY-4.0
+tags:
+    - attack.execution
+    - attack.stealth
+    - attack.t1204.002
+    - attack.t1036.008
+    - lolhub.planted-task
+    - groundwork.folder-open-task-ethereum-wallet
+logsource:
+    product: windows
+    category: process_creation
+    definition: Sysmon event 1 with the full command line
+detection:
+    selection_node:
+        Image|endswith: '\node.exe'
+    selection_font:
+        CommandLine|re|i: '\bnode(\.exe)?"?\s+("[^"]+|[^"\s]+)\.(woff2?|ttf|otf|eot)"?\s*$'
+    selection_folder:
+        CommandLine|re|i: '\bnode(\.exe)?"?\s+("[^"]*[\\/]|[^"\s]*[\\/]|"?)\.vscode[\\/][^\\/.\s"]+"?\s*$'
+    condition: selection_node and 1 of selection_f*
+falsepositives:
+    - A project that keeps a script without an ending in its .vscode folder
+    - Others are not known, because the recorded ordinary process starts hold none of Node.js
+level: medium
