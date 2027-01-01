@@ -172,7 +172,7 @@ class Pages(unittest.TestCase):
                 self.assertIn('href="#hk"', inside)
                 self.assertNotRegex(inside, r"(?i)https?:|<script|<image|\son[a-z]+=")
 
-    def test_a_technique_page_names_its_tactics_and_three_facts(self):
+    def test_a_technique_page_names_its_tactics_and_facts(self):
         stages = library.closed_list(self.site.schema, "stage")
         for x in self.site.entries:
             with self.subTest(x["id"]):
@@ -181,10 +181,22 @@ class Pages(unittest.TestCase):
                 self.assertIn(f'<div class="scene w w-{x["github_feature"][0]}">', page)
                 self.assertEqual(re.findall(r'<li class="at-([a-z-]+)">([^<]*)</li>', below), [(s, build.e(stages[s][0])) for s in x["stage"]])
                 facts = {name: html.unescape(value) for name, value in re.findall(r"<div><dt>([^<]*)</dt><dd>([^<]*)</dd></div>", below.partition("</dl>")[0])}
-                self.assertEqual(list(facts), ["GitHub feature", "Aimed at", "Repository"])
+                self.assertEqual(list(facts), ["GitHub feature", "Aimed at"])
                 self.assertEqual(facts["GitHub feature"], ", ".join(self.labels(x, "github_feature")))
                 self.assertEqual(facts["Aimed at"], ", ".join(self.labels(x, "target")))
-                self.assertEqual(self.site.roles[x["repository_role"]][0], f'The repository is {facts["Repository"]}')
+
+    def test_the_bar_of_a_technique_page_leads_to_every_part(self):
+        for x in self.site.entries:
+            with self.subTest(x["id"]):
+                page = self.files[f'techniques/{x["id"]}.html'].decode()
+                bar = re.findall(r'<a href="#([a-z-]+)">([^<]*)</a>', re.search(r'<nav class="parts".*?</nav>', page)[0])
+                self.assertEqual(bar, re.findall(r'<section id="([a-z-]+)"><h2>([^<]*)</h2>', page))
+                self.assertEqual([title for _, title in bar][:2], ["Attack", "Defense"])
+                text = html.unescape(re.sub(r"<[^>]*>", " ", page))
+                for said in (*x["how_it_works"], *x["variants"], *x["for_visitors"]["what_to_do"], *x["for_visitors"].get("response", []),
+                             *(p["advice"] for p in x.get("prevention", [])), *x["report_to"], *(s["shows"] for s in x["seen_in"])):
+                    self.assertIn(said, text)
+                self.assertIn(x["summary"], re.sub(r"\s+", " ", text))
 
     def test_every_tactic_has_a_colour(self):
         style = (ROOT / "site/style.css").read_text(encoding="utf-8")

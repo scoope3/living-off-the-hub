@@ -45,7 +45,7 @@ ATTACK_TAG = re.compile(r"attack\.(t[0-9]{4})(?:\.([0-9]{3}))?")
 
 RUNS = ("device", "runner")    # the places where the attacker's code runs: a route marks them with the hook
 # The heading of the first section of a technique page, by what the repository is.
-FIRST_SECTION = {"lure": "The lure", "honest": "The instructions", "compromised": "The project", "infrastructure": "The repository"}
+FIRST_SECTION = {"lure": "The lure", "honest": "The bait", "compromised": "The project", "infrastructure": "The repository"}
 # The ATT&CK Navigator layer. The layer format and the lowest Navigator version that reads it are those of MITRE's layer format
 # specification (version 4.5). ATTACK_VERSION is the ATT&CK version that the checked ids were compared with on the ATT&CK site:
 # change it only after the ids have been compared with a newer version.
@@ -328,7 +328,7 @@ class Site:
         title = e(self.rule_data[name]["title"])
         start = f'<li id="{e(name)}"><p class="kind">{self.rule_kind(name)}</p>' if kind else "<li>"
         return (f'{start}<{tag}>{title}</{tag}><p>{e(about)}</p>{self.rule_facts(name)}'
-                f'<details{"" if kind else " open"}><summary>Sigma<span class="sr">: {title}</span></summary>'
+                f'<details><summary>Sigma<span class="sr">: {title}</span></summary>'
                 f'<pre tabindex="0" role="region" aria-label="{title}"><code>{e(detection_block(path.read_text(encoding="utf-8")))}</code></pre></details>'
                 f'<p><a href="{up}rules/{e(path.name)}" download>Download<span class="sr"> the rule {title}</span></a></p></li>')
 
@@ -402,64 +402,69 @@ class Site:
         rows.append(("Level", e(rule["level"])))
         rows.append(("ATT&amp;CK", ", ".join(f'<a href="https://attack.mitre.org/techniques/{e(key.replace(".", "/"))}/" rel="noopener noreferrer">{e(key)}</a>'
                                              for key in self.rule_attack(name))))
+        rows.append(("False positives", "<br>".join(map(e, rule["falsepositives"]))))
         rows.append(("Status", e(rule["status"])))
         rows.append(("Tested", e(self.rule_tested(name))))
         return '<dl class="rule-facts">' + "".join(f"<div><dt>{label}</dt><dd>{value}</dd></div>" for label, value in rows if value) + "</dl>"
 
     def detection(self, x):
-        """The Detection section of a technique page: its rules, its artifacts by place, and what else its rules match. Nothing if it has none."""
+        """The Detection section of a technique page: its rules, and its artifacts by place in one table. Nothing if it has none."""
         rules = [(r["name"], r["about"]) for r in x.get("rules", [])]
-        harmless = list(dict.fromkeys(text for name, _ in rules for text in self.rule_data[name]["falsepositives"]))
+        table = self.artifacts([x], [slot for slot in PLACES if x["detection"][slot]], label=f'Artifacts of {x["name"]}')
         return ("".join(f"<h3>{heading}</h3>{found}" for heading, found in self.rule_lists(rules, "h4", up="../"))
-                + "".join(f"<h3>{e(title)}</h3>{self.artifacts([x], [slot])}" for slot, title in PLACES.items() if x["detection"][slot])
-                + (f"<h3>False positives</h3>{ul(harmless)}" if harmless else ""))
+                + (f"<h3>Artifacts</h3>{table}" if table else ""))
+
+    def rows(self, found):
+        """Dated lines: the date, what was seen, and where it is from."""
+        return '<ul class="dated">' + "".join(f'<li><span class="when">{when}</span><div>{what}</div></li>' for when, what in found) + "</ul>"
 
     def entry(self, x):
-        sections = []
+        """A technique in five parts, with a bar of links to them: the attack, the defense, the detection, where it was seen, and the reports."""
+        home, parts = x["github_feature"][0], []
 
         def add(title, inner):
-            sections.append(f"<section><h2>{title}</h2>{inner}</section>")
+            parts.append((title, f'<section id="{anchor(title)}"><h2>{title}</h2>{inner}</section>'))
 
-        add(FIRST_SECTION[x["repository_role"]], f'<p>{e(x["what_the_visitor_sees"])}</p>')
-        how = f'<ol class="steps">{"".join(f"<li>{e(s)}</li>" for s in x["how_it_works"])}</ol>'
-        if x["variants"]:
-            how += f'<h3>Variants</h3>{ul(x["variants"])}'
-        add("The attack", how)
-        steps = "".join(f"<li>{e(s)}</li>" for s in x["for_visitors"].get("response", []))
-        steps = f'<h3>Response</h3><ol class="steps">{steps}</ol>' if steps else ""
+        def card(title, items, tag="ul", more=""):
+            return f'<div class="card"><h3>{title}</h3><{tag}>{"".join(f"<li>{e(i)}</li>" for i in items)}</{tag}>{more}</div>' if items else ""
+
+        steps = "".join(f'<li><span class="number w w-{e(home)}" aria-hidden="true">{i}</span><span>{e(text)}</span></li>' for i, text in enumerate(x["how_it_works"], 1))
+        variants = f'<details class="variants"><summary>{many(len(x["variants"]), "variant")}</summary>{ul(x["variants"])}</details>' if x["variants"] else ""
+        add("Attack", f'<div class="attack"><div class="card"><h3>{FIRST_SECTION[x["repository_role"]]}</h3><p>{e(x["what_the_visitor_sees"])}</p></div>'
+                      f'<ol class="how">{steps}</ol></div>{variants}')
         form = "" if x["repository_role"] in ("honest", "compromised") else f'<p class="form"><a href="{REPORT_FORM}" rel="noopener noreferrer">Report a malicious repository or account</a></p>'
-        add("Defense", f'{ul(x["for_visitors"]["what_to_do"])}{steps}{self.prevention(x)}<h3>Reporting</h3>{ul(x["report_to"])}{form}')
-        seen = "".join(
-            f'<li><p>{e(s["shows"])}</p><p class="quiet">{e(s["dates"])}, <a href="{e(self.case_link(s["case"], s["source"]))}" '
-            f'rel="noopener noreferrer">{e(self.config["cases"][s["case"]])}'
-            f'</a></p></li>' for s in x["seen_in"])
-        if seen:
-            add("Sightings", f'<ul class="cases">{seen}</ul>')
+        add("Defense", '<div class="cards">' + card("Prevention", x["for_visitors"]["what_to_do"]) + card("Response", x["for_visitors"].get("response", []), "ol")
+            + card("For organisations", [p["advice"] for p in x.get("prevention", [])]) + card("Reporting", x["report_to"], more=form) + "</div>")
         if self.detections and (found := self.detection(x)):
             add("Detection", found)
+        if x["seen_in"]:
+            add("Sightings", self.rows((e(s["dates"]), f'<p>{e(s["shows"])}</p><p class="quiet"><a href="{e(self.case_link(s["case"], s["source"]))}" rel="noopener noreferrer">'
+                                                       f'{e(self.config["cases"][s["case"]])}</a></p>') for s in x["seen_in"]))
         first = x["earliest_public_report"]
         reports = ([first] if first["status"] == "found" else []) + x["references"]
         if reports:
-            add("Related reports", "<ul>" + "".join(f"<li>{self.outside(r)}</li>" for r in reports) + "</ul>")
-        attack = ", ".join(f'<a href="https://attack.mitre.org/techniques/{e(a["id"].replace(".", "/"))}/" rel="noopener noreferrer">{e(a["id"])}</a> {e(a["name"])}{"" if a["check"] == "checked" else " (to be checked)"}' for a in x["attack"])
-        attack = f'<p class="quiet">ATT&amp;CK: {attack}</p>' if attack else ""
+            add("Reports", self.rows((f'<time datetime="{e(r["date"])}">{e(r["date"])}</time>', f'<p><a href="{e(r["url"])}" rel="noopener noreferrer">{e(r.get("title") or r["publisher"])}</a></p>'
+                                      + (f'<p class="quiet">{e(r["publisher"])}</p>' if "title" in r else "")) for r in reports))
+        attack = "<br>".join(f'<a href="https://attack.mitre.org/techniques/{e(a["id"].replace(".", "/"))}/" rel="noopener noreferrer">{e(a["id"])}</a> {e(a["name"])}'
+                             f'{"" if a["check"] == "checked" else " (to be checked)"}' for a in x["attack"])
         note = f'<p class="note">{e(self.roles[x["repository_role"]][1])}</p>' if x["repository_role"] in ("honest", "compromised") else ""
         known = f'<p class="quiet known">Also called: {e(", ".join(x["aliases"]))}</p>' if x["aliases"] else ""
         stages = library.closed_list(self.schema, "stage")
         tactics = "".join(f'<li class="at-{e(s)}">{e(stages[s][0])}</li>' for s in x["stage"])
-        role = self.roles[x["repository_role"]][0].removeprefix("The repository is ")
-        facts = "".join(f"<div><dt>{e(name)}</dt><dd>{e(value)}</dd></div>" for name, value in (
-            ("GitHub feature", ", ".join(self.labels(x, "github_feature"))), ("Aimed at", ", ".join(self.labels(x, "target"))), ("Repository", role)))
-        home = x["github_feature"][0]
+        facts = "".join(f"<div><dt>{name}</dt><dd>{value}</dd></div>" for name, value in (
+            ("Tactics", f'<ul class="tactics" aria-label="ATT&amp;CK tactics">{tactics}</ul>'), ("GitHub feature", e(", ".join(self.labels(x, "github_feature")))),
+            ("Aimed at", e(", ".join(self.labels(x, "target")))), ("ATT&amp;CK", attack)) if value)
         place = library.closed_list(self.schema, "github_feature")[home][0]
+        first_sentence, _, rest = re.sub(r"(?<=[.)]) (?=[A-Z])", "\n", x["summary"], count=1).partition("\n")
+        bar = "".join(f'<a href="#{anchor(title)}">{title}</a>' for title, _ in parts)
         body = f"""{HOOK_SYMBOL}<article>
 <div class="scene w w-{e(home)}"><div><p class="back"><a href="../index.html#{e(home)}">{e(place)}</a></p>
 <h1>{e(x["name"])}</h1>
-<p class="lead">{e(x["summary"])}</p></div>{self.drawing(x)}</div>
-<div class="head"><ul class="tactics" aria-label="ATT&amp;CK tactics">{tactics}</ul>
-<dl class="facts">{facts}</dl>{known}{self.report_label(x, link=True)}{note}</div>
+<p class="lead">{e(first_sentence)}</p>{f'<p class="more">{e(rest)}</p>' if rest else ""}</div>{self.drawing(x)}</div>
+<dl class="strip">{facts}</dl>{known}{self.report_label(x, link=True)}{note}
 <div class="panel">{self.route(x, "large")}</div>
-<div class="body">{"".join(sections)}{attack}</div>
+<nav class="parts" aria-label="On this page">{bar}</nav>
+<div class="body">{"".join(section for _, section in parts)}</div>
 </article>"""
         return self.page(f'{x["name"]} | {self.name}', x["summary"], body, up="../")
 
@@ -513,10 +518,6 @@ class Site:
     def on_device(self, x):
         """Whether a step of the technique takes place on the device, or may do so because it is not known."""
         return any(step["where"] in (*RUNS, "unknown") for step in x["route"])
-
-    def prevention(self, x):
-        advice = [p["advice"] for p in x.get("prevention", [])]
-        return f"<h3>For organisations</h3>{ul(advice)}" if advice else ""
 
     def views(self, here):
         """The links between the two pages of detections."""

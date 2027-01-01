@@ -271,12 +271,12 @@ class Coverage(unittest.TestCase):
                  f'<div><dt>Case</dt><dd><a href="{address}" rel="noopener noreferrer">{build.e(self.site.config["cases"][case])}</a></dd></div>'
                  '<div><dt>Log</dt><dd>PowerShell Operational</dd></div><div><dt>Event ID</dt><dd>4104</dd></div><div><dt>Level</dt><dd>high</dd></div>'
                  '<div><dt>ATT&amp;CK</dt><dd><a href="https://attack.mitre.org/techniques/T1059/001/" rel="noopener noreferrer">T1059.001</a></dd></div>'
-                 f'<div><dt>Status</dt><dd>test</dd></div><div><dt>Tested</dt><dd>{test_rules.TESTED}</dd></div></dl>')
+                 f'<div><dt>False positives</dt><dd>Test scripts</dd></div><div><dt>Status</dt><dd>test</dd></div><div><dt>Tested</dt><dd>{test_rules.TESTED}</dd></div></dl>')
         logic = build.e(build.detection_block(test_rules.PLACED))
-        rest = ('<details%s><summary>Sigma<span class="sr">: A Sample Rule</span></summary>'
+        rest = ('<details><summary>Sigma<span class="sr">: A Sample Rule</span></summary>'
                 f'<pre tabindex="0" role="region" aria-label="A Sample Rule"><code>{logic}</code></pre></details>'
                 '<p><a href="%srules/sample-rule.yml" download>Download<span class="sr"> the rule A Sample Rule</span></a></p></li></ul>')
-        self.assertIn(f'<ul class="rules"><li id="sample-rule"><p class="kind">Detection</p><h4>A Sample Rule</h4><p>A line for the tests.</p>{facts}{rest % ("", "")}',
+        self.assertIn(f'<ul class="rules"><li id="sample-rule"><p class="kind">Detection</p><h4>A Sample Rule</h4><p>A line for the tests.</p>{facts}{rest % ""}',
                       self.blocks()[technique])
         short = {"Rule": '<a href="#sample-rule">A Sample Rule</a>', "Technique": f'<a href="techniques/{technique}.html">{name}</a>',
                  "Log": "PowerShell Operational 4104", "Level": "high", "Type": "Detection"}
@@ -284,7 +284,7 @@ class Coverage(unittest.TestCase):
         self.assertIn('<p><a href="rules/index.json">Rules as JSON</a></p>', self.page)
         # On the page of its technique the links start one folder up.
         page = self.files[f"techniques/{technique}.html"].decode()
-        self.assertIn(f'<h3>Detections</h3><ul class="rules"><li><h4>A Sample Rule</h4><p>A line for the tests.</p>{facts}{rest % (" open", "../")}', page)
+        self.assertIn(f'<h3>Detections</h3><ul class="rules"><li><h4>A Sample Rule</h4><p>A line for the tests.</p>{facts}{rest % "../"}', page)
 
     def test_the_level_and_the_log_decide_where_a_rule_stands(self):
         path = self.root / "rules/sample-rule.yml"
@@ -312,9 +312,10 @@ class Coverage(unittest.TestCase):
             section = page.partition("<h2>Detection</h2>")[2].partition("<h2>")[0]
             places = [title for slot, title in build.PLACES.items() if x["detection"][slot]]
             rules = bool(x.get("rules"))
-            self.assertEqual(re.findall(r"<h3>([^<]*)</h3>", section), ["Detections"] * rules + places + ["False positives"] * rules)
+            self.assertEqual(re.findall(r"<h3>([^<]*)</h3>", section), ["Detections"] * rules + ["Artifacts"] * bool(places))
+            self.assertEqual(re.findall(r'<tr class="place"><th [^>]*>([^<]*)</th>', section), places if len(places) > 1 else [])
             if rules:
-                self.assertIn("<h3>False positives</h3><ul><li>Test scripts</li></ul>", section)
+                self.assertIn("<dt>False positives</dt><dd>Test scripts</dd>", section)
             for text in x["for_visitors"]["how_to_tell"] + x["honest_lookalikes"]:    # they stay in the file of the entry
                 self.assertFalse([name for name, data in self.files.items() if build.e(text) in data.decode()])
         self.assertEqual([x["id"] for x in self.site.entries if x.get("rules")], [test_rules.TECHNIQUE])

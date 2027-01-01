@@ -477,7 +477,7 @@ class Rules(unittest.TestCase):
                     block = build.detection_block(text)
                     self.assertIn(block, text)
                     self.assertIn(f'<h4>{title}</h4><p>{build.e(rule["about"])}</p>{site.rule_facts(rule["name"])}'
-                                  f'<details open><summary>Sigma<span class="sr">: {title}</span></summary>'
+                                  f'<details><summary>Sigma<span class="sr">: {title}</span></summary>'
                                   f'<pre tabindex="0" role="region" aria-label="{title}"><code>{build.e(block)}</code></pre></details>'
                                   f'<p><a href="../{name}" download>Download<span class="sr"> the rule {title}</span></a></p>', page)
                     self.assertIn(site.rule_tested(rule["name"]), html.unescape(page))

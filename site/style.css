@@ -115,6 +115,30 @@ main { padding-bottom: 4rem; }
 .body .cases h3 { margin-top: 0; }
 .body .cases p + p { margin-top: 0.2rem; }
 
+/* A technique page: a strip of facts, a bar of links that stays in view, and parts that use the whole width. */
+.strip { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 13rem), 1fr)); gap: 1.1rem 2rem; margin-bottom: 1.75rem; }
+.strip dt { color: var(--soft); font-size: 0.95rem; } .strip dd { margin: 0.15rem 0 0; }
+.strip .tactics { margin: 0; }
+.parts { position: sticky; top: 0; z-index: 2; display: flex; gap: 0.4rem; margin-top: 1.5rem; padding-block: 0.7rem; overflow-x: auto; background: var(--water); border-bottom: 1px solid var(--line); }
+.parts a { padding: 0.45rem 0.9rem; border-radius: 2rem; color: var(--ink); background: var(--panel); text-decoration: none; white-space: nowrap; }
+.parts a:hover { text-decoration: underline; text-underline-offset: 0.2em; }
+.parts + .body { margin-top: 1.75rem; } .parts + .body > section { scroll-margin-top: 4.5rem; }
+.parts + .body h2 { font-size: 1.9rem; margin-bottom: 1rem; }
+.card { padding: 1.2rem 1.35rem 1.35rem; background: var(--panel); border-radius: 0.75rem; }
+.card h3, .body .card h3 { margin: 0 0 0.5rem; font-size: 1.15rem; }
+.cards { display: grid; gap: 1rem; grid-template-columns: repeat(auto-fit, minmax(min(100%, 15.5rem), 1fr)); }
+.attack, .cards { align-items: start; } .strip ~ .panel { margin-top: 1.5rem; } .scene .more { margin-top: 0.75rem; font-size: 1rem; }
+.attack { display: grid; gap: 1rem; grid-template-columns: minmax(0, 1fr) minmax(0, 2fr); }
+.body .how { list-style: none; padding: 0; display: grid; gap: 1rem; grid-template-columns: repeat(auto-fit, minmax(min(100%, 18rem), 1fr)); }
+.body .how li { display: flex; gap: 0.9rem; margin: 0; max-width: none; padding: 1.1rem 1.2rem; border: 1px solid var(--line); border-radius: 0.75rem; }
+.number { flex: none; display: grid; place-items: center; width: 2.1rem; height: 2.1rem; border-radius: 50%; font: 700 1.05rem/1 var(--slab); }
+.body .variants { margin-top: 1rem; } .variants summary { font-weight: 700; } .variants ul { margin-top: 0.4rem; }
+.body .dated { list-style: none; padding: 0; }
+.body .dated li { display: grid; grid-template-columns: 12rem minmax(0, 1fr); gap: 0 1.5rem; margin: 0; max-width: none; padding-block: 0.9rem; border-top: 1px solid var(--line); }
+.dated .when { color: var(--soft); } .body .dated p + p { margin-top: 0.15rem; }
+@media (max-width: 52rem) { .attack { grid-template-columns: minmax(0, 1fr); } .body .dated li { grid-template-columns: minmax(0, 1fr); } }
+@media print { .parts { display: none; } }
+
 @media (max-width: 42rem) {
   .facts div { grid-template-columns: 1fr; }
   .facts { gap: 0.6rem; }
