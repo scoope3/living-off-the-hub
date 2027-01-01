@@ -47,6 +47,9 @@ variants:
   with it.
 - The developer opens the repository in Visual Studio Code and trusts its author, and a task file in the repository
   runs the attacker's command.
+- The test is a web page with a Tailwind CSS setup that loads a malicious look-alike plugin. The plugin runs when the
+  project is built, so a check of the install scripts finds nothing.
+- The coding test is an extension for Visual Studio Code.
 seen_in: []
 detection:
   repository:
@@ -60,6 +63,11 @@ detection:
     value: a Base64 string in __init__.py of a shipped pyperclip or pyrebase module
     status: reported
     source: https://www.reversinglabs.com/blog/fake-recruiter-coding-tests-target-devs-with-malicious-python-packages
+  - log: Tailwind CSS configuration
+    field: plugins
+    value: tailwind-custom-forms, tailwind-lines-clamps, tailwind-clamps-line or tailwind-lineclamp
+    status: reported
+    source: https://www.stepsecurity.io/blog/accurasofthire-fake-interview-developer-machines
   account:
   - log: GitHub security log
     field: action
@@ -73,12 +81,27 @@ detection:
       of the version: present'
     status: reported
     source: https://github.blog/security/vulnerability-research/security-alert-social-engineering-campaign-targets-technology-industry-employees/
+  - log: package-lock.json or node_modules
+    field: package name
+    value: tailwindcss-contact-forms, tailwind-form-styles, tailwind-forms-kit, scrollbar-hide-plugin, tailwindcss-anim or tailwind-anim
+    status: reported
+    source: https://www.stepsecurity.io/blog/accurasofthire-fake-interview-developer-machines
   network:
   - log: Web proxy
     field: c-uri
     value: '*/pdown, */client/*, */keys or */uploads, on port 1224'
     status: reported
     source: https://unit42.paloaltonetworks.com/two-campaigns-by-north-korea-bad-actors-target-job-hunters/
+  - log: Web proxy
+    field: cs-uri-stem
+    value: /camera-driver/*
+    status: reported
+    source: https://www.stepsecurity.io/blog/accurasofthire-fake-interview-developer-machines
+  - log: Firewall or proxy
+    field: protocol and port
+    value: plain HTTP on port 443, with the path /0x/cls or /0x/ls and a request header named Sec-V
+    status: reported
+    source: https://www.stepsecurity.io/blog/accurasofthire-fake-interview-developer-machines
   endpoint:
   - log: Sysmon
     event_id: 1
@@ -86,6 +109,16 @@ detection:
     value: 'C:\Users\*\.pyp\python.exe; CommandLine: *\.npl'
     status: reported
     source: https://unit42.paloaltonetworks.com/two-campaigns-by-north-korea-bad-actors-target-job-hunters/
+  - log: File listing of the home folder
+    field: path
+    value: .npm-ws.json, .npm-ws.pid or .npm-ws-runner.js in the folder .node_modules
+    status: reported
+    source: https://www.stepsecurity.io/blog/accurasofthire-fake-interview-developer-machines
+  - log: Extension list of Visual Studio Code
+    field: extension id
+    value: huntrole.assessment-tool
+    status: reported
+    source: https://www.stepsecurity.io/blog/accurasofthire-fake-interview-developer-machines
 honest_lookalikes:
 - Unit 42 notes that many legitimate developers host several repositories with several updates. An account
   with a single repository can still be honest, for example because it is new.
@@ -158,6 +191,13 @@ references:
   about: A repository on GitHub or GitLab, often handed over under the pretext of a recruitment process
     or a technical assignment, runs commands through a task file once it is opened and trusted in Visual
     Studio Code.
+- title: 'The Take-Home Test That Runs on Your Work Laptop: Inside the AccuraSoftHire Fake Interview Campaign'
+  publisher: StepSecurity
+  date: '2026-11-13'
+  url: https://www.stepsecurity.io/blog/accurasofthire-fake-interview-developer-machines
+  about: A fake company gives candidates ninety minutes for a web page whose Tailwind CSS setup loads a malicious
+    look-alike plugin. An update of 2026-11-24 adds a second fake recruiter, whose coding test was an extension
+    for Visual Studio Code.
 - title: Visual Studio Code 1.126
   publisher: Microsoft
   date: '2026-06-24'
@@ -187,4 +227,4 @@ limits:
   that change.
 status: published
 created: '2026-12-26'
-updated: '2026-12-31'
+updated: '2027-01-01'
