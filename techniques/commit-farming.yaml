@@ -6,8 +6,8 @@ summary: Commits are made by an automatic job, or carry dates set in the past, s
 stage:
 - resource-development
 github_feature:
-- commits
 - actions
+- commits
 feature_abused: Commits, whose dates are set by whoever makes them, and jobs that make a commit on a timer.
   GitHub shows the result as the history and the latest update of a repository.
 target:

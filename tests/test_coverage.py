@@ -126,7 +126,8 @@ class Off(unittest.TestCase):
         self.assertIn("rules/index.json", files)
 
     def test_the_styles_of_the_rules_come_with_the_switch(self):
-        style, rules = ((ROOT / "site" / name).read_text(encoding="utf-8") for name in ("style.css", "detection.css"))
+        style, worlds, rules = ((ROOT / "site" / name).read_text(encoding="utf-8") for name in ("style.css", "worlds.css", "detection.css"))
+        style += worlds
         self.assertEqual(self.files("show_detections: false\n")[0]["assets/style.css"].decode(), style)
         self.assertEqual(self.files("show_detections: true\n")[0]["assets/style.css"].decode(), style + rules)
         self.assertNotIn("rule-facts", style)

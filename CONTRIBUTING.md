@@ -58,6 +58,8 @@ Write a host with `[.]`, and describe a command. A key with a dot, such as `comm
 
 Write no sentence of advice here. Leave out a sign that has no field and value.
 
+The technique stands under the GitHub feature that `github_feature` names at the top of its list. Its drawing goes into `art.py`, and without one the page shows the hook.
+
 `honest_lookalikes`, `how_to_tell` and `limits` stay in the file for reviewers, and the website does not show them.
 
 ### Text

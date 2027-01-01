@@ -146,32 +146,40 @@ class Pages(unittest.TestCase):
         known = library.closed_list(self.site.schema, name)
         return [known[key][0] for key in known if key in x[name]]
 
-    def test_the_techniques_page_names_the_features_of_each_entry(self):
-        stages, features = self.files["index.html"].decode().split('<section class="features">')
-        for x in self.site.entries:
-            names = self.labels(x, "github_feature")
-            line = f'GitHub feature{"s" if len(names) > 1 else ""}: {", ".join(names)}'
-            self.assertIn(f'<a href="techniques/{x["id"]}.html">{build.e(x["name"])}</a></h3><p class="quiet">{build.e(line)}</p>', stages)
-
-    def test_every_feature_in_use_lists_its_techniques(self):
-        features = self.files["index.html"].decode().split('<section class="features">')[1]
-        self.assertTrue(features.startswith("<h2>By GitHub feature</h2>"))
+    def test_every_feature_in_use_has_a_door_and_a_world_with_its_techniques(self):
+        page = self.files["index.html"].decode()
         known = library.closed_list(self.site.schema, "github_feature")
         used = [key for key in known if any(key in x["github_feature"] for x in self.site.entries)]
-        blocks = re.findall(r'<li><h3>([^<]*)</h3><div><p class="quiet">([^<]*)</p><p>(.*?)</p></div></li>', features)
-        self.assertEqual([block[:2] for block in blocks], [tuple(map(build.e, known[key])) for key in used])
-        for key, (_, _, links) in zip(used, blocks):
-            self.assertEqual(re.findall(r'<a href="techniques/([^"]+)\.html">([^<]*)</a>', links),
-                             [(x["id"], build.e(x["name"])) for x in self.site.entries if key in x["github_feature"]])
-        self.assertNotIn("Based on a public report", features)    # the label of such an entry is on its row above, once
+        self.assertEqual(re.findall(r'<a class="w w-([a-z-]+)" href="#([a-z-]+)">', page), [(key, key) for key in used])
+        worlds = re.findall(r'<section class="world w w-([a-z-]+)" id="([a-z-]+)"><header><h2>([^<]*)</h2><p>([^<]*)</p></header>(.*?)</section>', page)
+        self.assertEqual([w[:4] for w in worlds], [(key, key, *map(build.e, known[key])) for key in used])
+        for key, *_, inside in worlds:
+            rows, _, more = inside.partition('<p class="more">')
+            for part, mine in ((rows, lambda x: x["github_feature"][0] == key), (more, lambda x: key in x["github_feature"][1:])):
+                self.assertEqual(re.findall(r'<a href="techniques/([^"]+)\.html">([^<]*)</a>', part),
+                                 [(x["id"], build.e(x["name"])) for x in self.site.entries if mine(x)], key)
+        css = self.files["assets/style.css"].decode()
+        for key in known:
+            self.assertIn(f"\n.w-{key} {{ --bg:", css)
+
+    def test_every_technique_has_a_drawing_of_its_own(self):
+        import xml.etree.ElementTree as tree
+        self.assertEqual({x["id"] for x in self.site.entries} - set(build.art.DRAWINGS), set())
+        self.assertEqual(len(set(build.art.DRAWINGS.values())), len(build.art.DRAWINGS))
+        for name, inside in build.art.DRAWINGS.items():
+            with self.subTest(name):
+                tree.fromstring(f"<svg>{inside}</svg>")
+                self.assertIn('href="#hk"', inside)
+                self.assertNotRegex(inside, r"(?i)https?:|<script|<image|\son[a-z]+=")
 
     def test_a_technique_page_names_its_tactics_and_three_facts(self):
         stages = library.closed_list(self.site.schema, "stage")
         for x in self.site.entries:
             with self.subTest(x["id"]):
                 page = self.files[f'techniques/{x["id"]}.html'].decode()
-                above, below = page.split("<h1>")
-                self.assertEqual(re.findall(r'<li class="at-([a-z-]+)">([^<]*)</li>', above), [(s, build.e(stages[s][0])) for s in x["stage"]])
+                below = page.split("<h1>")[1]
+                self.assertIn(f'<div class="scene w w-{x["github_feature"][0]}">', page)
+                self.assertEqual(re.findall(r'<li class="at-([a-z-]+)">([^<]*)</li>', below), [(s, build.e(stages[s][0])) for s in x["stage"]])
                 facts = {name: html.unescape(value) for name, value in re.findall(r"<div><dt>([^<]*)</dt><dd>([^<]*)</dd></div>", below.partition("</dl>")[0])}
                 self.assertEqual(list(facts), ["GitHub feature", "Aimed at", "Repository"])
                 self.assertEqual(facts["GitHub feature"], ", ".join(self.labels(x, "github_feature")))

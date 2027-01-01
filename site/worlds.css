@@ -1,0 +1,145 @@
+
+/* The worlds: one look for each GitHub feature, the same in light and dark mode. --bad is the attacker's part in every drawing. */
+.w { background: var(--bg); color: var(--ink); }
+.w a, .w .quiet { color: inherit; }
+.w :focus-visible, a.w:focus-visible { outline-color: var(--ink); }
+.w-readme { --bg: #cfe0ec; --ink: #13293b; --pop: #6fa9cf; --pale: #ffffff; --bad: #d2361c; --face: Charter, Georgia, Cambria, serif; }
+.w-releases { --bg: #c98f55; --ink: #221003; --pop: #8a5426; --pale: #f7e3c4; --bad: #a11408; --face: "American Typewriter", "Courier New", "Nimbus Mono PS", monospace; }
+.w-pages { --bg: #33185c; --ink: #fbe9ff; --pop: #e85fb8; --pale: #f6dcff; --bad: #ffa13d; --face: "Bodoni 72", Didot, "Bodoni MT", "Playfair Display", serif; }
+.w-stars { --bg: #0b1038; --ink: #fff3c4; --pop: #6d78d6; --pale: #ffd23f; --bad: #ff7d6e; --face: Futura, "Century Gothic", "URW Gothic", sans-serif; }
+.w-accounts { --bg: #f3b7c6; --ink: #44102a; --pop: #d9799b; --pale: #fff1f4; --bad: #c4160b; --face: Optima, Candara, "Noto Sans", sans-serif; }
+.w-forks { --bg: #96185f; --ink: #fff0f8; --pop: #d9589f; --pale: #ffd9ec; --bad: #ffd400; --face: "Avenir Next", "Trebuchet MS", "Nunito Sans", sans-serif; }
+.w-commits { --bg: #1d2a33; --ink: #e9f2f5; --pop: #5fd1c5; --pale: #b7cbd3; --bad: #ff8a4c; --face: Menlo, Consolas, "DejaVu Sans Mono", monospace; }
+.w-issues { --bg: #b8e0c2; --ink: #0d3322; --pop: #4da470; --pale: #ffffff; --bad: #c9301a; --face: ui-rounded, "Arial Rounded MT Bold", "Varela Round", system-ui, sans-serif; }
+.w-pull-requests { --bg: #ec6a41; --ink: #2a0b02; --pop: #b53c17; --pale: #fff4e6; --bad: #1b2fb0; --face: "DIN Condensed", Bahnschrift, "Arial Narrow", "Roboto Condensed", sans-serif; }
+.w-actions { --bg: #f5c518; --ink: #1a1600; --pop: #a88500; --pale: #fff6cf; --bad: #c8200b; --face: Impact, Haettenschweiler, "Anton", "Arial Narrow", sans-serif; }
+.w-tags { --bg: #e3dcff; --ink: #2c1f66; --pop: #9a87ea; --pale: #ffffff; --bad: #cf2450; --face: "Gill Sans", "Gill Sans MT", Calibri, sans-serif; }
+.w-names { --bg: #0f5f68; --ink: #f2fbfa; --pop: #e0a437; --pale: #d8efec; --bad: #ff8a6b; --face: SignPainter, "Brush Script MT", "Segoe Script", cursive; }
+.w-apps { --bg: #9db0ba; --ink: #0d1b22; --pop: #6d828d; --pale: #f5f9fa; --bad: #a81208; --face: "Copperplate", "Copperplate Gothic Light", "Bank Gothic", "Segoe UI", sans-serif; }
+.w-gists { --bg: #23463a; --ink: #f4f7ee; --pop: #f7d774; --pale: #dfe9dd; --bad: #ff9d8a; --face: Chalkduster, "Chalkboard SE", "Segoe Print", "Comic Neue", cursive; }
+.w-not-stated { --bg: #d8dee2; --ink: #12293a; --pop: #8fa3ad; --pale: #ffffff; --bad: #b3321a; --face: var(--slab); }
+
+.art { display: block; width: 100%; height: auto; }
+.art .k, .art .fatk { fill: var(--ink); } .art .p { fill: var(--pop); } .art .w { fill: var(--pale); background: none; } .art .g { fill: var(--bg); } .art .x { fill: var(--bad); }
+.art .fatk { stroke: var(--ink); stroke-width: 9; stroke-linecap: round; }
+.art .n, .art .np, .art .nw, .art .nx { fill: none; stroke-width: 5; stroke-linecap: round; stroke-linejoin: round; }
+.art .n { stroke: var(--ink); } .art .np { stroke: var(--pop); } .art .nw { stroke: var(--pale); } .art .nx { stroke: var(--bad); }
+.art .x.nx { fill: var(--bad); }
+.art .fat { stroke-width: 9; } .art .thin { stroke-width: 3; } .art .dash { stroke-dasharray: 2 11; }
+.art text { font-family: var(--face); font-weight: 700; } .art text.mono { font-family: Menlo, Consolas, monospace; }
+.art use { color: var(--bad); }
+.rim { stroke: var(--bg); }
+
+/* The way in: a repository page with every feature in the place where GitHub shows it. */
+.repo { --gap: 0.5rem; margin-bottom: 3.5rem; padding: var(--gap); display: grid; gap: var(--gap); background: var(--panel); border: 2px solid var(--line); border-radius: 0.9rem;
+  grid-template-columns: repeat(12, minmax(0, 1fr)); grid-template-areas:
+  "ac ac na na na na st st fo fo ap ap"
+  "is is is pr pr pr pr ac2 ac2 ac2 gi gi"
+  "co co co co co co co co ta ta ta ta"
+  "re re re re re re re re rl rl rl rl"
+  "re re re re re re re re pa pa pa pa"; }
+.repo a { display: flex; flex-direction: column; justify-content: center; min-height: 4rem; padding: 0.7rem 0.9rem; border-radius: 0.5rem; text-decoration: none; font: 700 1.2rem/1.15 var(--face); transition: transform 0.15s; }
+.repo a:hover { transform: translateY(-3px) rotate(-0.4deg); text-decoration: underline; text-decoration-thickness: 2px; }
+.repo a span { font: 400 0.9rem/1.3 var(--text); margin-top: 0.15rem; }
+.repo .w-accounts { grid-area: ac; border-radius: 2rem; } .repo .w-names { grid-area: na; font-size: 1.5rem; } .repo .w-stars { grid-area: st; } .repo .w-forks { grid-area: fo; } .repo .w-apps { grid-area: ap; }
+.repo .w-issues { grid-area: is; border-radius: 1.2rem 1.2rem 1.2rem 0.2rem; } .repo .w-pull-requests { grid-area: pr; font-size: 1.5rem; } .repo .w-actions { grid-area: ac2; font-weight: 400; } .repo .w-gists { grid-area: gi; }
+.repo .w-commits { grid-area: co; border-left: 0.5rem solid var(--pop); } .repo .w-stars, .repo .w-pages { border: 2px solid var(--pop); } .repo .w-tags { grid-area: ta; clip-path: polygon(0 0, calc(100% - 1.4rem) 0, 100% 50%, calc(100% - 1.4rem) 100%, 0 100%); }
+.repo .w-readme { background: linear-gradient(var(--pop) 0 0) 1.6rem 72% / 78% 0.45rem no-repeat, linear-gradient(var(--pop) 0 0) 1.6rem 84% / 52% 0.45rem no-repeat, var(--pale); grid-area: re; min-height: 11rem; justify-content: flex-start; font-size: 2.4rem; padding: 1.4rem 1.6rem; } .repo .w-releases { grid-area: rl; } .repo .w-pages { grid-area: pa; font-size: 1.5rem; }
+
+/* One band for each feature. */
+.worlds { display: grid; gap: 2.5rem; }
+.world { padding: clamp(1.5rem, 4vw, 3.5rem); border-radius: 1rem; position: relative; overflow: hidden; scroll-margin-top: 1rem; }
+.world > header { max-width: 46rem; margin-bottom: 2rem; position: relative; }
+.world h2 { font-family: var(--face); font-size: clamp(2.2rem, 1.4rem + 3.6vw, 4.2rem); line-height: 1; }
+.world header p { margin-top: 0.7rem; font-size: 1.15rem; max-width: 48ch; }
+.world ul { list-style: none; padding: 0; display: grid; gap: 1.75rem; grid-template-columns: repeat(auto-fit, minmax(min(100%, 19rem), 1fr)); position: relative; }
+.world li { min-width: 0; position: relative; }
+.world h3 { font-family: var(--face); font-size: 1.7rem; margin-top: 0.9rem; }
+.world li p { margin-top: 0.45rem; max-width: 60ch; }
+.world .tactic { font-weight: 700; }
+.world .more { margin-top: 2rem; position: relative; }
+.world ul.one { grid-template-columns: 1fr; }
+.world ul.one li { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 0.5rem 2.5rem; align-items: center; }
+.world ul.one h3 { font-size: clamp(1.9rem, 1.4rem + 1.8vw, 2.9rem); margin-top: 0; }
+.world ul.one li p { font-size: 1.15rem; }
+
+/* README: a sheet of paper, with the lines a text file has. */
+.w-readme.world ul { background: var(--pale); padding: clamp(1rem, 3vw, 2.5rem); box-shadow: 0.6rem 0.6rem 0 var(--pop); grid-template-columns: repeat(auto-fit, minmax(min(100%, 21rem), 1fr)); gap: 2.5rem; }
+.w-readme.world li .art { background: var(--bg); }
+.w-readme.world li:last-child:nth-child(odd) { grid-column: 1 / -1; display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 21rem), 1fr)); gap: 0 2.5rem; align-items: center; }
+/* Releases: a taped carton. */
+.w-releases.world { border-radius: 0.2rem; background: linear-gradient(90deg, transparent calc(50% - 2.2rem), #dcb07c 0, #dcb07c calc(50% + 2.2rem), transparent 0) top / 100% 1.6rem no-repeat, linear-gradient(90deg, transparent calc(50% - 2.2rem), #dcb07c 0, #dcb07c calc(50% + 2.2rem), transparent 0) bottom / 100% 1.6rem no-repeat, repeating-linear-gradient(0deg, #c98f55 0 7px, #c58a50 7px 8px); }
+/* Pages: curtains left and right of a stage. */
+.w-pages.world { border-radius: 1rem 1rem 0 0; border-bottom: 1rem solid var(--pop); padding-inline: clamp(2.6rem, 9vw, 7.5rem); }
+.w-pages.world::before, .w-pages.world::after { content: ""; position: absolute; inset-block: 0; left: 0; width: clamp(1.4rem, 6vw, 5rem); background: repeating-linear-gradient(90deg, #8e1f6b 0 0.7rem, #b5308a 0.7rem 1.1rem, #6f1452 1.1rem 1.4rem); border-radius: 0 0 2.5rem 0; }
+.w-pages.world::after { left: auto; right: 0; border-radius: 0 0 0 2.5rem; }
+/* Stars: a night sky. */
+.w-stars.world { background: radial-gradient(circle at 12% 18%, #ffd23f 0 2px, transparent 3px), radial-gradient(circle at 78% 12%, #fff3c4 0 3px, transparent 4px), radial-gradient(circle at 91% 62%, #ffd23f 0 2px, transparent 3px), radial-gradient(circle at 46% 9%, #fff3c4 0 1.5px, transparent 2.5px),
+  radial-gradient(circle at 62% 92%, #fff3c4 0 2px, transparent 3px), radial-gradient(circle at 6% 84%, #ffd23f 0 3px, transparent 4px), radial-gradient(circle at 97% 30%, #fff3c4 0 1.5px, transparent 2.5px), radial-gradient(circle at 50% 120%, #2c3590, #0b1038 65%); }
+/* Accounts: staff cards on a cord. */
+.w-accounts.world li { background: var(--pale); border-radius: 1.2rem; padding: 2.6rem 1.5rem 1.5rem; }
+.w-accounts.world li::before { content: ""; position: absolute; top: 0.9rem; left: 50%; width: 4.5rem; height: 0.8rem; margin-left: -2.25rem; border-radius: 1rem; background: var(--bg); }
+.w-accounts.world li .art { background: var(--bg); border-radius: 0.6rem; }
+/* Forks: the same thing again, and again. */
+.w-forks.world ul { gap: 3.5rem 4rem; padding-right: 1.6rem; }
+.w-forks.world li { background: #7d1150; padding: 1.4rem; box-shadow: 0.55rem 0.55rem 0 -0.1rem var(--bg), 0.6rem 0.6rem 0 0 var(--pop), 1.15rem 1.15rem 0 -0.1rem var(--bg), 1.2rem 1.2rem 0 0 var(--pop); border: 2px solid var(--pop); }
+/* Commits: one line through everything. */
+.w-commits.world ul { grid-template-columns: 1fr; gap: 3rem; border-left: 5px solid var(--pop); margin-left: 0.7rem; padding-left: clamp(1.6rem, 4vw, 3rem); }
+.w-commits.world li { display: grid; grid-template-columns: minmax(0, 21rem) minmax(0, 1fr); gap: 0 2rem; align-items: center; }
+.w-commits.world li::before { content: ""; position: absolute; left: calc(-1 * clamp(1.6rem, 4vw, 3rem) - 1rem); top: 0.6rem; width: 1.1rem; height: 1.1rem; border-radius: 50%; background: var(--bg); border: 5px solid var(--bad); }
+.w-commits.world h3 { margin-top: 0; }
+.w-commits.world h2, .w-commits.world h3 { letter-spacing: -0.04em; }
+/* Issues: a talk, with one voice on each side. */
+.w-issues.world ul { grid-template-columns: 1fr; gap: 1.5rem; }
+.w-issues.world li { display: grid; grid-template-columns: minmax(0, 15rem) minmax(0, 1fr); gap: 0 1.75rem; align-items: center; background: var(--pale); border-radius: 1.8rem 1.8rem 1.8rem 0.25rem; padding: 1.5rem; width: min(100%, 50rem); }
+.w-issues.world li:nth-child(even) { margin-left: auto; border-radius: 1.8rem 1.8rem 0.25rem 1.8rem; background: #e3f5e7; }
+.w-issues.world li .art { background: var(--bg); border-radius: 1rem; } .w-issues.world h3 { margin-top: 0; }
+/* Pull requests: a branch that joins the road. */
+.w-pull-requests.world { background: linear-gradient(115deg, var(--bg) 58%, #f0895f 58.2%); border-radius: 0; }
+/* Actions: machine yellow. */
+.w-actions.world { border-radius: 0; padding-block: clamp(3.4rem, 6vw, 5rem); }
+.w-actions.world::before, .w-actions.world::after { content: ""; position: absolute; inset-inline: 0; top: 0; height: 1.5rem; background: repeating-linear-gradient(-45deg, var(--ink) 0 1.2rem, var(--bg) 1.2rem 2.4rem); }
+.w-actions.world::after { top: auto; bottom: 0; }
+.w-actions.world h2, .w-actions.world h3 { font-weight: 400; letter-spacing: 0.01em; }
+/* Tags: a luggage label. */
+.w-tags.world { border-radius: 0; clip-path: polygon(0 0, calc(100% - clamp(1.5rem, 7vw, 6rem)) 0, 100% 50%, calc(100% - clamp(1.5rem, 7vw, 6rem)) 100%, 0 100%); padding-right: clamp(2.8rem, 11vw, 9rem); }
+.w-tags.world::after { content: ""; position: absolute; top: 50%; right: clamp(0.7rem, 3vw, 2.6rem); width: clamp(0.8rem, 2.4vw, 1.9rem); aspect-ratio: 1; margin-top: -0.9rem; border-radius: 50%; background: var(--water); }
+/* Names: a painted sign on two chains. */
+.w-names.world { border: 0.5rem double var(--pop); margin-top: 1.5rem; overflow: visible; border-radius: 1.6rem; }
+.w-names.world::before, .w-names.world::after { content: ""; position: absolute; top: -2.9rem; left: 14%; height: 2.5rem; border-left: 5px dotted var(--pop); }
+.w-names.world::after { left: auto; right: 14%; }
+.w-names.world h2 { font-size: clamp(2.6rem, 1.6rem + 4.5vw, 5.2rem); font-weight: 400; } .w-names.world ul.one h3 { font-size: 3rem; font-weight: 400; }
+/* Apps and tokens: a steel locker. */
+.w-apps.world { border-radius: 0.4rem; background: repeating-linear-gradient(0deg, var(--ink) 0 0.3rem, transparent 0.3rem 0.9rem) right 2rem top 2rem / 7rem 2.4rem no-repeat, linear-gradient(100deg, #b3c4cd, #93a7b2 60%, #a9bbc4); border: 0.35rem solid var(--pop); }
+.w-apps.world > header { padding-right: 8.5rem; }
+/* Gists: a blackboard in a wooden frame. */
+.w-gists.world { border: 0.9rem solid #8a5a2e; border-radius: 0.3rem; background: radial-gradient(ellipse at 30% 30%, #2f5747, #23463a 60%); }
+.w-gists.world h2, .w-gists.world ul.one h3 { font-weight: 400; } .w-gists.world ul.one h3 { text-decoration: underline wavy 2px; text-underline-offset: 0.3em; margin-bottom: 1.1rem; } .w-gists.world h3 a { text-decoration: none; } .w-gists.world h3 a:hover { text-decoration: underline; }
+
+/* All names, for a reader who knows the one they want. */
+.names { margin-top: 3.5rem; }
+.names h2 { font-size: 1.6rem; margin-bottom: 0.9rem; }
+.names ul { list-style: none; padding: 0; columns: 4 11rem; }
+.names li { padding-block: 0.25rem; break-inside: avoid; }
+
+/* A technique page opens in the world of its feature. */
+.scene { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 27rem); gap: 1.5rem 3rem; align-items: center; padding: clamp(1.4rem, 4vw, 3rem); border-radius: 1rem; margin-bottom: 1.5rem; }
+.scene h1 { font-family: var(--face); } .scene .lead { font-size: 1.15rem; }
+.scene .back { margin-bottom: 1.2rem; }
+.scene.w-issues { border-radius: 2rem 2rem 2rem 0.3rem; } .scene.w-actions, .scene.w-pull-requests, .scene.w-tags { border-radius: 0; } .scene.w-gists { border: 0.9rem solid #8a5a2e; border-radius: 0.3rem; }
+.scene.w-actions { border-block: 1.2rem solid; border-image: repeating-linear-gradient(-45deg, var(--ink) 0 1.2rem, var(--bg) 1.2rem 2.4rem) 20; } .scene.w-actions h1, .scene.w-names h1, .scene.w-gists h1 { font-weight: 400; }
+.scene.w-names { border: 0.5rem double var(--pop); } .scene.w-pages { border-bottom: 1rem solid var(--pop); } .scene.w-apps { border: 0.35rem solid var(--pop); } .scene.w-commits { border-left: 0.6rem solid var(--pop); }
+.scene.w-forks { box-shadow: 0.5rem 0.5rem 0 var(--pop); } .scene.w-readme { box-shadow: 0.5rem 0.5rem 0 var(--pop); border-radius: 0; } .scene.w-accounts { border-radius: 2rem; }
+
+@media (max-width: 52rem) {
+  .scene, .world ul.one li, .w-commits.world li, .w-issues.world li { grid-template-columns: minmax(0, 1fr); }
+  .world .art { margin-bottom: 0.9rem; }
+  .scene .art { max-width: 24rem; }
+  .repo { grid-template-columns: repeat(6, minmax(0, 1fr)); grid-template-areas:
+    "ac ac na na na na" "st st fo fo ap ap" "is is is pr pr pr" "ac2 ac2 ac2 gi gi gi" "co co co ta ta ta" "re re re re re re" "rl rl rl pa pa pa"; }
+  .repo a { padding: 0.6rem 0.65rem; font-size: 1.05rem; } .repo a span { display: none; } .repo .w-readme { min-height: 6rem; }
+  .w-apps.world > header { padding-right: 0; } .w-apps.world { background: linear-gradient(100deg, #b3c4cd, #93a7b2 60%, #a9bbc4); }
+}
+@media (prefers-reduced-motion: reduce) { .repo a { transition: none; } .repo a:hover { transform: none; } }
+@media print { .w { -webkit-print-color-adjust: exact; print-color-adjust: exact; } }
+@media (forced-colors: active) { .w { border: 2px solid; } .art { forced-color-adjust: none; } }

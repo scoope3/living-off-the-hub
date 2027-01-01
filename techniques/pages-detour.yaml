@@ -7,8 +7,8 @@ summary: The lure repository has a website on GitHub Pages, and the website send
 stage:
 - initial-access
 github_feature:
-- readme
 - pages
+- readme
 feature_abused: GitHub Pages, which lets an account publish a website under a github[.]io address.
 target:
 - software-seekers

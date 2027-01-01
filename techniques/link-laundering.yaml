@@ -6,8 +6,8 @@ summary: The download link goes through ordinary sharing, publishing or redirect
 stage:
 - initial-access
 github_feature:
-- readme
 - releases
+- readme
 feature_abused: Links in the README and in the notes of a GitHub release. The hops after that use ordinary
   sharing, publishing and file hosting services.
 target:

@@ -15,6 +15,7 @@ import traceback
 
 import yaml
 
+import art
 import feed
 import history
 import library
@@ -50,6 +51,13 @@ REPORT_FORM = "https://docs.github.com/en/communities/maintaining-your-safety-on
 HOOK = ('<svg class="hook" viewBox="0 0 24 36" width="24" height="36" aria-hidden="true" focusable="false">'
         '<path d="M15 2v21a6.5 6.5 0 0 1-13 0v-4l4.5 4" fill="none" stroke="currentColor" stroke-width="2.6" '
         'stroke-linecap="round" stroke-linejoin="round"/><circle cx="15" cy="4" r="2.4" fill="currentColor"/></svg>')
+
+
+# The hook once more, for the drawings, which repeat it with <use>.
+HOOK_SYMBOL = ('<svg width="0" height="0" class="sr" aria-hidden="true" focusable="false"><symbol id="hk" viewBox="0 0 24 36" overflow="visible">'
+               '<path d="M15 2v21a6.5 6.5 0 0 1-13 0v-4l4.5 4" fill="none" class="rim" stroke-width="9" stroke-linecap="round" stroke-linejoin="round"/>'
+               '<path d="M15 2v21a6.5 6.5 0 0 1-13 0v-4l4.5 4" fill="none" stroke="currentColor" stroke-width="4" stroke-linecap="round" '
+               'stroke-linejoin="round"/><circle cx="15" cy="4" r="3" fill="currentColor" stroke="none"/></symbol></svg>')
 
 
 def e(text):
@@ -216,38 +224,38 @@ class Site:
         known = library.closed_list(self.schema, name)
         return [known[key][0] for key in known if key in x[name]]
 
-    def features(self, x):
-        names = self.labels(x, "github_feature")
-        return f'GitHub feature{"s" if len(names) > 1 else ""}: {", ".join(names)}'
+    def drawing(self, x):
+        """The drawing of a technique. A new entry without one shows the hook alone."""
+        inside = art.DRAWINGS.get(x["id"]) or art.hook(124, 46, 108)
+        return f'<svg class="art" viewBox="0 0 320 200" aria-hidden="true" focusable="false">{inside}</svg>'
 
     def index(self):
-        """The techniques under the ATT&CK tactic that each one names first. The tactics stand in the order of the list in the schema, and a
-        second tactic is named on the entry.
-        Below that, the same techniques once more under each GitHub feature they abuse."""
-        stages, groups = library.closed_list(self.schema, "stage"), ""
-        for key, (title, about) in stages.items():
+        """The techniques under the GitHub feature that each one names first, every feature in a look of its own. The features stand in the order of
+        the list in the schema. Above them is a repository page with each feature in its place, and below them all names from A to Z."""
+        stages, known = library.closed_list(self.schema, "stage"), library.closed_list(self.schema, "github_feature")
+        link = lambda x: f'<a href="techniques/{e(x["id"])}.html">{e(x["name"])}</a>'
+        doors, worlds = "", ""
+        for key, (title, about) in known.items():
+            mine = [x for x in self.entries if x["github_feature"][0] == key]
+            others = [x for x in self.entries if key in x["github_feature"][1:]]
+            if not mine and not others:
+                continue
+            count = len(mine) + len(others)
+            doors += f'<a class="w w-{e(key)}" href="#{e(key)}">{e(title)}<span>{count} technique{"" if count == 1 else "s"}</span></a>'
             rows = ""
-            for x in self.entries:
-                mine = x["stage"]
-                if mine[0] == key:
-                    also = "".join(f' <span class="also at-{e(s)}">{e(stages[s][0])}</span>' for s in mine[1:])
-                    also = f'<p class="quiet">Also: {also}</p>' if also else ""
-                    first = re.split(r"(?<=[.]) (?=[A-Z])", x["summary"], maxsplit=1)[0]
-                    rows += (f'<li><h3><a href="techniques/{e(x["id"])}.html">{e(x["name"])}</a></h3>'
-                             f'<p class="quiet">{e(self.features(x))}</p><p>{e(first)}</p>{also}{self.report_label(x)}</li>')
-            if rows:
-                groups += (f'<section class="stage at-{e(key)}"><div class="about"><h2>{e(title)}</h2><p>{e(about)}</p></div>'
-                           f'<ul>{rows}</ul></section>')
-        features = ""
-        for key, (title, about) in library.closed_list(self.schema, "github_feature").items():
-            found = ", ".join(f'<a href="techniques/{e(x["id"])}.html">{e(x["name"])}</a>' for x in self.entries if key in x["github_feature"])
-            if found:
-                features += f'<li><h3>{e(title)}</h3><div><p class="quiet">{e(about)}</p><p>{found}</p></div></li>'
-        features = f'<section class="features"><h2>By GitHub feature</h2><ul>{features}</ul></section>' if features else ""
-        body = f"""<div class="intro">
-<h1>Techniques</h1></div>
-<div class="stages">{groups}</div>
-{features}"""
+            for x in mine:
+                shown = re.split(r"(?<=[.]) (?=[A-Z])", x["summary"], maxsplit=1)[0]
+                rows += (f'<li>{self.drawing(x)}<div><h3>{link(x)}</h3><p class="tactic">{e(", ".join(stages[s][0] for s in x["stage"]))}</p>'
+                         f'<p>{e(shown)}</p>{self.report_label(x)}</div></li>')
+            rows = f'<ul{" class=" + chr(34) + "one" + chr(34) if len(mine) == 1 else ""}>{rows}</ul>' if rows else ""
+            more = f'<p class="more">See also {", ".join(map(link, others))}</p>' if others else ""
+            worlds += f'<section class="world w w-{e(key)}" id="{e(key)}"><header><h2>{e(title)}</h2><p>{e(about)}</p></header>{rows}{more}</section>'
+        names = "".join(f"<li>{link(x)}</li>" for x in self.entries)
+        body = f"""{HOOK_SYMBOL}<div class="intro">
+<h1>What are you looking at?</h1><p>Pick the part of GitHub to see how attackers abuse it. The hook marks what they put there.</p></div>
+<nav class="repo" aria-label="GitHub features">{doors}</nav>
+<div class="worlds">{worlds}</div>
+<section class="names"><h2>All techniques</h2><ul>{names}</ul></section>"""
         return self.page(f"{self.name} | GitHub abuse techniques for defenders", self.config["tagline"], body, current="index")
 
     def report_label(self, x, link=False):
@@ -372,11 +380,13 @@ class Site:
         role = self.roles[x["repository_role"]][0].removeprefix("The repository is ")
         facts = "".join(f"<div><dt>{e(name)}</dt><dd>{e(value)}</dd></div>" for name, value in (
             ("GitHub feature", ", ".join(self.labels(x, "github_feature"))), ("Aimed at", ", ".join(self.labels(x, "target"))), ("Repository", role)))
-        body = f"""<article>
-<div class="head"><p class="back"><a href="../index.html">All techniques</a></p>
-<ul class="tactics" aria-label="ATT&amp;CK tactics">{tactics}</ul>
+        home = x["github_feature"][0]
+        place = library.closed_list(self.schema, "github_feature")[home][0]
+        body = f"""{HOOK_SYMBOL}<article>
+<div class="scene w w-{e(home)}"><div><p class="back"><a href="../index.html#{e(home)}">{e(place)}</a></p>
 <h1>{e(x["name"])}</h1>
-<p class="lead">{e(x["summary"])}</p>
+<p class="lead">{e(x["summary"])}</p></div>{self.drawing(x)}</div>
+<div class="head"><ul class="tactics" aria-label="ATT&amp;CK tactics">{tactics}</ul>
 <dl class="facts">{facts}</dl>{known}{self.report_label(x, link=True)}{note}</div>
 <div class="panel">{self.route(x, "large")}</div>
 <div class="body">{"".join(sections)}{attack}</div>
@@ -616,6 +626,7 @@ def render(root=library.ROOT, cases=None, left_out=(), entries_out=(), detection
         files["feed/all/misp/index.html"] = site.all_misp_page()
     for asset in ("style.css", "theme.js", "icon.svg"):
         files[f"assets/{asset}"] = (root / "site" / asset).read_text(encoding="utf-8")
+    files["assets/style.css"] += (root / "site" / "worlds.css").read_text(encoding="utf-8")
     if site.detections:    # the styles of the rules come with the switch, so that nothing of the site changes while it is off
         files["assets/style.css"] += (root / "site" / "detection.css").read_text(encoding="utf-8")
     return {k: v.encode("utf-8") for k, v in files.items()}

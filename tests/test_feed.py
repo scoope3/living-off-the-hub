@@ -138,13 +138,11 @@ class FeedTest(unittest.TestCase):
                     self.assertNotIn(tag, text, name)
         self.assertNotRegex(files["assets/theme.js"], r"(?i)https?:|fetch|XMLHttp|import|innerHTML|eval|cookie|src")
 
-    def test_every_technique_is_listed_once_under_its_first_stage(self):
-        page = self.files()["index.html"].split('<section class="features">')[0]    # below it they are listed once more, by GitHub feature
-        ids = [x["id"] for x in build.Site(ROOT, entries_out=BAD.entries).entries]
-        self.assertEqual(sorted(re.findall(r'href="techniques/([^"]+)\.html"', page)), sorted(ids))
-        order = list(build.library.closed_list(build.Site(ROOT, entries_out=BAD.entries).schema, "stage"))
-        shown = re.findall(r'class="stage at-([a-z-]+)"', page)
-        self.assertEqual(shown, [s for s in order if s in shown])
+    def test_every_technique_stands_once_in_the_world_of_its_feature_and_once_by_name(self):
+        page = self.files()["index.html"]
+        ids = sorted(x["id"] for x in build.Site(ROOT, entries_out=BAD.entries).entries)
+        self.assertEqual(sorted(re.findall(r'<h3><a href="techniques/([^"]+)\.html"', page)), ids)
+        self.assertEqual(sorted(re.findall(r'href="techniques/([^"]+)\.html"', page.split('<section class="names">')[1])), ids)
 
     def test_every_address_on_the_feeds_page_opens(self):
         """A person who opens the printed MISP address gets a page, not GitHub's 404."""

@@ -10,8 +10,8 @@ stage:
 - initial-access
 - credential-access
 github_feature:
-- actions
 - tags
+- actions
 feature_abused: Most teams name an action by a tag, and anyone with write access to the action's repository
   can point that tag at a different commit, after which every workflow that names the tag runs the new
   code.
