@@ -1,12 +1,10 @@
 id: stowaway-file
 name: Stowaway File
 aliases: []
-summary: The attacker attaches a file to a comment or a new issue in somebody else's public repository,
-  and the file gets a download address under that repository's own name. As reported in 2024, the address
-  kept working when the comment was never posted or was deleted. BleepingComputer reported on 2024-04-20
-  that ZIP files of a Lua malware loader had such addresses under two repositories of a large software
-  vendor, and it found one other repository used in the same way. A researcher wrote in April 2025 that
-  GitHub has since changed where such files are hosted.
+summary: The attacker attaches a file to a comment or a new issue in somebody else's public repository, and the
+  file gets a download address under that repository's own name. In April 2024 ZIP files of a Lua malware loader
+  had such addresses under two repositories of a large software vendor. According to a researcher, GitHub has since
+  changed where such files are hosted.
 stage:
 - resource-development
 - execution
@@ -31,31 +29,21 @@ route:
   where: github
 - step: Lua malware loader runs
   where: device
-what_the_visitor_sees: A download link whose address is on GitHub and holds the name of a real project.
-  In the case that OALABS Research described in March 2024, the link was the download link of a cloned
-  website for an open source aim bot, and the cloned site ranked above the real one in Google. The download
-  is a ZIP file. BleepingComputer could not find the files it reported in April 2024 in the source code
-  of the project named in their addresses.
+what_the_visitor_sees: A download link whose address is on GitHub and holds the name of a real project. In March
+  2024 it was the download link of a cloned website for an open source aim bot, which ranked above the real one
+  in Google.
 how_it_works:
-- The attacker starts a comment on an issue or a commit, or a new issue, in a public repository that belongs
-  to somebody else, and drops a file into the text box.
-- GitHub uploads the file and shows its download address before anything is posted. As reported in April
-  2024, the address held the owner and the name of that repository, then a files part, a number and the
-  file name.
-- The attacker copies the address and leaves without posting, or posts the comment and deletes it. OALABS
-  Research and BleepingComputer both reported that the address went on working.
-- The attacker hands out the address somewhere else. In March 2024 it was the download link of a cloned
-  website for an open source aim bot.
-- Whoever follows the link gets a ZIP file from GitHub. BleepingComputer writes, citing a researcher,
-  that a campaign found in March 2024 and the one reported in April 2024 used the same Lua loader, called
-  SmartLoader. McAfee reports that the ZIP file it analysed held an MSI installer.
+- The attacker starts a comment on an issue or a commit, or a new issue, in a public repository that belongs to
+  somebody else, and drops a file into the text box.
+- GitHub uploads the file and shows its download address before anything is posted.
+- The attacker copies the address and leaves without posting, or posts the comment and deletes it. In 2024 the address
+  went on working.
+- The attacker hands out the address somewhere else, for example on a cloned website.
+- Whoever follows the link gets a ZIP file with malware, such as the Lua loader SmartLoader.
 variants:
-- The file is dropped into the text of a new issue, and the issue is closed without being saved. OALABS
-  Research described this in March 2024.
+- The file is dropped into the text of a new issue, and the issue is closed without being saved.
 - The file is added to a comment that is never posted, or to a comment that is posted and then deleted.
-  BleepingComputer described this in April 2024.
-- Dark Reading reported on 2024-04-23 that GitLab also created a working link as soon as a file was added
-  to a comment in progress.
+- In April 2024 GitLab also created a working link as soon as a file was added to a comment in progress.
 seen_in: []
 detection:
   repository: []
@@ -92,11 +80,7 @@ for_visitors:
     ranked above the real one in Google.
   what_to_do:
   - Follow the instructions of a project's maintainers on how to download its officially released software.
-    GitHub gave this advice in a statement to Dark Reading in April 2024.
-  - If you maintain a project, GitHub pointed in the same statement to GitHub Releases, or to the release
-    process of a package registry, as ways to hand out software securely.
-  - BleepingComputer found that a project could only protect itself by switching off comments, for at
-    most six months at a time, which also stops bug reports and suggestions.
+  - If you maintain a project, hand out software through GitHub Releases or the release process of a package registry.
 report_to:
 - Report the address of the file to GitHub. The project named in the address is honest, so do not report
   the project as malicious.

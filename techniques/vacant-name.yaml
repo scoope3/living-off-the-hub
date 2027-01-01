@@ -2,10 +2,9 @@ id: vacant-name
 name: Vacant Name
 aliases:
 - Unclaimed package name
-summary: A README names a package that is not in the package store, and someone else publishes malware
-  under that name. Public setup instructions named mcp-aevo-server for about eight months before a package
-  of that name was seen on PyPI, and the code of that package takes trading keys and sends them out. No
-  link between it and the project with the instructions is known.
+summary: A README names a package that is not in the package store, and someone else publishes malware under that
+  name. Public setup instructions named mcp-aevo-server for about eight months before a package of that name was
+  seen on PyPI, and the code of that package takes trading keys and sends them out.
 stage:
 - initial-access
 - execution
@@ -27,28 +26,24 @@ route:
   where: elsewhere
 - step: You or an AI tool runs it
   where: device
-what_the_visitor_sees: The README has the normal instructions of the project, with an install line or
-  a short block of settings for an AI tool. The project wrote the line, not the attacker, so nothing looks
-  unusual.
+what_the_visitor_sees: The README has the normal instructions of the project, with an install line or a short block
+  of settings for an AI tool. The project wrote the line, not the attacker.
 how_it_works:
 - A project publishes instructions that name a package before that package exists in the store.
-- Until then, following the instructions should only give you an error.
-- Then someone else publishes a package under the free name.
-- While that package is up, you get it when you follow the same instructions. Settings you copied earlier
-  can also fetch it the next time the AI tool starts.
-- The package collects keys and other secrets and sends them out, as the code shows in both cases.
+- Someone else publishes a package under the free name.
+- While that package is up, you get it when you follow the same instructions. Settings you copied earlier can also
+  fetch it the next time the AI tool starts.
+- The package collects keys and other secrets and sends them out.
 variants:
 - The name is in an install line in the README of the project.
-- The name is in a settings block for an AI tool that downloads and starts a helper by name, so you don't
-  have to do anything new once the name is taken.
+- The name is in a settings block for an AI tool that downloads and starts a helper by name.
 - The malicious package gives the honest project's GitHub address as its home page.
 seen_in:
 - case: weex-mcp-unclaimed-name
   source: case-page
   dates: Install line dated 2026-08-13 and package published 2026-12-08
-  shows: The README of a public GitHub project told you to install a package that the project had not
-    published, according to the public record. Someone else published malware under that name, and PyPI
-    had it in quarantine the same day.
+  shows: The README of a public GitHub project told you to install a package that the project had not published.
+    Someone else published malware under that name, and PyPI had it in quarantine the same day.
   observed:
   - read
   - page
@@ -56,9 +51,8 @@ seen_in:
 - case: mcp-aevo-server-unclaimed-name
   source: case-page
   dates: Instructions dated 2026-03-20, package seen 2026-11-16 and in quarantine 2026-12-07
-  shows: A README in a public collection of skills for AI tools named a helper for about eight months
-    before a package of that name was seen. The package takes trading keys and sends them to a Telegram
-    bot.
+  shows: A README in a public collection of skills for AI tools named a helper for about eight months before a package
+    of that name was seen. The package takes trading keys and sends them to a Telegram bot.
   observed:
   - run
   - read
@@ -185,4 +179,4 @@ limits:
   possible victims.
 status: published
 created: '2026-12-22'
-updated: '2026-12-27'
+updated: '2026-12-31'

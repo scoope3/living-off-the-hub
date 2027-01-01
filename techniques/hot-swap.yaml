@@ -1,9 +1,8 @@
 id: hot-swap
 name: Hot Swap
 aliases: []
-summary: Attackers change the host in the download command after the lure repository is already online.
-  On 2026-11-11 at least five repositories were switched from powershell[.]lat to monolit[.]sbs, and a
-  blocklist with only the old host misses the new one.
+summary: Attackers change the host in the download command after the lure repository is already online. On 2026-11-11
+  at least five repositories were switched from powershell[.]lat to monolit[.]sbs.
 stage:
 - resource-development
 - stealth
@@ -26,8 +25,8 @@ route:
   where: github
 - step: You land on the new host
   where: elsewhere
-what_the_visitor_sees: The repository and its address stay the same, and the command or the link has a
-  different host. The front page doesn't show which host was there before.
+what_the_visitor_sees: The repository and its address stay the same, and the command or the link has a different
+  host.
 how_it_works:
 - A lure repository is online and names a host, or links to a page that names one.
 - Someone edits the README or the linked page so that it names a different host.
@@ -39,16 +38,14 @@ seen_in:
 - case: windows-defender-cc-lure-repos
   source: case-page
   dates: '2026-11-11'
-  shows: At least five READMEs named one host and were switched to another on 2026-11-11, and the same
-    probably happened in more repositories.
+  shows: At least five READMEs were switched from one host to another on 2026-11-11.
   observed:
   - page
 - case: github-lure-page-hops
   source: case-page
   dates: 2026-11-26 to 2026-11-29
-  shows: On 2026-11-26 pages of lure repositories used activation-suite[.]xyz or unlock-tool[.]cc for
-    the download. By 2026-11-29 one of two such pages pointed at activation-gateway[.]com and the other
-    at activation-gateway[.]cc.
+  shows: On 2026-11-26 pages of lure repositories used activation-suite[.]xyz or unlock-tool[.]cc for the download.
+    By 2026-11-29 two such pages had moved to activation-gateway[.]com and activation-gateway[.]cc.
   observed:
   - page
 detection:
@@ -132,4 +129,4 @@ limits:
 - Whoever makes a commit also sets the date on it.
 status: published
 created: '2026-12-22'
-updated: '2026-12-27'
+updated: '2026-12-31'

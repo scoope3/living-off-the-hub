@@ -1,12 +1,10 @@
 id: public-stash
 name: Public Stash
 aliases: []
-summary: Malware that runs on a developer's machine or in a build pipeline collects tokens and other secrets,
-  then uses a GitHub token it found there to create a public repository on the victim's own account and
-  writes the stolen data into it. Wiz reports that malicious versions of a widely used build tool's npm
-  package, published on 2025-08-26, did this. Thousands of these repositories were seen in public, and
-  GitHub disabled them on 2025-08-27. Wiz later reported that over 1,700 users had secrets leaked this
-  way.
+summary: Malware that runs on a developer's machine or in a build pipeline collects tokens and other secrets, then
+  uses a GitHub token it found there to create a public repository on the victim's own account and writes the stolen
+  data into it. In August 2025 over 1,700 users had secrets leaked this way by malicious versions of a widely used
+  build tool.
 stage:
 - exfiltration
 - credential-access
@@ -33,35 +31,23 @@ route:
   where: github
 - step: Anyone who finds it can read the data
   where: github
-what_the_visitor_sees: The repository is storage and not a lure. The account owner sees a new public repository
-  that they did not create. In August 2025 it held one file of text that had been base64-encoded two or
-  three times. In November 2025 the repositories had descriptions that referred to Shai-Hulud, the name
-  of the campaign. In April 2026 they had a fixed description and held only encrypted data.
+what_the_visitor_sees: The account owner sees a new public repository that they did not create. It holds encoded
+  or encrypted data, and its description can name the campaign, such as Shai-Hulud.
 how_it_works:
-- Code that the attacker controls runs on a developer's machine or in a build pipeline. In the reported
-  cases it was an install script in a malicious version of an npm package.
-- It collects secrets. In August 2025 it searched for wallets, keystores, environment files and SSH keys,
-  and it took the token of the GitHub command line tool and the content of the npm settings file.
-- It uses a GitHub token from that machine or runner to create a public repository on the account the
-  token belongs to. Wiz notes that every affected user had at least a GitHub token in the leaked data,
-  because the repository could not be created without one.
-- It writes the stolen data into the repository as files. In August 2025 the data was only base64-encoded,
-  which Wiz calls trivially decodable, so it has to be treated as public.
-- The attacker, or anyone else who finds the repository, reads the data from GitHub. In August 2025 an
-  attacker then used the leaked GitHub tokens to make victims' private repositories public.
+- Code that the attacker controls runs on a developer's machine or in a build pipeline, for example as an install
+  script in an npm package.
+- It collects secrets, such as wallets, environment files, SSH keys and tokens.
+- It uses a GitHub token from that machine or runner to create a public repository on the account the token belongs
+  to.
+- It writes the stolen data into the repository as files.
+- The attacker, or anyone else who finds the repository, reads the data from GitHub.
 variants:
-- The repository has a fixed name, or that name with a number added, as in August 2025.
-- The repositories carry a description that refers to the name of the campaign, as in November 2025, when
-  Wiz reported more than 25,000 such repositories. Its report gives the number of GitHub users behind
-  them as about 350 in one place and about 500 in another.
-- The data of one victim is written to a public repository owned by a second, unrelated victim. Wiz saw
-  this repeatedly in November 2025.
-- The data is encrypted before it is written, and the key is locked with a public key that is built into
-  the malware, as in April 2026. StepSecurity notes that a defender who finds the repository sees only
-  ciphertext.
-- The repository name is put together from two words and a number, and the description is fixed, as in
-  April 2026. StepSecurity counts that case as a later wave of the Shai-Hulud campaign, after the wave
-  of November 2025.
+- The repository has a fixed name, or that name with a number added.
+- The repositories carry a description that refers to the name of the campaign. In November 2025 there were more
+  than 25,000 of them.
+- The data of one victim is written to a public repository owned by a second, unrelated victim.
+- The data is encrypted before it is written, and a defender who finds the repository sees only ciphertext.
+- The repository name is put together from two words and a number, and the description is fixed.
 seen_in: []
 detection:
   repository:
@@ -134,23 +120,17 @@ for_visitors:
   - A search that finds nothing is not proof. Wiz notes that the August 2025 repositories did not show
     up in search once GitHub had disabled them, and advises reviewing the audit log.
   what_to_do:
-  - Treat everything in such a repository as public, even when it is encoded. Wiz calls base64 encoding
-    trivially decodable.
-  - Wiz advises restricting or disabling install scripts in build pipelines, and using short-lived, scoped
-    automation tokens.
+  - Treat everything in such a repository as public, even when it is encoded.
+  - Restrict or disable install scripts in build pipelines, and use short-lived, scoped automation tokens.
   response:
-  - Remove the malicious package versions from every machine and pipeline that installed them, and clean
-    the package cache.
-  - Revoke and replace every GitHub token, npm token, SSH key, API key and environment variable secret
-    that may have leaked into such a repository. Removal of the repository does not make the tokens safe.
-    Among the leaked GitHub tokens that Wiz examined, almost 90% were still valid more than 24 hours after
-    GitHub had removed the repositories.
-  - If a crypto wallet was exposed, move the funds to a new wallet, because a wallet cannot be rotated.
-  - Review the GitHub audit log for what the leaked token did afterwards. In August 2025 an attacker used
-    leaked tokens to make victims' private repositories public.
+  - Remove the malicious package versions from every machine and pipeline that installed them, and clean the package
+    cache.
+  - Revoke and replace every GitHub token, npm token, SSH key, API key and environment variable secret that may
+    have leaked into such a repository. Removal of the repository does not make the tokens safe.
+  - If a crypto wallet was exposed, move the funds to a new wallet.
+  - Review the GitHub audit log for what the leaked token did afterwards.
   - Delete the unauthorized repository.
-  - If the data in it was encrypted, assume the worst case, because the repository does not show what
-    was taken.
+  - If the data in it was encrypted, assume the worst case.
 report_to:
 - Report the repository to GitHub.
 - Report the malicious package to the package registry, through its own way of reporting malware.

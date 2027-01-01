@@ -2,9 +2,7 @@ id: star-stuffing
 name: Star Stuffing
 aliases:
 - Fake stars
-summary: Groups of accounts, in one case newly created, star a lure repository in a short burst, so its
-  star count no longer shows real interest. Such bursts are recorded in the cracked-software case and
-  in the fake desktop app case.
+summary: Groups of accounts star a lure repository in a short burst, so its star count no longer shows real interest.
 stage:
 - resource-development
 github_feature:
@@ -26,9 +24,9 @@ route:
 what_the_visitor_sees: The repository has some stars, but the number does not show you who gave them or
   when.
 how_it_works:
-- Someone has a group of accounts, in one case newly created ones.
+- Someone has a group of accounts.
 - The accounts star a lure in a short burst, and other lures get stars in the same way.
-- The counter rises although the stars say nothing about real users.
+- The star count rises.
 variants:
 - Newly created accounts star the lures of a single campaign.
 - Many accounts star one repository in a single short burst.
@@ -45,8 +43,7 @@ seen_in:
 - case: fake-mcp-servers-clipboard-wallet-swap
   source: case-page
   dates: Repository uploaded 2026-12-04
-  shows: One MIOU repository had many stars, and some of the accounts that hold copies of it had starred
-    it too. That suggests that such accounts are used to make a few originals look popular.
+  shows: One MIOU repository had many stars, some of them from accounts that hold copies of it.
   observed:
   - page
 detection:
@@ -132,4 +129,4 @@ limits:
   who described such repositories with bought stars on 2026-09-04.
 status: published
 created: '2026-12-22'
-updated: '2026-12-27'
+updated: '2026-12-31'

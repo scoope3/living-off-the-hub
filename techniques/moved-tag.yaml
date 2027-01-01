@@ -2,11 +2,10 @@ id: moved-tag
 name: Moved Tag
 aliases:
 - Tag repointing
-summary: An attacker who can write to the repository of a third-party action for GitHub Actions moves
-  its version tags to a commit that holds the attacker's code. Every workflow that names the action by
-  such a tag runs that code on its next run, with the secrets of its job in reach. StepSecurity reports
-  that on 2025-03-14 this was done to an action that lists changed files and was used in over 23,000 repositories
-  (CVE-2025-30066), and that the changed action printed secrets into build logs.
+summary: An attacker who can write to the repository of a third-party action for GitHub Actions moves its version
+  tags to a commit that holds the attacker's code. Every workflow that names the action by such a tag runs that
+  code on its next run, with the secrets of its job in reach. On 2025-03-14 this happened to an action used in over
+  23,000 repositories (CVE-2025-30066).
 stage:
 - initial-access
 - credential-access
@@ -30,39 +29,22 @@ route:
   where: runner
 - step: Secrets are printed or sent out
   where: runner
-what_the_visitor_sees: A project that uses the action names a version tag in its workflow file, and CrowdStrike
-  notes that a tag can be silently pointed at a different commit. In the case of March 2025 the secrets
-  stood in the build log of the run, and StepSecurity notes that anyone could read such a log where it
-  is public. In a case of March 2026, CrowdStrike reports that the changed code ran before the real scanner,
-  so workflows appeared to complete normally.
+what_the_visitor_sees: The workflow file names the same version tag as before, and the workflow can appear to complete
+  normally. In March 2025 the secrets stood in the build log of the run, which anyone can read where it is public.
 how_it_works:
-- The attacker gets write access to the repository of an action. For the case of March 2025, StepSecurity
-  reports that a personal access token of a bot account, which the maintainer used for the repository,
-  was compromised.
-- The attacker makes a commit with changed code and moves existing version tags to it. StepSecurity reports
-  that most release tags of the action pointed to the same commit. For a case of March 2026, CrowdStrike
-  reports that all but one of the release tags of the action of an open source vulnerability scanner were
-  moved.
+- The attacker gets write access to the repository of an action, for example with the token of a bot account.
+- They make a commit with changed code and move existing version tags to it.
 - A workflow that names the action by a moved tag runs the changed code on its next run.
-- The changed code reads the memory of the runner process to get the secrets of the job, as StepSecurity
-  and CrowdStrike both report.
-- In March 2025 the secrets were printed into the build log. In March 2026 the collected data was encrypted
-  and sent to a host whose name imitates the vendor's.
+- The changed code reads the memory of the runner process to get the secrets of the job.
+- The secrets are printed into the build log, or encrypted and sent to a host whose name imitates the vendor's.
 variants:
-- In March 2025 the secrets were printed into the build log, and StepSecurity states that there is no
-  evidence that they were sent to a remote host.
-- The commit of March 2025 named an update bot as its author. StepSecurity reports that the commit was
-  unverified and most likely did not come from that bot.
-- In March 2026 the commit copied the author name, the commit message and the dates of an earlier, real
-  commit. CrowdStrike notes that the dates of a commit can be set freely, so they cannot be trusted.
-- In March 2026 the code read process memory on Linux runners hosted by GitHub, and on self-hosted runners
-  another script searched the file system for credentials.
-- In March 2026 the data went by HTTPS to a host whose name imitates the vendor's. If that host did not
-  accept it and a personal access token was at hand, the code created a public repository under the victim's
-  GitHub account and uploaded the encrypted data as a file of a release.
-- The research of 2023 also names a branch as a way in. With a token that may write to the repository,
-  code can be pushed to a branch of the action, and a workflow can name an action by a branch as well
-  as by a tag.
+- The commit names an update bot as its author.
+- The commit copies the author name, the commit message and the dates of an earlier, real commit.
+- On self-hosted runners another script searches the file system for credentials.
+- If the attacker's host does not accept the data and a personal access token is at hand, the code creates a public
+  repository under the victim's GitHub account and uploads the encrypted data as a file of a release.
+- The code can also be pushed to a branch of the action, which reaches every workflow that names the action by that
+  branch.
 seen_in: []
 detection:
   repository:
@@ -113,23 +95,20 @@ for_visitors:
     so workflows appeared to complete normally.
   - In March 2025 the secrets could be seen in the build log of the run.
   what_to_do:
-  - Name each action by a full commit hash. GitHub recommends this, because it prevents code that was
-    added to a new or updated branch or tag from being used automatically.
-  - If you are an administrator, you can enforce this in the allowed actions policy. A workflow that uses
-    an action without a full commit hash then fails, and the same policy can block one action or one version.
+  - Name each action by a full commit hash.
+  - If you are an administrator, enforce this in the allowed actions policy. The same policy can block one action
+    or one version.
+  - If you maintain an action, switch on immutable releases, so that their Git tags cannot be changed or deleted.
   - Search the code of your repositories for every use of the action.
-  - Give the token of a workflow only the permissions that it needs, and watch and limit the outbound
-    connections of runners. The research of 2023 lists both as controls.
+  - Give the token of a workflow only the permissions that it needs, and watch and limit the outbound connections
+    of runners.
   response:
   - Stop using the action until the case is resolved.
-  - Review the logs of recent runs of the action for leaked secrets. Start with public repositories, because
-    their logs are open to everyone.
+  - Review the logs of recent runs of the action for leaked secrets, and start with public repositories.
   - Replace at once every secret that you find in a log.
   - Delete the affected workflow runs, so that the logs with the secrets are no longer available.
 report_to:
-- Report the compromised action to GitHub. StepSecurity states that the case of March 2025 was reported
-  to GitHub, which removed the action on 2025-03-15 and restored the repository later that day, with all
-  versions cleaned.
+- Report the compromised action to GitHub.
 attack:
 - id: T1195.001
   name: 'Supply Chain Compromise: Compromise Software Dependencies and Development Tools'
@@ -201,4 +180,4 @@ limits:
   here.
 status: published
 created: '2026-12-26'
-updated: '2026-12-27'
+updated: '2026-12-31'

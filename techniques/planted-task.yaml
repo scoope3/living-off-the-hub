@@ -2,11 +2,9 @@ id: planted-task
 name: Planted Task
 aliases:
 - TasksJacker
-summary: A task file for Visual Studio Code is added to a real repository without its owner's consent, and
-  the task starts the attacker's script as soon as somebody opens the folder, trusts it and has automatic
-  tasks allowed. OpenSourceMalware reported on 2026-03-31 that more than 400 repositories carried such
-  tasks. In the case linked here a code search showed at least 700 public repositories of 342 owners on
-  2026-12-26.
+summary: A task file for Visual Studio Code is added to a real repository without its owner's consent, and the task
+  starts the attacker's script as soon as somebody opens the folder, trusts it and has automatic tasks allowed.
+  On 2026-12-26 at least 700 public repositories carried such a file.
 stage:
 - initial-access
 - execution
@@ -31,34 +29,27 @@ route:
   where: device
 - step: The script fetches more code
   where: elsewhere
-what_the_visitor_sees: An ordinary project, which can be the reader's own or a colleague's. It has a
-  folder named .vscode with a task file and, in the case linked here, a script beside it whose short name
-  has no ending. The script begins with 262 tabs, so an editor without line wrapping shows an empty file.
+what_the_visitor_sees: An ordinary project, which can be your own or a colleague's, with a task file in a folder
+  named .vscode. The script beside it begins with 262 tabs, so an editor without line wrapping shows an empty file.
   When the folder is opened, the terminal shows nothing.
 how_it_works:
-- The attacker gets write access to a repository. The Hacker News reports stolen GitHub tokens. The case
-  did not look into how the access was gained.
-- A commit adds a task file to the .vscode folder. Its settings start the task when the folder is opened,
-  keep the terminal hidden and close it at the end.
-- The change is pushed with force, and the commit can keep an old date. In the case, 69 of 71 commits
-  that were looked up came with a force push, and the dates written in them went back as far as 2022.
-- Somebody opens the folder. If the folder is trusted and automatic tasks are allowed, the editor runs the task.
-- In the case the task starts Node.js on the script beside it. The script reads the latest transaction
-  of one Ethereum wallet from a public server, takes the address of the attacker's server from it, fetches
-  code there and runs it.
+- The attacker gets write access to a repository, for example with a stolen GitHub token.
+- A commit adds a task file that starts when the folder is opened and keeps the terminal hidden.
+- The change is force-pushed with an old date.
+- Somebody opens and trusts the folder, and the editor runs the task. Visual Studio Code turns automatic tasks off
+  by default from version 1.109 on.
+- The task starts Node.js on the script beside it. The script reads the latest transaction of one Ethereum wallet,
+  takes the address of the attacker's server from it, fetches code there and runs it.
 variants:
 - The task fetches from a short link and passes the answer to the shell, and no script lies in the repository.
-  OpenSourceMalware described this on 2026-03-31, and the case lists the links it found.
-- The task sits on the pull request branches of forks and not on the default branch, under the label of
-  a code check. StepSecurity described this on 2026-11-26. The task runs a script that is disguised as a font file in another folder, and a settings file turns automatic tasks on and hides the terminal.
+- The task sits on the pull request branches of forks, under the label of a code check. It runs a script that is
+  disguised as a font file.
 seen_in:
 - case: folder-open-task-ethereum-wallet
   source: case-page
   dates: 2026-11 to 2026-12-28
-  shows: At least 700 public repositories of 342 owners carry one of seven versions of a task file that
-    starts a hidden script when the folder is opened. Ten copies of the script were decoded, and all ten
-    hold the same program. Of 71 commits that were looked up, 68 reached GitHub between 2026-12-01 and
-    2026-12-28.
+  shows: At least 700 public repositories of 342 owners carry a task file that starts a hidden script when the folder
+    is opened.
   observed:
   - read
   - record
@@ -111,14 +102,14 @@ for_visitors:
   what_to_do:
   - Keep automatic tasks switched off in Visual Studio Code, also for your own projects.
   - Open a folder you don't know in Restricted Mode, and read its task file on GitHub before that.
-  - Search your own repositories for task files that start when a folder is opened. GitHub's search leaves
-    out forks and other branches, so look through the history of each clone as well.
+  - Search your own repositories for task files that start when a folder is opened. GitHub's search leaves out forks
+    and other branches, so look through the history of each clone as well.
   response:
   - Don't open the folder in an editor. Read the files on GitHub or in a plain text viewer.
   - Disconnect every computer that opened the folder with automatic tasks allowed, and treat it as compromised.
-  - From a clean computer, end all sessions and replace the GitHub, npm, SSH and cloud secrets. Then rebuild
-    the affected computer.
-  - Remove the task and the script on every branch, and compare each branch with a copy from before the change. Reports also describe hidden code in build settings files, in fake font files and in the settings file of the .vscode folder.
+  - From a clean computer, end all sessions and replace the GitHub, npm, SSH and cloud secrets. Then rebuild the
+    affected computer.
+  - Remove the task and the script on every branch, and compare each branch with a copy from before the change.
 prevention:
 - kind: switch on
   advice: Switch on branch rules that refuse force pushes.

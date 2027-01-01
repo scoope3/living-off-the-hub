@@ -2,8 +2,7 @@ id: link-laundering
 name: Link Laundering
 aliases: []
 summary: The download link goes through ordinary sharing, publishing or redirect services, such as a telegra[.]ph
-  page, before it reaches a large ZIP file. The link is in the README or in the release notes. In the
-  fake desktop app case, the files read from three of the five routes held an installer.
+  page, before it reaches a large ZIP file. The link is in the README or in the release notes.
 stage:
 - initial-access
 github_feature:
@@ -26,32 +25,28 @@ route:
   where: elsewhere
 - step: Installer with a stealer
   where: device
-what_the_visitor_sees: The repository seems to offer the desktop version of a paid program, usually under
-  a known name, and it gives you a link and no command. It leads through a short link, and on some routes
-  a simple download page, to a large ZIP file.
+what_the_visitor_sees: The repository seems to offer the desktop version of a paid program, and it gives you a link
+  and no command. The link leads through a short link, and on some routes a simple download page, to a large ZIP
+  file.
 how_it_works:
 - A repository seems to offer the desktop version of a paid program.
 - The README or the release notes hold a link that leads off GitHub, such as a share link.
-- The link goes through a redirect host, a public publishing page, a cloud worker address or a GitHub
-  Pages site.
-- The routes that were followed to a file end in a ZIP file, and on two of the routes the file sits on
-  GitLab.
-- On three of the routes the ZIP file was found to hold an installer. Four of these installers were read,
-  and each one carries an information stealer.
+- The link goes through a redirect host, a public publishing page, a cloud worker address or a GitHub Pages site.
+- It ends in a ZIP file, on two of the routes on GitLab.
+- On three of the five routes the ZIP file holds an installer with an information stealer.
 variants:
-- On one route a share link leads to a telegra[.]ph page that links to the file.
-- On another it goes through a redirect host to a file on GitLab.
-- There are also share links that start a download from a Cloudflare Worker address.
+- A share link leads to a telegra[.]ph page that links to the file.
+- A share link goes through a redirect host to a file on GitLab.
+- A share link starts a download from a Cloudflare Worker address.
 - The link sits in the release notes and not in the README.
 - A page for macOS on the same route offers you a command in place of a file.
-- The link stays the same and the ZIP file behind it changes. One redirect host led to one ZIP file and
-  later to another with a newer build, and one Cloudflare Worker link gave two different ZIP files.
+- The link stays the same and the ZIP file behind it changes.
 seen_in:
 - case: fake-desktop-app-share-links
   source: case-page
   dates: Pages captured 2026-12-07
-  shows: The links take five routes, and the case lists more than 30 repositories. Four installers from
-    three of the routes each carry their own build of an information stealer.
+  shows: More than 30 repositories use five routes. The installers from three of them each carry their own build
+    of an information stealer.
   observed:
   - run
   - read
@@ -59,9 +54,8 @@ seen_in:
 - case: github-lure-page-hops
   source: case-page
   dates: Pages captured 2026-12-07
-  shows: Two repositories use a share link that leads to a telegra[.]ph page and a ZIP file of about 100
-    MB on GitLab. The same page leads to a page for macOS whose command downloads a script that fetches
-    a data stealer.
+  shows: Two repositories use a share link that leads to a telegra[.]ph page and a ZIP file of about 100 MB on GitLab.
+    The same page leads to a page for macOS whose command downloads a script that fetches a data stealer.
   observed:
   - read
   - page
@@ -183,4 +177,4 @@ limits:
 - Shared stealer infrastructure doesn't show that the same people run the repositories.
 status: published
 created: '2026-12-22'
-updated: '2026-12-27'
+updated: '2026-12-31'

@@ -3,12 +3,10 @@ name: Chalk Mark
 aliases:
 - Dead drop resolver
 - Dead drop resolving
-summary: A program that already runs on a device reads content on GitHub, such as a file in a repository,
-  a gist or a commit message, to learn the address of its server, its settings or its next commands. The
-  request goes to GitHub and blends in with ordinary traffic, and the attacker can move to other servers
-  by changing the content. McAfee reported on 2025-10-10 that the Astaroth banking trojan fetched an image
-  file every 2 hours and read a hidden configuration from it, and that the images were hosted on GitHub
-  so that the trojan keeps running when its own servers are shut down.
+summary: A program that already runs on a device reads content on GitHub, such as a file, a gist or a commit message,
+  to learn the address of its server, its settings or its next commands. The request blends in with ordinary traffic,
+  and the attacker moves to another server by changing the content. The Astaroth banking trojan fetched an image
+  from GitHub every 2 hours and read a hidden configuration from it.
 stage:
 - command-and-control
 github_feature:
@@ -33,40 +31,24 @@ route:
   where: device
 - step: It contacts the attacker's server
   where: elsewhere
-what_the_visitor_sees: In the reports used here the content is read by the program on the device, and
-  none of them describes a person being sent to it. What somebody who opens it would see differs by report.
-  McAfee describes image files that hide a configuration, Recorded Future a file that holds a base64 encoded
-  list of servers, and Hunt Intelligence commit messages made of a keyword and two base64 encoded parts.
+what_the_visitor_sees: The content is meant for the program and not for a visitor. It can be an image with a hidden
+  configuration, a file with an encoded list of servers, or a commit message made of a keyword and encoded text.
 how_it_works:
-- The attacker posts the address of a server, a configuration or commands on GitHub, often encoded, encrypted
-  or hidden in an image.
-- The program on the device knows where to look. Reports describe an encoded address of a gist that the
-  program carries, a repository that the program finds by a search through the GitHub API, and a keyword
-  that it looks for in the commit messages of all public repositories.
-- The program fetches the content and decodes it. The toolkit that Hunt Intelligence describes accepts
-  an address only if its signature fits a public key inside the toolkit.
-- The program then uses the address as its server, or runs the commands in a new process.
-- To move to another server, the attacker changes the content on GitHub. ATT&CK notes that the infrastructure
-  behind a dead drop resolver may be changed dynamically, and McAfee that Astaroth pulls a fresh configuration
-  from GitHub and keeps running.
+- The attacker posts the address of a server, a configuration or commands on GitHub, often encoded, encrypted or
+  hidden in an image.
+- The program finds the content through a built-in address, a search of the GitHub API, or a keyword in the commit
+  messages of public repositories.
+- The program fetches the content and decodes it.
+- It then uses the address as its server, or runs the commands.
+- To move to another server, the attacker changes the content on GitHub.
 variants:
-- The data is in the README of a repository that the program finds through a search of the GitHub API.
-  Recorded Future cites a report by Secureworks of December 2022 on the Drokbk malware, and notes that
-  the attacker can open a new account with a repository of the same name if the old account is taken down.
-- The data is in a file in a repository. Recorded Future cites a report by SentinelOne of March 2023 on
-  the SmoothOperator supply chain attack, in which base64 encoded text was appended to icon files, and
-  a report by Fox-IT of February 2023 on a variant of the mobile banking malware Hydra, which read a file
-  with a base64 encoded list of servers. McAfee reported on 2025-10-10 that Astaroth read its configuration
-  from image files.
-- The data is a commit message. The toolkit that Hunt Intelligence described on 2026-05-14 searches the
-  commit messages of all public repositories for a keyword, and it does so only when its built-in server
-  address cannot be reached. Hunt Intelligence notes that the attacker can post a valid message from any
-  account, so that there is no repository of the attacker to find or take down.
-- The data is a secret gist with base64 encoded commands. The Hacker News reported on 2023-12-19 that
-  ReversingLabs had found several PyPI packages whose setup script fetched such a gist and ran the commands
-  in a new process.
-- The instructions are in a user profile. ATT&CK records that the group Leviathan received instructions
-  from user profiles created on legitimate websites such as GitHub.
+- The data is in the README of a repository that the program finds through a search of the GitHub API, as with the
+  Drokbk malware.
+- The data is in a file, such as an icon with encoded text added to it or an image with a hidden configuration.
+- The data is a commit message. One toolkit searches all public commit messages for a keyword when its built-in
+  server cannot be reached, so the attacker can post from any account.
+- The data is a secret gist with encoded commands, which the setup script of a PyPI package fetches and runs.
+- The instructions are in a user profile.
 seen_in: []
 detection:
   repository:
@@ -102,23 +84,16 @@ for_visitors:
   - A server address that no longer answers does not show that the program has stopped. McAfee and Hunt
     Intelligence each describe a program that turns to GitHub when its own server cannot be reached.
   what_to_do:
-  - Keep a list of the people, network segments and devices that need GitHub for their work, so that requests
-    from elsewhere stand out. This is a recommendation of Recorded Future.
-  - Where a device does not need a GitHub service, block that service for it at the web proxy. Recorded
-    Future notes that hosts that are not in use can be blocked, and ATT&CK lists web proxies as a mitigation.
-  - Against the infection that comes before the lookup, McAfee advises not to open attachments and links
-    in e-mails from unknown sources and to keep antivirus software up to date.
+  - Keep a list of the people, network segments and devices that need GitHub, so that requests from elsewhere stand
+    out.
+  - Block GitHub services at the web proxy for devices that do not need them.
+  - Don't open attachments and links in e-mails from unknown sources, and keep antivirus software up to date.
   response:
-  - Do not stop at blocking the server address that you know. Hunt Intelligence notes that this leaves
-    the fallback paths in place, and McAfee that Astaroth pulls a fresh configuration from GitHub when
-    its servers are shut down.
-  - Search your stored network logs for the lookup. Hunt Intelligence notes that the search query in its
-    case keeps its value when the attacker changes servers, because it does not depend on a fixed address.
-  - Report the content to GitHub. Recorded Future notes that GitHub alone can prevent the abuse on its
-    platform.
+  - Do not stop at blocking the server address that you know, because the program can fetch a new one from GitHub.
+  - Search your stored network logs for the lookup, which can stay the same when the attacker changes servers.
+  - Report the content to GitHub.
 report_to:
-- Report the repository, gist or account to GitHub. McAfee reports that GitHub took down the repositories
-  it had reported.
+- Report the repository, gist or account to GitHub.
 attack:
 - id: T1102.001
   name: 'Web Service: Dead Drop Resolver'

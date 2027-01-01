@@ -2,12 +2,9 @@ id: rigged-assignment
 name: Rigged Assignment
 aliases:
 - Fake recruiter coding test
-summary: Somebody who poses as an employer or a recruiter gives a developer a repository on GitHub as
-  a coding test or a technical assignment, and installing, running or opening the project starts malware
-  on the developer's machine. Unit 42 reported on 2023-11-21 that in the campaign it calls Contagious
-  Interview, with activity seen as early as March 2023, developers were asked during an online interview
-  to install an NPM package hosted on GitHub that held a stealer and loader. The report gives no number
-  of victims.
+summary: Somebody who poses as an employer or a recruiter gives a developer a repository on GitHub as a coding test
+  or a technical assignment, and installing, running or opening the project starts malware on the developer's machine.
+  The campaign known as Contagious Interview has been active since at least March 2023.
 stage:
 - initial-access
 - execution
@@ -33,40 +30,23 @@ route:
   where: device
 - step: The code fetches the next stage
   where: device
-what_the_visitor_sees: A contact about a job, and then a repository on GitHub that is presented as a coding
-  test or a homework task. Unit 42 says the package in its campaign was likely presented as software to
-  review or analyze. In the case ReversingLabs describes, the project is a password manager with a bug
-  to find and fix, the README tells the candidate to get the project running before changing it, and the
-  instructions set a time limit. GitHub's alert of 2023-07-18 says the repository may be public or private.
-  In the variant Jamf describes, Visual Studio Code asks the developer to trust the repository author
-  when the folder is opened.
+what_the_visitor_sees: A contact about a job, and then a repository on GitHub that is presented as a coding test
+  or a homework task. The README can tell you to get the project running before you change it, and the instructions
+  can set a time limit.
 how_it_works:
-- The attacker poses as an employer or a recruiter and gets in contact with a developer. Unit 42 describes
-  advertisements on job search platforms, and ReversingLabs describes a contact from a LinkedIn profile.
-- The developer is given a repository on GitHub as a coding test or a homework task. Unit 42 says the
-  package in its campaign was likely presented as software to review or analyze.
-- The instructions bring the developer to install or run the project on their own machine. In the case
-  ReversingLabs describes, the README tells candidates to make sure the project runs before they change
-  anything, and ReversingLabs says the time limit is meant to create urgency, so that a review of the
-  code is less likely.
-- The attacker's code is part of the project or of its dependencies, so the normal steps start it. Unit
-  42 describes malicious JavaScript inside an NPM package, GitHub describes malicious npm dependencies,
-  and ReversingLabs describes altered Python modules shipped with the test project.
-- The code that starts fetches more. Unit 42 reports that BeaverTail targets cryptocurrency wallets and
-  credit card information stored in browsers, and then retrieves and runs the backdoor InvisibleFerret.
-  ReversingLabs reports hidden code that sends a request to a server and runs the Python commands that
-  come back.
+- The attacker poses as an employer or a recruiter, for example on a job search platform or on LinkedIn.
+- The developer is given a repository on GitHub as a coding test or a homework task.
+- The instructions bring the developer to install or run the project on their own machine.
+- The attacker's code is part of the project or of its dependencies, so the normal steps start it.
+- The code fetches more. In Contagious Interview, BeaverTail steals wallets and credit card data from browsers and
+  then runs the backdoor InvisibleFerret.
 variants:
-- The software in the repository includes malicious npm dependencies, and those packages download and
-  run a further stage on the developer's machine. GitHub described this on 2023-07-18.
-- The developer is invited to collaborate on the repository, which may be public or private. GitHub described
-  this on 2023-07-18.
-- The test is a Python project, and the malicious code sits in altered modules shipped with it as a Base64
-  encoded string, both in the source file and in the compiled file. ReversingLabs described this on 2024-09-10.
-- The developer clones the repository and opens it in Visual Studio Code, which asks whether to trust
-  the repository author. If that trust is granted, the editor processes a task file in the repository,
-  which can run commands. Jamf described this on 2026-01-20 for repositories hosted on GitHub or GitLab.
-  On macOS the command fetched JavaScript from a vercel[.]app address and passed it to Node.js.
+- The repository includes malicious npm dependencies, which download and run a further stage.
+- The developer is invited to collaborate on the repository, which may be public or private.
+- The test is a Python project, and the malicious code sits as a Base64 encoded string in altered modules shipped
+  with it.
+- The developer opens the repository in Visual Studio Code and trusts its author, and a task file in the repository
+  runs the attacker's command.
 seen_in: []
 detection:
   repository:
@@ -123,21 +103,18 @@ for_visitors:
   - Visual Studio Code asks you to trust the repository author when you open the folder. Jamf reports
     that the task file is processed once that trust is granted.
   what_to_do:
-  - Confirm that the company exists and that the interviewer works for it, as Unit 42 advises job applicants.
-  - Don't use a company computer for job interviews, as Unit 42 advises developers.
-  - Read the package manifest, the install scripts and the task files of a repository before you install
-    its dependencies or mark it as trusted in Visual Studio Code, as Jamf advises.
-  - Look closely at dependencies that were published very recently or that make network connections during
-    installation, as GitHub advises.
+  - Confirm that the company exists and that the interviewer works for it.
+  - Don't use a company computer for job interviews.
+  - Read the package manifest, the install scripts and the task files of a repository before you install its dependencies
+    or mark it as trusted in Visual Studio Code.
+  - Look closely at dependencies that were published very recently or that make network connections during installation.
   response:
-  - If you ran anything from the repository, GitHub says it may be prudent to reset or wipe the devices
-    that may be affected.
+  - If you ran anything from the repository, reset or wipe the devices that may be affected.
   - Change your account passwords, and replace the credentials and tokens that were stored on those devices.
   - Review the security log of your GitHub account for repository invitations that you accepted.
 report_to:
-- Report the repository to GitHub. ReversingLabs and Jamf each say that the repository they reported was
-  removed.
-- If you were targeted, contact your employer's security department, as GitHub recommends.
+- Report the repository to GitHub.
+- If you were targeted, contact your employer's security department.
 attack:
 - id: T1566.003
   name: 'Phishing: Spearphishing via Service'

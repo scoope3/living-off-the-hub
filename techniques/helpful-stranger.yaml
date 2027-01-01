@@ -2,11 +2,9 @@ id: helpful-stranger
 name: Helpful Stranger
 aliases:
 - Fake fix comment
-summary: Someone answers a problem reported in the issues of a real project with a comment that offers
-  a fix, and following the fix runs malware. The comment points to a download outside GitHub or gives
-  a command to paste. BleepingComputer reported on 2024-08-31 that such comments led to a password-protected
-  archive with Lumma Stealer, and a reverse engineer told it that over 29,000 of them had been posted
-  over three days.
+summary: Someone answers a problem reported in the issues of a real project with a comment that offers a fix, and
+  following the fix runs malware. The comment points to a download outside GitHub or gives a command to paste. In
+  August 2024 a researcher counted over 29,000 such comments in three days.
 stage:
 - initial-access
 - execution
@@ -27,46 +25,27 @@ route:
   where: elsewhere
 - step: You run the program from the archive
   where: device
-what_the_visitor_sees: Under a bug report or a question in a real project there is a reply that presents
-  itself as a fix. In the comments reported in August 2024 it told the reader to download a password-protected
-  archive from mediafire[.]com or through a bit[.]ly link and to run the executable in it, and the password
-  was "changeme" in every comment that BleepingComputer saw. In the comments reported in December 2026
-  the reply claimed to have hit the same bug, gave an invented cause that reused error strings and version
-  numbers from the report, said that the fix worked, and told the reader to open PowerShell and paste
-  a one-line command.
+what_the_visitor_sees: Under a bug report or a question in a real project there is a reply that presents itself
+  as a fix. It can claim to have hit the same bug, reuse error strings and version numbers from the report, and
+  say that the fix worked. It gives a link to a password-protected archive or a one-line command for PowerShell.
 how_it_works:
 - Someone reports a bug or asks a question in the issues of a real project.
-- Another account replies with a comment that presents itself as a fix. BleepingComputer reported in December
-  2026 that each reply was written for the issue it sat under and that replies arrived fast, in some cases
-  within minutes.
-- The comment sends the reader off GitHub. In the comments reported in August 2024 it named a password-protected
-  archive on mediafire[.]com or behind a bit[.]ly link, gave the password, and said to run the executable
-  in the archive.
-- The link led to a download page for a ZIP file named fix, which held a few DLL files and an executable.
-  BleepingComputer reports that running the executable in a sandbox service indicated that it was Lumma
-  Stealer.
-- BleepingComputer describes Lumma Stealer as a program that tries to take cookies, credentials, passwords,
-  credit cards and browsing history from browsers, and that can take cryptocurrency wallets, private keys
-  and text files. The data is collected into an archive and sent to the attacker.
+- Another account replies with a fix, in some cases within minutes and written for that issue.
+- The comment sends the reader to a password-protected archive on a file host, or gives a command that fetches code.
+- The archive holds an executable with Lumma Stealer. The command downloads a program and starts it.
+- Lumma Stealer takes passwords, cookies, credit cards and crypto wallets and sends them to the attacker.
 variants:
-- The comment gives a command to paste. In the comments reported in December 2026, each one told the reader
-  to open PowerShell and paste one line. That line put a host name together from fragments, so that the
-  name did not appear as plain text, then fetched content from that host and ran it in memory. The fragments
-  were split differently from one comment to the next, which BleepingComputer reads as a likely way to
-  evade filters.
-- On that route the host served an encoded loader. The loader downloaded a ZIP archive from a second server
-  and started an executable in it that posed as a Microsoft Sysinternals tool.
-- The comment asks for a restart. One malicious comment reported in December 2026 told readers to close
-  and restart the affected program after running the command, and BleepingComputer notes that this may
-  explain why the problem seemed to go away.
+- The comment gives one line for PowerShell. The line puts a host name together from fragments, so that the name
+  does not appear as plain text, then fetches content from that host and runs it in memory.
+- The host serves an encoded loader, which downloads a ZIP archive from a second server and starts an executable
+  that poses as a Microsoft Sysinternals tool.
+- The comment tells the reader to restart the affected program after running the command.
 seen_in:
 - case: fake-fixes-github-issues
   source: case-page
   dates: 2026-12-07 to 2026-12-27
-  shows: 164 comments in 130 repositories answer an issue with a fix that is one line for PowerShell, and
-    the line puts the name of a host together from pieces. The newest 146 come from 19 accounts that were
-    made within five minutes on 2026-09-27. The stored scripts from four of the hosts download a program
-    and start it.
+  shows: 164 comments in 130 repositories answer an issue with a one-line fix for PowerShell that puts a host name
+    together from pieces. 146 of them come from 19 accounts that were made within five minutes on 2026-09-27.
   observed:
   - read
   - page
@@ -172,9 +151,8 @@ for_visitors:
     one bug appeared to have run the command. That developer wrote in the issue that it worked after running
     it and restarting the program, and asked why.
   what_to_do:
-  - BleepingComputer tells readers not to copy, paste or run the command from these comments.
-  - Gen Digital advises you to avoid a link when something seems off, and not to add unknown software
-    to the exceptions of your antivirus program.
+  - Don't copy, paste or run a command from such a comment.
+  - Avoid a link when something seems off, and don't add unknown software to the exceptions of your antivirus program.
   response:
   - If you ran the program or the command, treat the device as compromised.
   - From a clean device, change the passwords of all your accounts, with a unique password for each site,
@@ -184,8 +162,7 @@ for_visitors:
   - Scan the affected device with up-to-date antivirus software, and switch on two-factor sign-in wherever
     you can.
 report_to:
-- Report the comment to GitHub. In its statement of December 2026 GitHub encouraged community members
-  to report abuse and spam.
+- Report the comment to GitHub.
 attack:
 - id: T1566.003
   name: 'Phishing: Spearphishing via Service'

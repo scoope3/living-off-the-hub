@@ -5,11 +5,8 @@ aliases:
 - Repo-jacking
 - Dependency repository hijacking
 summary: An account is renamed or deleted, someone else registers the old account name and creates a repository
-  with the same name, and from then on links, install instructions and dependencies that still use the
-  old address fetch the newcomer's repository. Aqua Security reported in June 2023 that it counted 36,983
-  of 1.25 million sampled repository names (2.95%) as open to this. GitHub's blog says that in May 2022
-  a security researcher took over the repository of a package on Packagist in this way and was able to
-  upload malware, and that Packagist was updated afterwards to eliminate the risk of that happening again.
+  with the same name, and from then on links, install instructions and dependencies that still use the old address
+  fetch the newcomer's repository. In a sample of 1.25 million repository names, 36,983 were open to this.
 stage:
 - initial-access
 - resource-development
@@ -36,41 +33,24 @@ route:
   where: device
 - step: A build fetches the dependency unasked
   where: runner
-what_the_visitor_sees: The README, the install script or the dependency list still shows the old address,
-  and the download still works, now from a repository that someone else owns and controls. AIR's report
-  of 2026 says that the listing of the skill, its install count and the reputation of its author stay
-  unchanged.
+what_the_visitor_sees: The README, the install script or the dependency list still shows the old address, and the
+  download still works, now from a repository that someone else owns and controls.
 how_it_works:
-- A user or an organisation changes its account name. GitHub then redirects the old repository addresses
-  to the new ones, so links and dependencies that use the old address keep working.
-- The old name is free again. GitHub's blog speaks of an attacker who registers a new account with the
-  newly available user name, and Checkmarx says that a repository is open to this when its creator renamed
-  the user name while the old user name is available for registration.
-- Someone else registers the old name and creates a repository with the same name as the old one. GitHub's
-  blog says that the redirect is removed at that moment.
-- Every project that relied on the old address downloads from that repository again, which Aqua describes
-  as now owned and controlled by someone else.
-- GitHub permanently retires some combinations of owner name and repository name. GitHub's blog says that
-  this starts only after a repository has met certain criteria, such as exceeding a specific number of
-  clones, and Checkmarx described the rule in 2022 as covering any repository with more than 100 clones
-  at the time its user account is renamed. GitHub's blog says that repo-jacking is therefore only a risk
-  for repositories that fall below a certain usage threshold.
+- A user or an organisation changes its account name, and GitHub redirects the old repository addresses to the new
+  ones.
+- The old name is free again.
+- Someone else registers the old name and creates a repository with the same name as the old one, which removes
+  the redirect.
+- Every project that relied on the old address downloads from the new owner's repository.
+- GitHub permanently retires the names of much-used repositories, so this works on those below a certain usage.
 variants:
-- The account is deleted and not renamed. AIR says that in both cases anyone who recreates the same user
-  name can take over the repositories of the account, apart from very popular ones that GitHub blocks.
-- The old address is in an install script, so the download happens without the user knowing. In Aqua's
-  example the script downloaded an archive from a repository whose name was open to takeover, unpacked
-  it and ran a shell script from it.
-- The old address is in a README, as an instruction to clone the project from another organisation than
-  the one that holds the repository today, or as a download link to a release file. Aqua gives an example
-  of each.
-- The repository feeds a package manager that takes new releases from GitHub by itself. GitHub's blog
-  says that Packagist did so in May 2022 and was updated afterwards, and that PyPI and npm do not accept
-  a new version without a sign-in to the package manager.
-- The address names a GitHub Action. Checkmarx says that its bypass could also result in a takeover of
-  popular actions, which are also used by naming a GitHub namespace.
-- The repository is the source of a skill for AI agents. AIR reports that installing the skill of its
-  example from a marketplace pulls its files live from the source repository on GitHub.
+- The account is deleted and not renamed.
+- The old address is in an install script, so the download happens without the user knowing.
+- The old address is in a README, as an instruction to clone the project or as a download link to a release file.
+- The repository feeds a package manager that takes new releases from GitHub by itself. In May 2022 a security researcher
+  took over the repository of a package on Packagist in this way.
+- The address can also name a GitHub Action.
+- The repository is the source of a skill for AI agents, and a marketplace pulls its files live from GitHub.
 seen_in: []
 detection:
   repository:
@@ -115,18 +95,14 @@ for_visitors:
     held the repository.
   - The repository ID behind the address is not the one that you recorded earlier.
   what_to_do:
-  - When you download software directly from GitHub, refer to a specific commit ID. GitHub's blog calls
-    this the simplest way to avoid the problem.
-  - In a workflow, lock an action to a specific commit ID. With Go, lock the cryptographic hashes of all
-    your dependencies in the checksum file of the module. Both come from GitHub's blog.
-  - Regularly check your repositories for links that fetch from other GitHub repositories, as Aqua recommends.
-  - If you change the name of your organisation, keep the old name as well, even as a placeholder, as
-    Aqua recommends.
+  - When you download software directly from GitHub, refer to a specific commit ID.
+  - In a workflow, lock an action to a specific commit ID. With Go, lock the cryptographic hashes of all your dependencies
+    in the checksum file of the module.
+  - Regularly check your repositories for links that fetch from other GitHub repositories.
+  - If you change the name of your organisation, keep the old name as a placeholder.
 report_to:
 - Report the repository to GitHub.
-- Tell the maintainer of the project whose instructions or scripts still use the old address. Aqua did
-  so for two of its examples. One company deprecated the repository within 2 days, and the other fixed
-  the issue.
+- Tell the maintainer of the project whose instructions or scripts still use the old address.
 attack:
 - id: T1195.001
   name: 'Supply Chain Compromise: Compromise Software Dependencies and Development Tools'

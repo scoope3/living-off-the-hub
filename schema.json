@@ -479,7 +479,7 @@
         {
           "const": "stealth",
           "title": "Stealth",
-          "description": "A lure or a change becomes harder to notice, list or follow. This describes the effect. The reason is often not known."
+          "description": "A lure or a change becomes harder to notice, list or follow."
         },
         {
           "const": "credential-access",

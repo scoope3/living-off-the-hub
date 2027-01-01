@@ -58,11 +58,12 @@ Write a host with `[.]`, and describe a command. A key with a dot, such as `comm
 
 Write no sentence of advice here. Leave out a sign that has no field and value.
 
-`honest_lookalikes` and `how_to_tell` stay in the file for reviewers, and the website does not show them.
+`honest_lookalikes`, `how_to_tell` and `limits` stay in the file for reviewers, and the website does not show them.
 
 ### Text
 
 - Say only what the source says, and mark what you concluded. Put what is not known under `limits`.
+- End a sentence when the fact is said. Name the source under `references` and not in the sentence, and add no caveat.
 - Use plain words and full sentences in plain ASCII, and no text copied from other libraries.
 - Give a report's `title` only as the source prints it.
 - Leave `earliest_public_report` at `not checked yet` unless you opened the source. Use `match: part` for a report that covers only part of the technique.

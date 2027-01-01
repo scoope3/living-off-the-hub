@@ -573,6 +573,17 @@ class LeftOut(test_rules.Rules):
         path = self.root / path
         path.write_text(path.read_text(encoding="utf-8").replace(old, new.format(text), 1), encoding="utf-8")
 
+    def test_a_caveat_or_a_source_in_a_shown_sentence_is_refused(self):
+        self.say("The report does not say who did it, and it is not known.")
+        self.assertEqual(check.run(self.root)[0], [])
+        for text in ("Somebody reports that it happened.", "Who did it is not known.", "It is not malicious for that reason alone.", "The case did not look."):
+            with self.subTest(text):
+                path = self.root / "techniques/hot-swap.yaml"
+                before = path.read_text(encoding="utf-8")
+                self.say(text, old="variants:\n", new="variants:\n- {}\n")
+                self.assertIn("hot-swap.yaml: [wording] variants[1]", "\n".join(check.run(self.root)[0]))
+                path.write_text(before, encoding="utf-8")
+
     def commit(self, day, place=None):
         """The library, or the cases, as they are now, committed on a day long before or after the first commit of the cases, or at a time of it."""
         git = ["git", "-C", str(place or self.root), "-c", "user.name=t", "-c", "user.email=t@example.org", "-c", "commit.gpgsign=false"]

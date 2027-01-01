@@ -28,8 +28,7 @@ what_the_visitor_sees: The account is some months old and has one or two reposit
 how_it_works:
 - Many accounts are created on GitHub in batches, close together in time.
 - Each account gets one placeholder repository and is then left alone.
-- Later the lure text goes into the placeholder itself, or into a second repository beside it, while other
-  accounts from the same batches stay unused.
+- Later the lure text goes into the placeholder itself, or into a second repository beside it.
 variants:
 - On some accounts the lure replaces the text of the placeholder repository.
 - On others the lure sits in a second repository, and the placeholder stays visible beside it.
@@ -37,8 +36,8 @@ seen_in:
 - case: windows-defender-cc-lure-repos
   source: case-page
   dates: Accounts created from June 2026, with lure text from 2026-10-01 at the latest
-  shows: Most lure repositories that this case recorded before 2026-12-24 sit on accounts that were created in batches in June, August
-    and September 2026. That one party created them is inferred from the creation times.
+  shows: Most lure repositories that this case recorded before 2026-12-24 sit on accounts that were created in batches
+    in June, August and September 2026.
   observed:
   - page
 detection:
@@ -112,4 +111,4 @@ limits:
 - That an older account looks more trustworthy to people is an assumption, and it was not measured.
 status: published
 created: '2026-12-22'
-updated: '2026-12-27'
+updated: '2026-12-31'

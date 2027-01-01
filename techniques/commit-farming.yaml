@@ -1,10 +1,8 @@
 id: commit-farming
 name: Commit Farming
 aliases: []
-summary: Commits are made by an automatic job, or carry dates set in the past, so that a new lure repository
-  looks old and busy. One repository of the MIOU campaign was made on 2026-12-04 and shows commits dated
-  January 2026, and an automatic commit job was found running on five MIOU repositories between 2026-12-08
-  and 2026-12-15.
+summary: Commits are made by an automatic job, or carry dates set in the past, so that a new lure repository looks
+  old and busy. One repository of the MIOU campaign was made on 2026-12-04 and shows commits dated January 2026.
 stage:
 - resource-development
 github_feature:
@@ -25,40 +23,31 @@ route:
   where: github
 - step: History looks old and busy
   where: github
-what_the_visitor_sees: The repository shows a commit history that reaches back months, or an update from
-  a few hours ago, so the tool or the program it offers looks maintained.
+what_the_visitor_sees: The commit history reaches back months, or shows an update from a few hours ago, so the tool
+  or the program looks maintained.
 how_it_works:
 - A lure repository goes up on GitHub.
 - Its commits carry dates from months before, because whoever makes a commit also sets the date on it.
 - Or a job makes a small commit again and again, so that the repository keeps showing a recent update.
-- The history and the date of the latest update then say little about the age of the repository or about
-  work on it.
 variants:
 - The commits of a new repository are dated months before the repository was made.
-- A job makes commits while the other files stay as they are. In one repository of the fake desktop app
-  case, most files had not changed for three weeks, and an automated commit had been made 11 hours before
-  the check.
-- StepSecurity describes a bot that pushed an empty commit to MIOU repositories about every 27 minutes,
-  with its last commit on 2026-11-29.
-- Socket reports that each lure repository it inspected in another campaign ran a GitHub Actions workflow
-  every hour, which committed a meaningless change.
+- A job makes commits while the other files stay as they are.
+- A bot pushes an empty commit about every 27 minutes.
+- A GitHub Actions workflow commits a meaningless change every hour.
 seen_in:
 - case: fake-mcp-servers-clipboard-wallet-swap
   source: case-page
   dates: Repository made 2026-12-04, and commit job seen 2026-12-08 to 2026-12-15
-  shows: One MIOU repository made on 2026-12-04 shows commits dated January 2026. An automatic commit job
-    that StepSecurity had last seen on 2026-11-29 was found running again on three repositories from 2026-12-08
-    to 2026-12-15, and on two more on 2026-12-15. The case reads this as a way to make new repositories
-    look old and busy.
+  shows: One MIOU repository made on 2026-12-04 shows commits dated January 2026. An automatic commit job ran on
+    five MIOU repositories between 2026-12-08 and 2026-12-15.
   observed:
   - page
   - reported
 - case: fake-desktop-app-share-links
   source: case-page
   dates: Late 2026
-  shows: In one repository, most files had not changed for three weeks when it was checked, and an automated
-    commit titled "keepalive update" had been made 11 hours earlier. The case takes such commits as a
-    way to make the repository look maintained.
+  shows: One repository got an automated commit titled "keepalive update" while most of its files had not changed
+    for three weeks.
   observed:
   - page
 detection:
@@ -155,4 +144,4 @@ limits:
   back-dated commits on one MIOU repository. How common either is among lures is not known.
 status: published
 created: '2026-12-26'
-updated: '2026-12-27'
+updated: '2026-12-31'

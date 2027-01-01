@@ -2,10 +2,9 @@ id: borrowed-byline
 name: Borrowed Byline
 aliases:
 - Commit spoofing
-summary: The attacker puts the name and e-mail address of another account on a commit, and GitHub shows
-  the commit under that account. Checkmarx reports that in July 2023 commits to hundreds of public and
-  private repositories were made to look like contributions of Dependabot, GitHub's dependency management
-  tool. They were pushed with stolen personal access tokens and carried malicious code.
+summary: The attacker puts the name and e-mail address of another account on a commit, and GitHub shows the commit
+  under that account. In July 2023, commits with malicious code went into hundreds of repositories under the name
+  of Dependabot, GitHub's dependency management tool.
 stage:
 - stealth
 - resource-development
@@ -28,33 +27,18 @@ route:
   where: github
 - step: Readers are meant to pass over the change
   where: github
-what_the_visitor_sees: The commit history of a repository shows a commit under the name of an automation
-  account or of a known developer. In the July 2023 case the commits had the message "fix" and appeared
-  to come from Dependabot. An unsigned commit has no mark that sets it apart, unless the named account
-  uses vigilant mode.
+what_the_visitor_sees: The commit history shows a commit under the name of an automation account or a known developer.
+  An unsigned commit has no mark that sets it apart, unless the named account uses vigilant mode.
 how_it_works:
-- The attacker starts with a way to push to the repository. GitHub states that anyone with write access
-  to a repository can set the author and committer of a commit to any name and e-mail address. In the
-  July 2023 case the attackers used stolen personal access tokens, and Checkmarx could not establish how
-  the tokens were stolen.
-- The attacker makes a commit and sets another account as its author. Checkmarx shows how to look up the
-  e-mail address of a real user on GitHub and then set that user's name and address in the Git client.
-- The commit is pushed. GitHub attributes it to the named account, and that account is not notified.
-- By default GitHub does not flag a commit that is not signed. With vigilant mode on, unsigned commits
-  attributed to the account are flagged with an Unverified badge.
-- The aim is that people who read the history ignore the commit. Checkmarx says the commits of July 2023
-  were faked to trick developers into thinking that the real Dependabot had contributed them, and notes
-  that many developers do not check the changes of Dependabot when they see its name.
+- The attacker gets a way to push to the repository, such as a stolen personal access token.
+- They make a commit and set another account's name and e-mail address as its author.
+- GitHub shows the commit under the named account and does not notify that account.
+- Without vigilant mode, GitHub does not flag the unsigned commit.
+- The name is there so that people who read the history skip the change.
 variants:
-- The named account is an automation account on a compromised project. Checkmarx reports Dependabot for
-  July 2023. StepSecurity reports that in an incident that started on 2025-03-14 the malicious commit
-  in a widely used action that lists changed files showed the Renovate bot as its author. StepSecurity
-  calls it likely that the attacker set that author to hide their tracks.
-- The named account is a known developer, and the repository belongs to the attacker. Checkmarx showed
-  in 2022 that the contributors section of a repository can be filled with reliable contributors in this
-  way, to make the project look trustworthy.
-- The date of a commit can be faked as well. Checkmarx showed in 2022 that an account can fill its activity
-  graph with falsified activity and seem to have been active for a long time.
+- The named account is an automation account on a compromised project, such as Dependabot or the Renovate bot.
+- The named account is a known developer, so that the attacker's own repository can show reliable contributors.
+- The date of a commit can be faked as well, so that an account seems to have been active for a long time.
 seen_in: []
 detection:
   repository:
@@ -97,14 +81,12 @@ for_visitors:
   - A list of well-known contributors is no proof. Checkmarx showed that the contributors section can
     be filled through spoofed commits.
   what_to_do:
-  - Sign your commits and then switch on vigilant mode, so that unsigned commits under your name are flagged
-    as Unverified. Checkmarx encourages both, and GitHub says to switch the mode on after you start signing.
-  - Check whether a repository that you do not know lists you as a contributor, as Checkmarx advises.
-  - Consider fine-grained personal access tokens. Checkmarx recommends them to reduce the risk of a compromised
-    token.
+  - Sign your commits and then switch on vigilant mode, so that unsigned commits under your name are flagged as
+    Unverified.
+  - Check whether a repository that you do not know lists you as a contributor.
+  - Use fine-grained personal access tokens.
 report_to:
-- Report the commit to GitHub and tell the owners of the repository. Checkmarx contacted the affected
-  accounts and reported to GitHub in July 2023.
+- Report the commit to GitHub and tell the owners of the repository.
 attack:
 - id: T1036
   name: Masquerading
@@ -172,4 +154,4 @@ limits:
   GitHub Enterprise customers, and the announcement gives no date for general availability.
 status: published
 created: '2026-12-26'
-updated: '2026-12-27'
+updated: '2026-12-31'

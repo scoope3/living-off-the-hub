@@ -142,10 +142,8 @@ class Site:
             self.all = master.Master(self.feed)
             self.all.check()
             self.history = history.History(cases, self.config["feed_start"], self.config["stix_start"])
-        self.levels = library.closed_list(self.schema, "evidence_level")
         self.roles = library.closed_list(self.schema, "repository_role")
         self.where = library.closed_list(self.schema, "where")
-        self.basis = library.closed_list(self.schema, "observation")
         self.entries = []
         # The rules that may be shown, with what each file holds, and the entries that their tags name.
         self.rule_data = {path.stem: library.read_yaml(path) for path in (tested(root, left_out)[0] if self.detections else [])}
@@ -264,11 +262,6 @@ class Site:
         label = f'{e(r["title"])}</a>, {e(r["publisher"])}, {when}' if "title" in r else f'{e(r["publisher"])}, {when}</a>'
         return f'<a href="{e(r["url"])}" rel="noopener noreferrer">{label}'
 
-    def observed(self, sighting):
-        """How a sighting is known, in the words of the closed list. A sighting that does not say has no line."""
-        names = [self.basis[key][0] for key in sighting.get("observed", [])]
-        return f'<p class="quiet">Evidence: {e("; ".join(n[0].lower() + n[1:] for n in names))}.</p>' if names else ""
-
     def case_link(self, case, source):
         return f'{self.config["cases_url"]}/cases/{case}/index.md'
 
@@ -361,13 +354,11 @@ class Site:
         seen = "".join(
             f'<li><p>{e(s["shows"])}</p><p class="quiet">{e(s["dates"])}, <a href="{e(self.case_link(s["case"], s["source"]))}" '
             f'rel="noopener noreferrer">{e(self.config["cases"][s["case"]])}'
-            f'</a></p>{self.observed(s)}</li>' for s in x["seen_in"])
+            f'</a></p></li>' for s in x["seen_in"])
         if seen:
             add("Sightings", f'<ul class="cases">{seen}</ul>')
         if self.detections and (found := self.detection(x)):
             add("Detection", found)
-        level = f'<p>{e(self.levels[x["evidence_level"]][1])}</p>' if x["evidence_level"] == "partly-inferred" and not library.from_report(x) else ""
-        add("Unknowns", f'{level}{ul(x["limits"])}')
         first = x["earliest_public_report"]
         reports = ([first] if first["status"] == "found" else []) + x["references"]
         if reports:
@@ -558,8 +549,9 @@ class Site:
             x["related"] = [key for key in x["related"] if key in known]    # an entry that was left out has no page
             if self.detections:
                 x["coverage"] = self.coverage(x)
-            # These two lists stand in the file of the entry, and no page and no export shows them.
+            # These lists stand in the file of the entry, and no page and no export shows them.
             x.pop("honest_lookalikes")
+            x.pop("limits")
             x["for_visitors"] = {k: v for k, v in x["for_visitors"].items() if k != "how_to_tell"}
             out.append(x)
         data = {"name": self.name, "about": self.config["tagline"], "count": len(out), "entries": out}

@@ -3,13 +3,11 @@ name: Privileged Pull
 aliases:
 - Pwn request
 - Public Pipeline Execution
-summary: An attacker opens a pull request from a fork against a project whose workflow runs such pull
-  requests with the secrets and the write token of the base repository. If the job checks out and runs
-  the code of the pull request, or puts its title or its branch name into a shell step, the attacker's
-  commands run inside the project's pipeline. Wiz reports that malicious versions of a widely used build
-  tool were published to npm on 2025-08-26, and gives as the root cause a workflow on this trigger that
-  allowed code injection through pull request titles. In the data that these versions leaked, Wiz observed
-  over a thousand valid GitHub tokens.
+summary: An attacker opens a pull request from a fork against a project whose workflow runs such pull requests with
+  the secrets and the write token of the base repository. If the job checks out and runs the code of the pull request,
+  or puts its title or its branch name into a shell step, the attacker's commands run inside the project's pipeline.
+  A workflow like this was the root cause of the malicious versions of a widely used build tool on npm in August
+  2025.
 stage:
 - execution
 - initial-access
@@ -34,38 +32,25 @@ route:
   where: runner
 - step: Token or secrets go to an outside server
   where: elsewhere
-what_the_visitor_sees: A maintainer sees a pull request from a fork, and it can look trivial. In one 2026
-  case that StepSecurity describes, two pull requests each held a single-line change as a decoy, one of
-  them a single added blank line, and the commands sat in the branch name. In another case of the same
-  report the pull request changed a script that the job runs. The run takes place in the context of the
-  base repository.
+what_the_visitor_sees: A maintainer sees a pull request from a fork, and it can look trivial. In one 2026 case it
+  added a single blank line, and the commands sat in the branch name.
 how_it_works:
-- A project has a workflow on the pull_request_target trigger. It runs in the context of the base repository,
-  with write permission to that repository and access to its secrets.
-- The job checks out the code of the pull request and builds or tests it, or it puts the title or the
-  branch name of the pull request into a shell command without cleaning it.
-- The attacker opens a pull request from a fork. The commands sit in a build script, in a new test, in
-  the install scripts of a package that the pull request adds, in the title or in the branch name.
-- The commands run on the runner. In one 2026 case that StepSecurity reports they sent the job's token,
-  which had write permissions, to an outside server. In another case of the same report a personal access
-  token was stolen.
-- With a token that has write permission the attacker can change the repository. StepSecurity reports
-  that a stolen token was used 19 minutes after the workflow run to push a commit straight to the repository.
+- A project has a workflow on the pull_request_target trigger. It runs in the context of the base repository, with
+  write permission to that repository and access to its secrets.
+- The job checks out the code of the pull request and builds or tests it, or it puts the title or the branch name
+  of the pull request into a shell command without cleaning it.
+- The attacker opens a pull request from a fork. The commands sit in a build script, in a new test, in the install
+  scripts of a package that the pull request adds, in the title or in the branch name.
+- The commands run on the runner and can take the job's token or a personal access token.
+- With a token that has write permission the attacker can change the repository. In one case a commit followed 19
+  minutes after the workflow run.
 variants:
-- The job checks out the pull request and runs its build scripts or its tests. GitHub Security Lab described
-  this form in 2021.
-- The code runs before the build starts, through the install scripts of a package that the pull request
-  adds.
-- The title of the pull request goes into a shell command without cleaning. Wiz gives this as the root
-  cause of the 2025-08-26 case.
-- The branch name of the pull request goes into a shell command without cleaning. StepSecurity reports
-  a 2026 case on a workflow that had a personal access token, in which the injection ran and the payload
-  then failed to decode.
-- A workflow that starts on a comment runs a script from the fork. StepSecurity reports a 2026 case in
-  which any GitHub user could start it with a comment on a pull request.
-- The stolen token is turned against the repository. In one 2026 case it was used to make the repository
-  private, to rename it and to delete releases, according to the project's own disclosure as StepSecurity
-  cites it.
+- The job checks out the pull request and runs its build scripts or its tests.
+- The code runs before the build starts, through the install scripts of a package that the pull request adds.
+- The title of the pull request goes into a shell command without cleaning.
+- The branch name of the pull request goes into a shell command without cleaning.
+- A workflow that starts on a comment runs a script from the fork, and any GitHub user can start it.
+- The stolen token is used to make the repository private, to rename it and to delete releases.
 seen_in: []
 detection:
   repository:
@@ -113,23 +98,20 @@ for_visitors:
   - A pull request with a trivial change has a branch name that holds shell syntax or encoded text.
   what_to_do:
   - Use the plain pull_request trigger when the workflow needs no write permission and no secrets.
-  - If it needs them, handle the code of the pull request in an unprivileged pull_request workflow, and
-    do the privileged part in a second workflow on workflow_run. Treat what the unprivileged run hands
-    over as untrusted.
+  - If it needs them, handle the code of the pull request in an unprivileged pull_request workflow, and do the privileged
+    part in a second workflow on workflow_run. Treat what the unprivileged run hands over as untrusted.
   - Don't treat values that the sender controls, such as a branch name, as trusted.
-  - A label that a maintainer must set before the workflow runs is a temporary help only. The sender may
-    push new changes after the label is set and before the run starts.
-  - If a workflow needs the trigger, allow it in an Actions event policy that is scoped to that workflow
-    file, and only after you have confirmed that the workflow can't run untrusted code of a pull request
-    with access to secrets or a privileged token.
+  - Don't rely on a label that a maintainer must set before the workflow runs, because the sender may push new changes
+    after the label is set.
+  - Since 2026-12-02 GitHub blocks this trigger by default in affected public repositories. If a workflow needs
+    it, allow it in an Actions event policy that is scoped to that workflow file, and only after you have confirmed
+    that the workflow can't run untrusted code with access to secrets or a privileged token.
   - Give the job's token the least permissions it needs, and let the runner reach only the hosts it needs.
   response:
-  - Remove the workflow that was used, as one project in the 2026 campaign did.
-  - Revoke the tokens and secrets that may have been exposed, and make new ones. Wiz gives this advice
-    to security teams for the secrets that may have been leaked in the 2025 case.
-  - Review the GitHub audit logs for unusual API use, as Wiz advises for the 2025 case.
-  - Check what was published in the project's name after the run. The same project removed a suspicious
-    artifact, revoked the token that had been used to publish it, and republished its latest version.
+  - Remove the workflow that was used.
+  - Revoke the tokens and secrets that may have been exposed, and make new ones.
+  - Review the GitHub audit logs for unusual API use.
+  - Check what was published in the project's name after the run.
 report_to:
 - Report the account that opened the pull request to GitHub.
 - If a package was published with stolen credentials, report it to the package registry.

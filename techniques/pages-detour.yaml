@@ -1,9 +1,9 @@
 id: pages-detour
 name: Pages Detour
 aliases: []
-summary: The lure repository has a website on GitHub Pages, and the website sends people to a host outside
-  GitHub. By 2026-12-24, 3,750 repositories had been recorded that lead to verify-node[.]cc, verify-unlock[.]cc
-  or bot-protect[.]cc this way. Pages on those hosts ask for a verification before they give out a command.
+summary: The lure repository has a website on GitHub Pages, and the website sends people to a host outside GitHub.
+  By 2026-12-24, 3,750 repositories had been recorded that lead to verify-node[.]cc, verify-unlock[.]cc or bot-protect[.]cc
+  this way.
 stage:
 - initial-access
 github_feature:
@@ -23,74 +23,59 @@ route:
   where: elsewhere
 - step: Command to paste into PowerShell
   where: device
-what_the_visitor_sees: The repository seems to offer paid software or a game trainer, and it has a website
-  on a github[.]io address. On some of these websites the download comes from another host, and on others
-  a screen fills the page and asks you to copy a PowerShell command. On the three hosts from December
-  2026, the outside page asks you to verify before it gives out a command.
+what_the_visitor_sees: The repository seems to offer paid software or a game trainer, and it has a website on a
+  github[.]io address. On some of these websites the download comes from another host, and on others a screen fills
+  the page and asks you to copy a PowerShell command.
 how_it_works:
 - A repository on GitHub seems to offer a program.
 - The same account publishes a website for it on GitHub Pages.
-- The website holds the address of an outside host, and it uses that host for the download or opens a
-  page there.
+- The website uses an outside host for the download or opens a page there.
 - The outside page can ask for a human check before it shows more.
-- The README needs no command, so a check that looks only for commands in the README would probably miss
-  the lure.
 variants:
 - The website sets an outside host as its download address.
-- The website shows a full-screen request to copy a PowerShell command and opens a page on an outside
-  host, and the text of that screen is encoded in the files of the website.
-- Share links lead to one GitHub Pages site, where one template draws download pages for several well-known
-  programs.
+- The website shows a full-screen request to copy a PowerShell command and opens a page on an outside host, and
+  the text of that screen is encoded in the files of the website.
+- Share links lead to one GitHub Pages site, where one template draws download pages for several well-known programs.
 seen_in:
 - case: github-lure-page-hops
   source: case-page
   dates: By 2026-12-24
-  shows: 3,750 recorded repositories have websites that open a page on verify-node[.]cc (1,997), verify-unlock[.]cc (1,175) or bot-protect[.]cc (578), and all three names were registered in December 2026. The pages
-    on verify-unlock[.]cc and verify-node[.]cc answered from the same server with the same human check,
-    while bot-protect[.]cc used a different server and template, behind an anti-bot check.
+  shows: 3,750 recorded repositories have websites that open a page on verify-node[.]cc, verify-unlock[.]cc or bot-protect[.]cc.
+    All three names were registered in December 2026.
   observed:
   - page
   - record
 - case: github-lure-page-hops
   source: case-page
   dates: Recorded 2026-12-25
-  shows: The indicator list of the case also holds verify-security[.]cc as a download host that links in
-    lure repositories lead to. It was registered on 2026-12-25, and on that day the list held 82 repositories
-    with a link that leads to it, directly or through a web page. The case page does not describe what
-    its pages show.
+  shows: 82 repositories had a link that leads to verify-security[.]cc on 2026-12-25, the day the name was registered.
   observed:
   - page
   - record
 - case: github-lure-page-hops
   source: case-page
   dates: 2026-11-26 to 2026-11-29
-  shows: Twelve repositories link to a website on their own account that uses activation-gateway[.]com
-    or activation-gateway[.]cc for the download, while on 2026-11-26 such websites still used activation-suite[.]xyz
-    and unlock-tool[.]cc.
+  shows: Twelve repositories link to a website on their own account that uses activation-gateway[.]com or activation-gateway[.]cc
+    for the download.
   observed:
   - page
 - case: windows-defender-cc-lure-repos
   source: case-page
   dates: November 2026
-  shows: A few repositories of this case carry no command and point to the owner's GitHub Pages site,
-    and for some of them it is not known where that site leads.
+  shows: A few repositories of this case carry no command and point to the owner's GitHub Pages site.
   observed:
   - page
 - case: fake-desktop-app-share-links
   source: case-page
   dates: '2026-12-07'
-  shows: Five share links led to one GitHub Pages site with fake download pages. Its settings name a download
-    address that other links of this case also use.
+  shows: Five share links led to one GitHub Pages site with fake download pages.
   observed:
   - page
 - case: fake-github-install-pages
   source: case-page
   dates: Read 2026-12-26
-  shows: On 10 of 35 repositories the page on github[.]io claims to be verified, asks the visitor to pause
-    the virus protection and shows a PowerShell command. The page files of the other 25 lead to an outside
-    host, 24 of them after a countdown, and public scans show some of these hosts passing visitors on to
-    an install page of the same kind. All 31 stored scripts read the text fields of a picture, and the one
-    that was opened to readable text takes a program out of them and runs it in memory.
+  shows: On 10 of 35 repositories the page on github[.]io claims to be verified, asks the visitor to pause the virus
+    protection and shows a PowerShell command. The other 25 lead to an outside host.
   observed:
   - read
   - page

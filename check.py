@@ -49,6 +49,13 @@ WORDING = [
     (re.compile(r"\.(?:md|csv):\d+"), "a line number, which belongs in the private notes"),
 ]
 
+# What the pages show says what happens. Who reported it stands under the related reports, and what is not known stands in `limits`.
+SHOWN = re.compile(r"summary|what_the_visitor_sees|(?:how_it_works|variants|report_to)\[\d+\]|seen_in\[\d+\]\.shows|"
+                   r"for_visitors\.(?:what_to_do|response)\[\d+\]|prevention\[\d+\]\.advice")
+CAVEAT = re.compile(r"\b(?:reports?|reported|writes|wrote|notes|says|adds|states) (?:that|on \d)|\b(?:is|are) not known\b|\bnot say\b|"
+                    r"\b(?:for that reason|on this sign) alone\b|\bthat were (?:looked up|followed|read)\b|\b[Tt]he cases? (?:did|does|do|linked)\b|"
+                    r"\bas [A-Z]\w+(?: \w+)? (?:advises|reports|recommends|notes)\b")
+
 # A rule in rules/ has to name what it looks for, so the values inside its `detection` may hold command words and program names
 # such as some-tool.exe. Nothing else may.
 RULE_FILE = re.compile(r"[a-z0-9]+(?:-[a-z0-9]+)*\.yml")
@@ -542,6 +549,8 @@ def entry_problems(path, config, schema, name_rx, listed, rules, cases):
     for where, text in library.strings(entry):
         problems += list(form_problems(where, text)) or (artifact_text_problems if ARTIFACT_TEXT.fullmatch(where) else text_problems)(where, text, config)
         problems += name_problems(where, text, name_rx, listed, path)
+        if SHOWN.fullmatch(where) and (m := CAVEAT.search(text)):
+            problems.append(f"[wording] {where}: {m.group()!r} is a source or a caveat. Say what happens, and put the rest under limits or references")
     if shape:
         return problems, None
     if path.stem != entry["id"]:

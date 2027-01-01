@@ -25,28 +25,24 @@ route:
   where: github
 - step: Forks stay online with the loader
   where: github
-what_the_visitor_sees: The same tool is online under another account name. StepSecurity reports that a
-  GitHub search for the name of a removed tool can lead to such a fork.
+what_the_visitor_sees: The same tool is online under another account name, and a GitHub search for the name of a
+  removed tool can lead to it.
 how_it_works:
 - A tool goes up on GitHub with a loader hidden among its source files.
-- Other accounts fork the repository, and each fork is a copy under its own address with the loader copied
-  along.
-- The original is taken down and its forks stay online. StepSecurity reports that GitHub had removed many
-  originals of the MIOU campaign, and that most of the live repositories it counted were forks of those.
+- Other accounts fork the repository, and the loader is copied along.
+- The original is taken down and its forks stay online.
 - If you start the tool from a fork, you start the loader too.
 variants:
-- Some forks sit on accounts that were registered in batches and have no followers, which looks like one
-  operator with automation, or a paid service that does the same.
+- Some forks sit on accounts that were registered in batches and have no followers.
 - A fork can also come from somebody who copied the code without knowing what it was.
 - New forks were made after the campaign was described in public.
-- Some forks were given a new name, as OpenSourceMalware reports.
+- Some forks were given a new name.
 seen_in:
 - case: fake-mcp-servers-clipboard-wallet-swap
   source: case-page
   dates: Estimate for 2026-12-22
-  shows: Hundreds of repositories with a MIOU loader were still online more than two weeks after two security
-    companies had described the campaign. Most of what is left of it on GitHub is forks, and some of the
-    forks were made after those reports.
+  shows: Hundreds of repositories with a MIOU loader were still online more than two weeks after the campaign was
+    described in public, and most of what is left of it on GitHub is forks.
   observed:
   - page
   - reported
@@ -160,4 +156,4 @@ limits:
 - All of this rests on one case, the MIOU campaign.
 status: published
 created: '2026-12-23'
-updated: '2026-12-27'
+updated: '2026-12-31'

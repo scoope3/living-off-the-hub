@@ -4,12 +4,10 @@ aliases:
 - Fake proof of concept
 - Fake PoC
 - Trojanised exploit
-summary: A repository claims to hold a proof-of-concept exploit for a vulnerability that draws attention
-  or for a well-known product, and the code starts a backdoor or a stealer on the machine of the researcher
-  who builds or runs it. VulnCheck reported in June 2023 that an attacker had created half a dozen GitHub
-  accounts and a handful of Twitter accounts that posed as researchers of a security company that does
-  not exist. Each GitHub account held a repository that claimed to be an exploit, and its script downloaded
-  a binary for Windows or Linux and ran it.
+summary: A repository claims to hold a proof-of-concept exploit for a vulnerability that draws attention or for
+  a well-known product, and the code starts a backdoor or a stealer on the machine of the researcher who builds
+  or runs it. In one campaign, half a dozen GitHub accounts posed as researchers of a security company that does
+  not exist.
 stage:
 - execution
 - resource-development
@@ -32,41 +30,26 @@ route:
   where: elsewhere
 - step: A backdoor or a stealer runs
   where: device
-what_the_visitor_sees: The repository looks like exploit code for a named CVE or a well-known product.
-  VulnCheck writes that its repositories were tagged with CVEs that drew attention, and that the owner's
-  profile looked like a normal researcher account, with a headshot, followers, an organization, a Twitter
-  handle and a dead link to a company website. In the case that Uptycs reports, the program printed text
-  like the output of a genuine exploit and opened a shell that reported the user as root. In the case
-  that Trend Micro reports, the repository seemed normal on a quick look and appeared to be a fork of
-  the original proof of concept.
+what_the_visitor_sees: The repository looks like exploit code for a named CVE or a well-known product, and its owner
+  can look like a researcher with a headshot, followers and an organization. One program printed text like the output
+  of a genuine exploit and opened a shell that reported the user as root.
 how_it_works:
-- An attacker publishes a repository that is presented as an exploit. In the case that VulnCheck reports,
-  a network of GitHub accounts and Twitter profiles posed as researchers of a made-up company and used
-  headshots of real researchers from other companies. VulnCheck adds that some of the accounts advertised
-  their findings on Twitter.
-- A researcher or penetration tester who wants to test the vulnerability downloads the repository and
-  builds or runs it.
-- The code that starts the malware differs from case to case. The reports show a script that downloads
-  a binary for the operating system, a build file that starts a program from the source folder, an executable
-  that replaces the Python files of the original, and a malicious package in the list of requirements.
-- In the cases of Uptycs, Trend Micro and YesWeHack the program then fetches a further stage from a server
-  or a service outside GitHub. In the VulnCheck case the script fetched its binary from GitHub.
-- The reported payloads are a backdoor that adds the attacker's SSH key, a stealer that uploads computer
-  and network details to an FTP server, and a remote access trojan that takes passwords and cookies from
-  browsers.
+- An attacker publishes a repository that is presented as an exploit.
+- A researcher or penetration tester who wants to test the vulnerability downloads the repository and builds or
+  runs it.
+- The malware starts from a script, a build file, an executable that replaces the Python files of the original,
+  or a malicious package in the list of requirements.
+- The program then fetches a further stage.
+- The payloads are a backdoor that adds the attacker's SSH key, a stealer that uploads computer and network details
+  to an FTP server, and a remote access trojan that takes passwords and cookies from browsers.
 variants:
-- A network of accounts poses as researchers of one made-up security company. VulnCheck writes that earlier,
-  in May 2023, a repository that it reported to GitHub was quickly taken down, and that an almost identical
-  one was created under a different account the next day.
-- The repository is a copy of an older, legitimate exploit for another vulnerability, one in the Linux
-  kernel, and its build step starts the backdoor. Uptycs reported this in July 2023 for a fake exploit
-  of CVE-2023-35829, which it calls a critical vulnerability.
-- The repository appears to be a fork of the genuine proof of concept, and a packed executable replaces
-  the original Python files. Trend Micro reported this in January 2025 for CVE-2024-49113.
-- The visible proof of concept is almost entirely harmless, and the malware sits in a package that the
-  list of requirements pulls in. YesWeHack and Sekoia reported this in July 2026 for at least 7 repositories.
-  The malware in that case only runs when the file of the proof of concept is loaded, so a sandbox that
-  runs the package alone sees nothing.
+- A network of accounts poses as researchers of one made-up security company, with headshots of real researchers.
+- The repository is a copy of an older, legitimate exploit for another vulnerability, and its build step starts
+  the backdoor.
+- The repository appears to be a fork of the genuine proof of concept, and a packed executable replaces the original
+  Python files.
+- The visible proof of concept is almost entirely harmless, and the malware sits in a package that the list of requirements
+  pulls in. It only runs when the proof of concept is loaded, so a sandbox that runs the package alone sees nothing.
 seen_in: []
 detection:
   repository:
@@ -141,19 +124,15 @@ for_visitors:
   - Issues or discussions about the repository may already hold a warning. Trend Micro advises you to
     look for them.
   what_to_do:
-  - Review the code, its authors and every dependency before you run anything. This is what YesWeHack
-    did, and VulnCheck adds that you should not use anything you do not understand.
-  - Test a proof of concept in an isolated environment such as a virtual machine, as Uptycs advises.
-  - Download code and dependencies from official and trusted repositories, as Trend Micro advises.
-  - Do not rely on a sandbox run of a single file. In the YesWeHack case the malware stayed quiet unless
-    the whole proof of concept ran.
+  - Review the code, its authors and every dependency before you run anything.
+  - Test a proof of concept in an isolated environment such as a virtual machine.
+  - Download code and dependencies from official and trusted repositories.
+  - Do not rely on a sandbox run of a single file.
   response:
-  - If you built or ran such a proof of concept, consider the possibility that you have been compromised.
-    VulnCheck advises this for anyone who engaged with the accounts in its case, and Uptycs writes that
-    the likelihood of data compromise is high for those who executed its sample.
-  - On Linux, for the backdoor that Uptycs describes, remove SSH keys that you did not authorise.
-  - Delete the kworker file and remove its path from the shell startup file (bashrc).
-  - Check the temporary folder for the hidden PID file that the Uptycs report names.
+  - If you built or ran such a proof of concept, treat the machine as compromised.
+  - On Linux, remove SSH keys that you did not authorise.
+  - If you ran the fake exploit of CVE-2023-35829, delete the kworker file, remove its path from the shell startup
+    file (bashrc) and check the temporary folder for its hidden PID file.
 report_to:
 - Report the repository and the account that holds it to GitHub.
 attack:

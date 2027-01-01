@@ -2,10 +2,9 @@ id: clone-flood
 name: Clone Flood
 aliases:
 - Repo confusion
-summary: Someone copies existing repositories, adds a malware loader to each copy, uploads the copies
-  to GitHub under the same names and has each one forked thousands of times automatically. Apiiro reported
-  on 2024-02-28 that it had detected more than 100,000 repositories with similar malicious payloads since
-  November 2023, and that GitHub usually removed the forks a few hours after their upload.
+summary: Someone copies existing repositories, adds a malware loader to each copy, uploads the copies to GitHub
+  under the same names and has each one forked thousands of times automatically. More than 100,000 such repositories
+  were detected between November 2023 and February 2024.
 stage:
 - resource-development
 - execution
@@ -28,38 +27,21 @@ route:
   where: github
 - step: A developer runs a copy with the loader
   where: device
-what_the_visitor_sees: A repository that has the name and the code of an existing project, with a loader
-  hidden in it. Trend Micro reports that the copies it analysed had descriptions filled with keywords
-  for GitHub searches, and that in the example it shows the added code sat after 521 spaces on its line,
-  off the screen. The Register writes that a developer who looks for useful code may find a repository
-  that is described as useful and at a glance appears appropriate.
+what_the_visitor_sees: A repository with the name and the code of an existing project and a loader hidden in it.
+  In one copy the added code sat after 521 spaces on its line, off the screen.
 how_it_works:
-- Someone copies existing repositories. Apiiro names bots and tools that automate actions on social platforms
-  as examples, and says that the targeted repositories are in a small niche and have low popularity.
-- A malware loader is added to each copy, and the copy is uploaded to GitHub under the same name as the
-  original.
-- Each copy is forked thousands of times automatically. Apiiro adds that the copies are promoted in forums
-  and on Discord.
-- Apiiro wrote in February 2024 that GitHub removed most of the automatic forks quickly, usually within
-  hours, that the one percent that survived still came to thousands of repositories, and that copies uploaded
-  by hand survived too.
-- A developer who runs a copy starts the loader. Apiiro reports that it fetched malicious Python code
-  and later a binary program, and that the malicious code, largely a modified BlackCap-Grabber, collected
-  login data from apps and passwords and cookies from browsers and sent them to the attacker's server.
-  Trend Micro found a modified BlackCap-Grabber in the third stage of the copies it analysed in 2023.
+- Someone copies existing repositories, mostly little-known projects in a small niche.
+- A malware loader is added to each copy, and the copy is uploaded to GitHub under the same name as the original.
+- Each copy is forked thousands of times automatically and promoted in forums and on Discord.
+- GitHub removed most of the automatic forks within hours, and thousands of repositories survived.
+- A developer who runs a copy starts the loader, which fetches code that takes passwords and cookies from apps and
+  browsers.
 variants:
-- In May 2023 the payload was not in the repository. The Register writes that the campaign began then
-  with a handful of malicious packages uploaded to PyPI, and according to Apiiro a line planted in repositories
-  on GitHub installed them.
-- From July to August 2023 the uploaded repositories delivered the payload directly, after PyPI had removed
-  the packages, as Apiiro reports.
-- People fork a malicious copy without knowing what it holds, and Apiiro notes that this spreads the malware
-  further.
-- The code of a copy is usually left mostly intact and the README is changed. Hexastrike reported on 2026-04-18
-  that an operator copied legitimate projects, republished them under different accounts, stripped the
-  README of its technical content and pointed every link in it to one ZIP archive deep in the repository.
-  As of 2026-04-12 it had identified 109 such repositories across 103 accounts, which delivered SmartLoader
-  and StealC. The report does not mention forks.
+- A line in the repository installs a malicious package from PyPI, and the payload is not in the repository.
+- The repository delivers the payload directly.
+- People fork a malicious copy without knowing what it holds and spread it further.
+- The code stays mostly intact, and every link in the README leads to one ZIP archive in the repository. 109 such
+  repositories delivered SmartLoader and StealC.
 seen_in: []
 detection:
   repository:
@@ -123,18 +105,14 @@ for_visitors:
   - The fork counter shows thousands of forks and the fork list is empty.
   what_to_do:
   - Get the code from the official repository of the project.
-  - Read the code before you run it. Trend Micro advises to look for an exec call that takes the result
-    of a web request.
-  - If you have to run it, Apiiro advises a sandbox, and Trend Micro a container or a virtual environment.
+  - Read the code before you run it, and look for an exec call that takes the result of a web request.
+  - If you have to run it, use a sandbox, a container or a virtual environment.
   response:
   - Remove the local copy.
-  - Respond as if the cookies, login data and keys on the computer were stolen. Apiiro lists what the
-    browsers held for financial, email and crypto services, shops, social networks, game and streaming
-    services, and five crypto wallet apps.
+  - Treat the cookies, login data, keys and crypto wallets on the computer as stolen.
   - If you install the tool again, verify the source before you do.
 report_to:
-- Report the repository to GitHub. Apiiro asks readers to report every malicious repository they meet,
-  and GitHub told The Register that it encourages reports of abuse and spam.
+- Report the repository to GitHub.
 attack:
 - id: T1608.001
   name: 'Stage Capabilities: Upload Malware'

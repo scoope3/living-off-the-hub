@@ -1,10 +1,9 @@
 id: working-decoy
 name: Working Decoy
 aliases: []
-summary: The repository holds a tool that seems to do its job, and a hidden loader in the source code
-  starts a second program in the background. The helper lighter-points-mcp looks up airdrop points on the
-  Lighter exchange, and one of its Python files downloads a Windows program that is written to swap copied
-  wallet addresses. The tools of the MIOU campaign also carry a hidden loader.
+summary: The repository holds a tool that seems to do its job, and a hidden loader in the source code starts a second
+  program in the background. The helper lighter-points-mcp looks up airdrop points on the Lighter exchange, and
+  one of its Python files downloads a Windows program that is written to swap copied wallet addresses.
 stage:
 - execution
 - stealth
@@ -29,37 +28,30 @@ route:
 what_the_visitor_sees: The repository has a small crypto tool, such as a trading bot or a helper for an
   AI tool. It installs from source code and seems to do its job.
 how_it_works:
-- The tool goes up on GitHub and seems to work, with normal setup steps in its README and no PowerShell
-  download command.
-- A loader sits among the ordinary source files, for example in the start-up file of a folder with a harmless
-  name.
+- The tool goes up on GitHub and seems to work, with normal setup steps in its README and no PowerShell download
+  command.
+- A loader sits among the ordinary source files, for example in the start-up file of a folder with a harmless name.
 - The loader starts together with the tool and runs in the background.
-- The loader fetches an encrypted or masked program from the attacker's server, unpacks it and starts
-  it.
-- The loader can run as a separate process, so it will probably keep running after you close the tool.
+- The loader fetches an encrypted or masked program from the attacker's server, unpacks it and starts it.
+- The loader can run as a separate process, which can keep running after you close the tool.
 variants:
-- The helper installs a Windows program, and that program replaces a wallet address you copied with one
-  of the attacker's.
+- The helper installs a Windows program, and that program replaces a wallet address you copied with one of the attacker's.
 - The loader hands the decrypted program to a second hidden process and doesn't write that stage to disk.
-- Four MIOU loaders hide the name of their server, and each of them does it in a different way.
+- Four MIOU loaders each hide the name of their server in a different way.
 seen_in:
 - case: fake-mcp-servers-clipboard-wallet-swap
   source: case-page
   dates: Repository published 2026-12-18
-  shows: This is the GitHub copy of lighter-points-mcp, the helper that looks up airdrop points on the
-    Lighter exchange. One of its Python files downloads a masked program for 64-bit Windows that swaps
-    copied wallet addresses, and it fetches and installs that program again and again, with a wait of
-    60 seconds in between.
+  shows: One of the Python files of lighter-points-mcp downloads a masked program for 64-bit Windows that is written
+    to swap copied wallet addresses.
   observed:
   - read
   - reported
 - case: fake-mcp-servers-clipboard-wallet-swap
   source: case-page
   dates: December 2026
-  shows: Four unpacked repositories of the MIOU campaign each carry a loader that starts with the main
-    script. All four lead to one server, under a name that each of them hides differently. StepSecurity
-    reports that MIOU's servers for AI tools run normally while the loader works, and OpenSourceMalware
-    found that the advertised feature of one other MIOU tool does nothing.
+  shows: Four repositories of the MIOU campaign each carry a loader that starts with the main script. All four lead
+    to one server.
   observed:
   - read
   - reported
@@ -184,4 +176,4 @@ limits:
 - The number of people who lost money is not known.
 status: published
 created: '2026-12-22'
-updated: '2026-12-27'
+updated: '2026-12-31'
