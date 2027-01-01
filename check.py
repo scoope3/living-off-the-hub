@@ -86,7 +86,7 @@ FILE_NAME = re.compile(rf"(?<![\w.*-])\.?[\w-]+(?:\.{FILE_ENDING})+{NAME_END}|(?
 KEY_NAMES = """commit.author.name commit.message commit.verification.verified events.eventAction files.filename files.patch files.status git.push
     github.event.pull_request.head.sha github.event.pull_request.title head.ref oauth_authorization.create object.sha org.rename parent.full_name
     project-status.status repo.access repo.add_member repo.create repo.rename scripts.install scripts.postinstall scripts.preinstall steps.run
-    steps.with.ref sys.stdin.buffer.read() tasks.command time.created workflows.created_workflow_run""".split()
+    steps.with.ref sys.stdin.buffer.read() task.allowAutomaticTasks tasks.command time.created workflows.created_workflow_run""".split()
 KEY_NAME = re.compile(rf"(?<![^\s,;(])(?:{'|'.join(map(re.escape, KEY_NAMES))}){NAME_END}")
 
 

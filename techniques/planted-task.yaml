@@ -67,6 +67,16 @@ detection:
     status: seen in cases
     basis:
     - folder-open-task-ethereum-wallet
+  - log: .vscode/tasks.json
+    field: tasks.command
+    value: 'node, with a file in public/fonts that ends in .lkf, .lfk or .fml; label: eslint-check'
+    status: reported
+    source: https://www.stepsecurity.io/blog/polinrider-malware-open-source-pull-requests
+  - log: .vscode/settings.json
+    field: task.allowAutomaticTasks
+    value: 'on'
+    status: reported
+    source: https://www.stepsecurity.io/blog/polinrider-malware-open-source-pull-requests
   - log: .gitignore
     field: line
     value: branch_structure.json or temp_auto_push.bat
@@ -87,6 +97,16 @@ detection:
     status: seen in cases
     basis:
     - folder-open-task-ethereum-wallet
+  - log: Web proxy with request headers
+    field: request header
+    value: X-Payload-B64 is present
+    status: reported
+    source: https://www.stepsecurity.io/blog/polinrider-malware-open-source-pull-requests
+  - log: Firewall or proxy
+    field: protocol and port
+    value: plain HTTP on port 443, with the path /0x/cls or /0x/ls
+    status: reported
+    source: https://www.stepsecurity.io/blog/polinrider-malware-open-source-pull-requests
   endpoint:
   - log: Sysmon
     event_id: 1
@@ -102,6 +122,11 @@ detection:
     status: seen in cases
     basis:
     - folder-open-task-ethereum-wallet
+  - log: Process list
+    field: command line
+    value: 'node with the option -e, and a text that sets global[''_V''] or global[''_H'']'
+    status: reported
+    source: https://www.stepsecurity.io/blog/polinrider-malware-open-source-pull-requests
 honest_lookalikes:
 - Tasks that start when a folder is opened are a regular feature of Visual Studio Code, and projects use
   them to start a build. In the case, 123 of 292 other task files start Node.js when the folder is opened, and none of them points to a file without an ending in the .vscode folder.
