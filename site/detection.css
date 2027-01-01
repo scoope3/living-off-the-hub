@@ -1,4 +1,4 @@
-/* The rules and the artifacts on the Detection page and on the page of a technique. The build adds this file to style.css while detections are switched on. */
+/* The rules and the artifacts on the Detection pages and on the page of a technique. The build adds this file to style.css while detections are switched on. */
 .body h4 { font: 700 1.05rem/1.3 var(--slab); margin: 0; }
 .body .rules { list-style: none; padding: 0; }
 .rules > li, .body .rules > li { max-width: none; margin: 0; padding-block: 1.25rem; border-top: 1px solid var(--line); }
@@ -20,6 +20,31 @@
 .artifacts .field { width: 16%; }
 .artifacts .technique { width: 13%; }
 .artifacts .source { width: 18%; }
+.artifacts .rule { width: 42%; } .artifacts .level { width: 6rem; } .artifacts .type { width: 9rem; } .rule-table .technique { width: 20%; }
+.artifacts .place th { padding-top: 1.3rem; color: var(--ink); font-family: var(--slab); }
+.rules .kind { margin: 0 0 0.15rem; font-weight: 700; font-size: 0.95rem; color: var(--red); }
+
+/* The Detection page: two ways in, the rules in short, and a plain sheet for each GitHub feature under a strip in its look. */
+.views { display: flex; flex-wrap: wrap; gap: 0.5rem; margin-bottom: 1.5rem; }
+.views a { padding: 0.55rem 1.1rem; border: 2px solid var(--line); border-radius: 2rem; color: var(--ink); text-decoration: none; }
+.views a:hover { border-color: var(--blue); } .views a[aria-current] { background: var(--ink); border-color: var(--ink); color: var(--water); }
+.all-rules, .covered, .log-group { margin-bottom: 3.5rem; scroll-margin-top: 1rem; }
+.all-rules h2, .log-group h2 { font-size: 1.8rem; margin-bottom: 0.8rem; }
+.all-rules p { margin-top: 1rem; }
+.covered > header { padding: 1.1rem clamp(1rem, 3vw, 2rem); border-radius: 0.8rem 0.8rem 0 0; }
+.covered h2 { font-family: var(--face); font-size: clamp(1.9rem, 1.4rem + 2vw, 2.9rem); line-height: 1.05; }
+.covered > article, .covered > .more { padding: 1.75rem clamp(1rem, 3vw, 2rem); border: 2px solid var(--line); border-top: 0; }
+.covered > :last-child { border-radius: 0 0 0.8rem 0.8rem; }
+.covered article { scroll-margin-top: 1rem; }
+.covered article > header { display: flex; align-items: center; gap: 1.1rem; margin-bottom: 1rem; }
+.covered h3 { font-size: 1.5rem; } .covered h4 { font: 700 1.15rem/1.3 var(--slab); margin: 0; }
+.thumb { flex: none; width: 7rem; padding: 0.4rem; border-radius: 0.5rem; }
+.covered .rules { list-style: none; padding: 0; margin-bottom: 1rem; } .rules > li { scroll-margin-top: 1rem; }
+.covered .rules p { max-width: 68ch; }
+.log-group h3 { font-size: 1.15rem; margin: 1.4rem 0 0.4rem; }
+.logs { list-style: none; padding: 0; margin-bottom: 3rem; display: grid; gap: 0 2.5rem; grid-template-columns: repeat(auto-fill, minmax(min(100%, 20rem), 1fr)); }
+.logs li { display: flex; justify-content: space-between; gap: 1rem; padding-block: 0.6rem; border-top: 1px solid var(--line); }
+.logs a { font-weight: 700; }
 @media (max-width: 42rem) {
   .rule-facts { grid-template-columns: 5.5rem minmax(0, 1fr); column-gap: 0.75rem; }
   .artifacts, .artifacts tbody, .artifacts tr, .artifacts td { display: block; }
@@ -27,6 +52,8 @@
   .artifacts tr { padding-block: 0.8rem; border-top: 1px solid var(--line); }
   .artifacts td { display: grid; grid-template-columns: 5.5rem minmax(0, 1fr); gap: 0 0.75rem; padding: 0.1rem 0; border: 0; }
   .artifacts td:empty { display: none; }
+  .artifacts .place { padding-bottom: 0; } .artifacts .place th { display: block; padding-top: 0.6rem; }
+  .thumb { width: 5rem; }
   .artifacts td::before { content: attr(data-label); color: var(--soft); }
 }
 @media print { .rules pre { overflow: visible; white-space: pre-wrap; overflow-wrap: anywhere; } }

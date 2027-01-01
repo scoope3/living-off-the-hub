@@ -359,7 +359,7 @@ class Rules(unittest.TestCase):
                 self.assertTrue((out / "coverage.html").exists())
                 for path in out.rglob("*"):
                     if path.is_file():
-                        for text in ("sample-rule", "A Sample Rule", "A sentence for the tests.", "<h2>Detections</h2>", "<h3>Detections</h3>", "rules/index.json"):
+                        for text in ("sample-rule", "A Sample Rule", "A sentence for the tests.", "<h2>Rules</h2>", "<h3>Rules</h3>", "<h3>Detections</h3>", "rules/index.json"):
                             self.assertNotIn(text, path.read_text(encoding="utf-8"), path.name)
                 self.assertFalse([x for x in json.loads((out / "entries.json").read_text())["entries"] if "rules" in x])
         root = self.copy(rule=PLACED, listed=False)
@@ -476,8 +476,8 @@ class Rules(unittest.TestCase):
                     title = build.e(library.read_yaml(root / name)["title"])
                     block = build.detection_block(text)
                     self.assertIn(block, text)
-                    self.assertIn(f'<h4>{title}</h4><p>{build.e(rule["about"])}</p>{site.rule_facts(rule["name"], up="../")}'
-                                  f'<details open><summary>Detection logic<span class="sr">: {title}</span></summary>'
+                    self.assertIn(f'<h4>{title}</h4><p>{build.e(rule["about"])}</p>{site.rule_facts(rule["name"])}'
+                                  f'<details open><summary>Sigma<span class="sr">: {title}</span></summary>'
                                   f'<pre tabindex="0" role="region" aria-label="{title}"><code>{build.e(block)}</code></pre></details>'
                                   f'<p><a href="../{name}" download>Download<span class="sr"> the rule {title}</span></a></p>', page)
                     self.assertIn(site.rule_tested(rule["name"]), html.unescape(page))

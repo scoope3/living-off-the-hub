@@ -33,6 +33,9 @@ LOGS = {"ps_script": ("PowerShell Operational", [4104], "script blocks"), "proce
 # The heading over the artifacts of each place, in the order of the Detection page.
 PLACES = {"endpoint": "Endpoint Artifacts", "network": "Network Artifacts", "repository": "Repository Artifacts",
           "account": "Account Artifacts", "package_registry": "Package Registry Artifacts"}
+# The logs of the page by log, in its order. Every artifact and every rule stands under one of them, see log_group.
+LOG_GROUPS = ("PowerShell", "Sysmon", "Windows event logs", "Linux audit log", "Files and settings", "Web proxy", "Domain records",
+              "GitHub audit and security logs", "GitHub API", "Files in the repository", "Package registries")
 # The two headings over the rules. A rule of a level named here is a hunt, and every other one is fit to alert on.
 RULES, HUNTS = "Detections", "Threat Hunting"
 HUNT_LEVELS = ("informational", "low")
@@ -114,7 +117,28 @@ def conditions(value):
     return "<br>".join(code(part) for part in re.split(r"; (?=[A-Za-z][\w.-]*(?: [a-z]+){0,4}: )", value))
 
 
-RULES_NOTE = "Each rule shows what it was run on and what it matched."
+def log_group(slot, log):
+    """The heading of the page by log for a log of one place."""
+    if slot == "package_registry":
+        return "Package registries"
+    if "GitHub API" in log:
+        return "GitHub API"
+    if slot in ("account", "repository"):
+        return "GitHub audit and security logs" if slot == "account" else "Files in the repository"
+    for start, group in (("Sysmon", "Sysmon"), ("PowerShell", "PowerShell"), ("Web proxy", "Web proxy"), ("Linux audit log", "Linux audit log")):
+        if log.startswith(start):
+            return group
+    if slot == "network":
+        return "Domain records"
+    return "Windows event logs" if log in ("Security", "System", "Application") or log.endswith(" Operational") else "Files and settings"
+
+
+def anchor(text):
+    return re.sub(r"[^a-z0-9]+", "-", text.lower()).strip("-")
+
+
+def many(n, word):
+    return f"{n} {word}{'' if n == 1 else 's'}"
 
 
 def tested_on(measured, category=None):
@@ -229,19 +253,25 @@ class Site:
         inside = art.DRAWINGS.get(x["id"]) or art.hook(124, 46, 108)
         return f'<svg class="art" viewBox="0 0 320 200" aria-hidden="true" focusable="false">{inside}</svg>'
 
+    def features(self):
+        """Each GitHub feature that a technique names: its key, title and sentence, the techniques that name it first, and the others."""
+        for key, (title, about) in library.closed_list(self.schema, "github_feature").items():
+            mine = [x for x in self.entries if x["github_feature"][0] == key]
+            others = [x for x in self.entries if key in x["github_feature"][1:]]
+            if mine or others:
+                yield key, title, about, mine, others
+
+    def door(self, key, title, text):
+        return f'<a class="w w-{e(key)}" href="#{e(key)}">{e(title)}<span>{text}</span></a>'
+
     def index(self):
         """The techniques under the GitHub feature that each one names first, every feature in a look of its own. The features stand in the order of
         the list in the schema. Above them is a repository page with each feature in its place, and below them all names from A to Z."""
-        stages, known = library.closed_list(self.schema, "stage"), library.closed_list(self.schema, "github_feature")
+        stages = library.closed_list(self.schema, "stage")
         link = lambda x: f'<a href="techniques/{e(x["id"])}.html">{e(x["name"])}</a>'
         doors, worlds = "", ""
-        for key, (title, about) in known.items():
-            mine = [x for x in self.entries if x["github_feature"][0] == key]
-            others = [x for x in self.entries if key in x["github_feature"][1:]]
-            if not mine and not others:
-                continue
-            count = len(mine) + len(others)
-            doors += f'<a class="w w-{e(key)}" href="#{e(key)}">{e(title)}<span>{count} technique{"" if count == 1 else "s"}</span></a>'
+        for key, title, about, mine, others in self.features():
+            doors += self.door(key, title, many(len(mine) + len(others), "technique"))
             rows = ""
             for x in mine:
                 shown = re.split(r"(?<=[.]) (?=[A-Z])", x["summary"], maxsplit=1)[0]
@@ -273,24 +303,48 @@ class Site:
     def case_link(self, case, source):
         return f'{self.config["cases_url"]}/cases/{case}/index.md'
 
-    def rule(self, name, about, tag, up="", technique=False):
-        """A rule: the title, the sentence, the facts, what it matches and the download."""
+    def rule(self, name, about, tag, up="", kind=False):
+        """A rule: the title, the sentence, the facts, what it matches and the download. kind: with its heading as a label and an address of its
+        own, for the Detection page. The same rule in another language gets a further <details> here."""
         path = self.rules[name]
         title = e(self.rule_data[name]["title"])
-        return (f'<li><{tag}>{title}</{tag}><p>{e(about)}</p>{self.rule_facts(name, up, technique)}'
-                f'<details open><summary>Detection logic<span class="sr">: {title}</span></summary>'
+        start = f'<li id="{e(name)}"><p class="kind">{self.rule_kind(name)}</p>' if kind else "<li>"
+        return (f'{start}<{tag}>{title}</{tag}><p>{e(about)}</p>{self.rule_facts(name)}'
+                f'<details{"" if kind else " open"}><summary>Sigma<span class="sr">: {title}</span></summary>'
                 f'<pre tabindex="0" role="region" aria-label="{title}"><code>{e(detection_block(path.read_text(encoding="utf-8")))}</code></pre></details>'
                 f'<p><a href="{up}rules/{e(path.name)}" download>Download<span class="sr"> the rule {title}</span></a></p></li>')
 
-    def rule_lists(self, rules, tag, up="", technique=False):
-        """The rules under their two headings, the highest level at the top. rules: pairs of a name and its sentence. tag: the heading of a rule."""
-        out, levels = [], ["critical", "high", "medium", "low", "informational"]
-        for heading, hunt in ((RULES, False), (HUNTS, True)):
-            found = sorted((pair for pair in rules if (self.rule_data[pair[0]]["level"] in HUNT_LEVELS) == hunt),
-                           key=lambda pair: (levels.index(self.rule_data[pair[0]]["level"]), pair[0]))
+    def rule_kind(self, name):
+        return "Threat hunting" if self.rule_data[name]["level"] in HUNT_LEVELS else "Detection"
+
+    def by_level(self, names):
+        """Rules with the highest level at the top."""
+        levels = ["critical", "high", "medium", "low", "informational"]
+        return sorted(names, key=lambda name: (levels.index(self.rule_data[name]["level"]), name))
+
+    def rule_lists(self, rules, tag, up=""):
+        """The rules under their two headings. rules: a name and its sentence for each. tag: the heading of a rule."""
+        out, about = [], dict(rules)
+        for heading, kind in ((RULES, "Detection"), (HUNTS, "Threat hunting")):
+            found = [name for name in self.by_level(about) if self.rule_kind(name) == kind]
             if found:
-                out.append((heading, '<ul class="rules">' + "".join(self.rule(*pair, tag, up, technique) for pair in found) + "</ul>"))
+                out.append((heading, '<ul class="rules">' + "".join(self.rule(name, about[name], tag, up) for name in found) + "</ul>"))
         return out
+
+    def rule_table(self, names, page=""):
+        """Rules in short: what each one catches, the log it needs and its level. page: the page that holds the rules in full."""
+        out = ""
+        for name in self.by_level(names):
+            log, events = self.rule_log(name)
+            cells = (("Rule", f'<a href="{page}#{e(name)}">{e(self.rule_data[name]["title"])}</a>'), ("Technique", self.rule_links(name)),
+                     ("Log", e(log) + (f' {", ".join(map(str, events))}' if events else "")), ("Level", e(self.rule_data[name]["level"])),
+                     ("Type", self.rule_kind(name)))
+            out += "<tr>" + "".join(f'<td data-label="{label}"><div>{cell}</div></td>' for label, cell in cells) + "</tr>"
+        head = "".join(f'<th scope="col" class="{label.lower()}">{label}</th>' for label in ("Rule", "Technique", "Log", "Level", "Type"))
+        return f'<table class="artifacts rule-table" aria-label="Rules"><thead><tr>{head}</tr></thead><tbody>{out}</tbody></table>'
+
+    def rule_links(self, name):
+        return ", ".join(f'<a href="techniques/{e(x["id"])}.html">{e(x["name"])}</a>' for x in self.rule_users(name))
 
     def rule_users(self, name):
         """The entries that show a rule."""
@@ -318,12 +372,10 @@ class Site:
         """The place whose logs a rule reads."""
         return "network" if self.rule_data[name]["logsource"].get("category") in NETWORK_LOGS else "endpoint"
 
-    def rule_facts(self, name, up="", technique=False):
+    def rule_facts(self, name):
         """What a page says about a rule beside its title, as a list of facts and not as a text."""
         rule = self.rule_data[name]
         rows = []
-        if technique:
-            rows.append(("Technique", ", ".join(f'<a href="{up}techniques/{e(x["id"])}.html">{e(x["name"])}</a>' for x in self.rule_users(name))))
         rows.append(("Case", ", ".join(f'<a href="{e(self.case_link(case, "case-page"))}" rel="noopener noreferrer">{e(self.config["cases"][case])}</a>'
                                        for case in self.rule_cases(name))))
         log, events = self.rule_log(name)
@@ -341,7 +393,7 @@ class Site:
         rules = [(r["name"], r["about"]) for r in x.get("rules", [])]
         harmless = list(dict.fromkeys(text for name, _ in rules for text in self.rule_data[name]["falsepositives"]))
         return ("".join(f"<h3>{heading}</h3>{found}" for heading, found in self.rule_lists(rules, "h4", up="../"))
-                + "".join(f"<h3>{e(title)}</h3>{self.artifacts([x], slot)}" for slot, title in PLACES.items() if x["detection"][slot])
+                + "".join(f"<h3>{e(title)}</h3>{self.artifacts([x], [slot])}" for slot, title in PLACES.items() if x["detection"][slot])
                 + (f"<h3>False positives</h3>{ul(harmless)}" if harmless else ""))
 
     def entry(self, x):
@@ -409,26 +461,36 @@ class Site:
             return [f'<a href="{e(report["url"])}" rel="noopener noreferrer">{e(report["publisher"])}</a>']
         return [f'<a href="{e(self.case_link(case, "case-page"))}" rel="noopener noreferrer">{e(self.config["cases"][case])}</a>' for case in artifact["basis"]]
 
-    def artifacts(self, entries, slot, technique=False):
-        """The artifacts of one place as a table. The same artifact of two techniques is one row. A table has a column for the event id once a
-        row has one. technique: with a column that names the techniques, for the Detection page."""
+    def artifacts(self, entries, slots, technique=False, group=None, label=None):
+        """Artifacts as a table. The same artifact of two techniques is one row. The table has a column for the event id once a row has one.
+        slots: the places to show; more than one get a heading each inside the table, unless technique is set.
+        technique: with a column that names the techniques, for the page by log. group: only the artifacts of this group of logs."""
         rows = {}
-        for x in entries:
-            for a in x["detection"][slot]:
-                ids = a.get("event_id", [])
-                key = (a["log"], tuple(ids if isinstance(ids, list) else [ids]), a["field"], a["value"])
-                users, sources = rows.setdefault(key, ({}, {}))
-                users[f'<a href="techniques/{e(x["id"])}.html">{e(x["name"])}</a>'] = True
-                sources.update(dict.fromkeys(self.artifact_source(x, a)))
-        with_ids = any(key[1] for key in rows)
-        out = ""
-        for (log, ids, field, value), (users, sources) in sorted(rows.items(), key=lambda row: (row[0][0].lower(), *row[0][1:])):
+        for slot in slots:
+            for x in entries:
+                for a in x["detection"][slot]:
+                    if group and log_group(slot, a["log"]) != group:
+                        continue
+                    ids = a.get("event_id", [])
+                    key = ("" if technique else slot, a["log"], tuple(ids if isinstance(ids, list) else [ids]), a["field"], a["value"])
+                    users, sources = rows.setdefault(key, ({}, {}))
+                    users[f'<a href="techniques/{e(x["id"])}.html">{e(x["name"])}</a>'] = True
+                    sources.update(dict.fromkeys(self.artifact_source(x, a)))
+        if not rows:
+            return ""
+        with_ids = any(key[2] for key in rows)
+        labels = ["Log", *(["Event ID"] if with_ids else []), "Field", "Value", *(["Technique"] if technique else []), "Source"]
+        out, before = "", None
+        places = [""] if technique else list(slots)
+        for (slot, log, ids, field, value), (users, sources) in sorted(rows.items(), key=lambda row: (places.index(row[0][0]), row[0][1].lower(), *row[0][2:])):
+            if slot != before and not technique and len(slots) > 1:
+                out += f'<tr class="place"><th scope="rowgroup" colspan="{len(labels)}">{e(PLACES[slot])}</th></tr>'
+            before = slot
             cells = [("Log", e(log)), *([("Event ID", ", ".join(map(str, ids)))] if with_ids else []), ("Field", code(field)),
                      ("Value", conditions(value)), *([("Technique", ", ".join(users))] if technique else []), ("Source", ", ".join(sources))]
             out += "<tr>" + "".join(f'<td data-label="{label}"><div>{cell}</div></td>' if cell else "<td></td>" for label, cell in cells) + "</tr>"
-        labels = ["Log", *(["Event ID"] if with_ids else []), "Field", "Value", *(["Technique"] if technique else []), "Source"]
         head = "".join(f'<th scope="col" class="{label.lower().replace(" ", "-")}">{label}</th>' for label in labels)
-        return f'<table class="artifacts" aria-label="{e(PLACES[slot])}"><thead><tr>{head}</tr></thead><tbody>{out}</tbody></table>'
+        return f'<table class="artifacts" aria-label="{e(label or PLACES[slots[0]])}"><thead><tr>{head}</tr></thead><tbody>{out}</tbody></table>'
 
     def on_device(self, x):
         """Whether a step of the technique takes place on the device, or may do so because it is not known."""
@@ -438,17 +500,66 @@ class Site:
         advice = [p["advice"] for p in x.get("prevention", [])]
         return f"<h3>For organisations</h3>{ul(advice)}" if advice else ""
 
+    def views(self, here):
+        """The links between the two pages of detections."""
+        pages = (("coverage.html", "By GitHub feature"), ("logs.html", "By log"))
+        return '<nav class="views" aria-label="Detection">' + "".join(
+            f'<a href="{href}"{" aria-current=" + chr(34) + "page" + chr(34) if href == here else ""}>{label}</a>' for href, label in pages) + "</nav>"
+
     def coverage_page(self):
-        """The rules under Detections and Threat Hunting, and then the artifacts of every technique, one table for each place."""
-        rules = self.rule_lists([(name, self.rule_data[name]["description"]) for name in self.rules], "h3", technique=True)
-        rules = "".join(f"<section><h2>{heading}</h2>{found}</section>" for heading, found in rules)
-        tables = "".join(f"<section><h2>{e(title)}</h2>{self.artifacts(self.entries, slot, technique=True)}</section>"
-                         for slot, title in PLACES.items() if any(x["detection"][slot] for x in self.entries))
-        index = '<p><a href="rules/index.json">Rules as JSON</a></p>' if self.rules else ""
-        body = f"""<div class="intro"><h1>Detection</h1><p>{RULES_NOTE if self.rules else ""}</p></div>
-<div class="prose">{rules}{tables}{index}</div>"""
+        """The Detection page: a repository page as the way in, the rules in short, and then under each GitHub feature its techniques with their
+        rules and artifacts. Each technique stands in full under the feature that it names first."""
+        doors = worlds = ""
+        shown = set()    # a rule of two techniques stands in full under the first one
+        for key, title, _, mine, others in self.features():
+            blocks, rules, count = "", 0, 0
+            for x in mine:
+                names = {r["name"]: r["about"] for r in x.get("rules", [])}
+                new = "".join(self.rule(name, names[name], "h4", kind=True) for name in self.by_level(names) if name not in shown)
+                again = ", ".join(f'<a href="#{e(name)}">{e(self.rule_data[name]["title"])}</a>' for name in self.by_level(names) if name in shown)
+                shown |= set(names)
+                table = self.artifacts([x], [slot for slot in PLACES if x["detection"][slot]], label=f'Artifacts of {x["name"]}')
+                if not names and not table:
+                    continue
+                rules, count = rules + len(names), count + sum(len(x["detection"][slot]) for slot in PLACES)
+                blocks += (f'<article id="{e(x["id"])}"><header><div class="thumb w w-{e(key)}">{self.drawing(x)}</div>'
+                           f'<h3><a href="techniques/{e(x["id"])}.html">{e(x["name"])}</a></h3></header>'
+                           + (f'<ul class="rules">{new}</ul>' if new else "") + (f'<p>See also {again}</p>' if again else "") + table + "</article>")
+            others = [x for x in others if x.get("rules") or any(x["detection"].values())]
+            if not blocks and not others:
+                continue
+            total = ", ".join([many(rules, "rule")] * bool(rules) + [many(count, "artifact")] * bool(count)) or many(len(others), "technique")
+            doors += self.door(key, title, total)
+            more = ", ".join(f'<a href="#{e(x["id"])}">{e(x["name"])}</a>' for x in others)
+            worlds += (f'<section class="covered" id="{e(key)}"><header class="w w-{e(key)}"><h2>{e(title)}</h2></header>{blocks}'
+                       + (f'<p class="more">See also {more}</p>' if more else "") + "</section>")
+        table = f'<section class="all-rules"><h2>Rules</h2>{self.rule_table(self.rules)}<p><a href="rules/index.json">Rules as JSON</a></p></section>' if self.rules else ""
+        body = f"""{HOOK_SYMBOL}<div class="intro"><h1>Detection</h1><p>Pick the part of GitHub you want to cover, or start from the logs you have.</p></div>
+{self.views("coverage.html")}
+<nav class="repo" aria-label="GitHub features">{doors}</nav>
+{table}
+{worlds}"""
         return self.page(f"Detection | {self.name}", "Sigma rules to download, and the artifacts of each technique in endpoint logs, network logs and on GitHub.",
                          body, current="coverage")
+
+    def logs_page(self):
+        """The same rules and artifacts under the log that shows them."""
+        links = sections = ""
+        for group in LOG_GROUPS:
+            rules = [name for name in self.rules if log_group(self.rule_place(name), self.rule_log(name)[0]) == group]
+            table = self.artifacts(self.entries, list(PLACES), technique=True, group=group, label=f"Artifacts in {group}")
+            if not rules and not table:
+                continue
+            total = ", ".join([many(len(rules), "rule")] * bool(rules) + [many(table.count("<tr><td"), "artifact")] * bool(table))
+            links += f'<li><a href="#{anchor(group)}">{e(group)}</a> <span class="quiet">{total}</span></li>'
+            heads = ("<h3>Rules</h3>", "<h3>Artifacts</h3>") if rules and table else ("", "")
+            sections += (f'<section class="log-group" id="{anchor(group)}"><h2>{e(group)}</h2>'
+                         + (heads[0] + self.rule_table(rules, "coverage.html") if rules else "") + (heads[1] + table if table else "") + "</section>")
+        body = f"""<div class="intro"><h1>Detection by log</h1><p>Pick a log to see what each technique leaves in it.</p></div>
+{self.views("logs.html")}
+<ul class="logs">{links}</ul>
+{sections}"""
+        return self.page(f"Detection by log | {self.name}", "The Sigma rules and artifacts of each technique, sorted by the log that shows them.", body, current="coverage")
 
     def rules_index(self):
         """Every rule that the site shows, with the facts of the Detection page, for a program to read."""
@@ -457,7 +568,7 @@ class Site:
             rule = self.rule_data[name]
             out.append({
                 "name": name, "title": rule["title"], "id": rule["id"], "status": rule["status"], "level": rule["level"],
-                "description": rule["description"], "kind": "threat hunting" if rule["level"] in HUNT_LEVELS else "detection",
+                "description": rule["description"], "kind": self.rule_kind(name).lower(),
                 "place": self.rule_place(name), "log": self.rule_log(name)[0], "event_ids": self.rule_log(name)[1], "logsource": rule["logsource"],
                 "attack": self.rule_attack(name), "falsepositives": rule["falsepositives"], "detection": rule["detection"],
                 "measured": self.measured[name], "tested": self.rule_tested(name),
@@ -607,6 +718,7 @@ def render(root=library.ROOT, cases=None, left_out=(), entries_out=(), detection
         files[f'techniques/{x["id"]}.html'] = site.entry(x)
     if site.detections:
         files["coverage.html"] = site.coverage_page()
+        files["logs.html"] = site.logs_page()
     for path in site.rules.values():
         files[f"rules/{path.name}"] = path.read_text(encoding="utf-8")
     if site.rules:
