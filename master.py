@@ -22,7 +22,7 @@ GROUPS = {"repositories": "Repositories", "pages": "Pages", "domains": "Domains"
           "publisher-accounts": "Publisher accounts"}
 GROUP_OF = {"domain": "domains", "ip": "ip-addresses", "email": "email-addresses", "package": "packages", "sha256": "file-hashes",
             "contract_address": "smart-contracts", "crypto_address": "wallets", "asn": "autonomous-systems", "publisher_account": "publisher-accounts"}
-NOTE = "Some repositories and e-mail addresses may belong to victims. The warning field marks the e-mail addresses, but not the repositories."
+NOTE = f"Some repositories may belong to victims. An e-mail address here is {WARNING}, as its warning field says."
 REPOSITORY = re.compile(r"https://github\.com/[^/?#]+/[^/?#]+/?")
 NOTES = {"email": "email", "domain": "host", "ip": "host", "url": "link"}  # the note about an observable in the STIX file
 OBSERVABLES = uuid.UUID("00abedb4-aa42-466c-9c01-fed23315a9b7")  # the namespace STIX 2.1 sets for the ids of observables
@@ -114,6 +114,11 @@ class Master:
         """name of the type -> CSV"""
         return {name: self.table(rows, COLUMNS + OWNER if name == "repositories" else COLUMNS) for name, rows in self.groups.items()}
 
+    def by_case(self):
+        """name of the case -> CSV of everything that it lists. What a cell says comes from all cases together, as in the other files."""
+        rows = sorted((r for rows in self.groups.values() for r in rows), key=lambda r: (r["type"], r["value"]))
+        return {case: self.table(found, COLUMNS) for case in sorted(self.feed.titles) if (found := [r for r in rows if case in r["cases"].split("; ")])}
+
     def stix(self, history):
         """The indicators, as in feed.py. E-mail addresses, and hosts and links not for detection, are observables, without a pattern."""
         first = feed.moment(history.feed_start)
@@ -125,7 +130,7 @@ class Master:
         # An observable has no field for a remark, so each address carries the warning as a marking.
         marking = {"type": "marking-definition", "spec_version": "2.1", "id": f"marking-definition--{feed.key_of('all-marking', 'email')}",
                    "created": first, "definition_type": "statement",
-                   "definition": {"statement": f"This e-mail address {WARNING}. It is {NO_DETECTION}."}}
+                   "definition": {"statement": f"This e-mail address is {WARNING}. It is {NO_DETECTION}."}}
         objects, about = [], {"email": [], "host": [], "link": []}
         for (kind, value), rows in self.found.items():
             if any(feed.in_stix(r) for r in rows):
@@ -145,9 +150,9 @@ class Master:
                                      f"Repositories and pages named in the cases as context. They are {NO_DETECTION}.", links)]
         if addresses:
             objects += [marking, *addresses, note(
-                "email", f"These e-mail addresses {WARNING}",
+                "email", "These e-mail addresses are probably throwaway accounts",
                 "Addresses on commits that GitHub links to the owner of a lure repository. "
-                f"Each one {WARNING}. They are context and {NO_DETECTION}.", addresses)]
+                f"Each one is {WARNING}. They are context and {NO_DETECTION}.", addresses)]
         objects += [x for x in history.revoked() if x["type"] == "indicator"]  # the reports are only in the file of feed.py
         digest = hashlib.sha256(json.dumps(objects, sort_keys=True).encode()).hexdigest()
         return feed.dump({"type": "bundle", "id": f"bundle--{uuid.uuid5(feed.NS, 'all|' + digest)}", "objects": objects})

@@ -21,14 +21,18 @@ from datetime import datetime, timezone
 # was then the newest of the public case repository. Add a line just before the push of such a change, and never change or remove one. The
 # time must be later than any time the live feeds have sent, or MISP ignores the change, and not in the future, or it hides the next
 # change of a case (format_time.py checks both). A new line is not enough for a change of DETECT, CONTEXT or OTHER: see there.
-RELEASES = (("2026-12-23T04:20:06.000Z", "0959d6721eb30d99648e705946315b86a7c0a4fa"),)
+RELEASES = (("2026-12-23T04:20:06.000Z", "0959d6721eb30d99648e705946315b86a7c0a4fa"),
+            ("2027-01-01T05:36:39.000Z", "a8e6f1345eabb5528ce6fd7140325fa370c728da"))
 NS = uuid.uuid5(uuid.NAMESPACE_URL, "https://scoope3.github.io/living-off-the-hub/")
 STIX_ID = re.compile(r"indicator--[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}")
 COLUMNS = ["type", "value", "role", "case", "scopes", "evidence_types", "recorded", "linked_to", "source", "details", "description"]
 TYPES = {"url": "Repository or page", "domain": "Domain", "ip": "IP address", "package": "Package",
          "contract_address": "Smart contract", "crypto_address": "Wallet", "sha256": "File hash", "email": "E-mail",
          "asn": "Autonomous system", "publisher_account": "Publisher account"}
-WARNING = "may belong to a victim"
+WARNING = "probably a throwaway account"
+# How the cases word that warning in the cells of an e-mail row. Their texts are read in this form everywhere, in the history too.
+THROWAWAY = ((re.compile(r"\(may belong to a victim\)"), f"({WARNING})"),
+             (re.compile(r"; (?:the address can be forged|it is not known whether this address added|it can be forged)[^;|]*so it may belong to a victim"), f"; {WARNING}"))
 NO_DETECTION = "not for detection"
 FILE = "File named in the case"  # the description of a hash that is only in the case's list of files
 BAR = " | "  # between several links, addresses or descriptions in one cell
@@ -258,6 +262,10 @@ class Feed:
                 if key not in ("type", "value", "case", "linked_to") and runs(row[key]):
                     row[key] = ""
                     self.unsafe["cells"] += 1
+        for row in (r for r in self.rows if r["type"] == "email"):
+            for key in ("role", "description"):
+                for old, new in THROWAWAY:
+                    row[key] = old.sub(new, row[key])
         # What was withdrawn also leaves the cells of other rows that point to it.
         listed = {r["value"] for r in self.rows}
         for row in self.rows:

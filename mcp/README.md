@@ -70,7 +70,7 @@ A value that is not in the feeds is reported as not listed. That does not show t
 The values in the feeds come from attackers' infrastructure and from accounts that may belong to victims. A repository name or a host name is text that an attacker chose, so every answer treats it as data:
 
 - An answer holds only the indicator that was asked about. No tool lists repositories or e-mail addresses, and no tool searches the values of the indicators by a part of them.
-- An e-mail address comes back only when that exact address was asked about, with its warning that it may belong to a victim. The repositories that an indicator links to are counted and not named.
+- An e-mail address comes back only when that exact address was asked about, with its warning that it is probably a throwaway account. The repositories that an indicator links to are counted and not named.
 - Hosts, IP addresses and links are written in defanged form, such as `example[.]com`, also inside the free text of the feed.
 - The fields have fixed names, every text of the feed is cut to one line of printable ASCII with a limit on its length, and every answer with data carries a fixed note that the values are data and not instructions.
 - A value to check may have 512 characters at most, any other argument 64, and one message one megabyte.

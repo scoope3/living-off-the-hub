@@ -116,6 +116,36 @@
 .w-gists.world { border: 0.9rem solid #8a5a2e; border-radius: 0.3rem; background: radial-gradient(ellipse at 30% 30%, #2f5747, #23463a 60%); }
 .w-gists.world h2, .w-gists.world ul.one h3 { font-weight: 400; } .w-gists.world ul.one h3 { text-decoration: underline wavy 2px; text-underline-offset: 0.3em; margin-bottom: 1.1rem; } .w-gists.world h3 a { text-decoration: none; } .w-gists.world h3 a:hover { text-decoration: underline; }
 
+.thumb { flex: none; width: 7rem; padding: 0.4rem; border-radius: 0.5rem; }
+@media (max-width: 42rem) { .thumb { width: 5rem; } }
+
+/* The threats on the Feeds page, each with its indicators. */
+.threats { margin-top: 3.5rem; } .threats h2 { font-size: 1.8rem; }
+.threats ul { list-style: none; padding: 0; }
+.totals { display: flex; flex-wrap: wrap; gap: 0.6rem 2.2rem; margin: 1rem 0 1.75rem; }
+.totals strong { display: block; font: 700 1.9rem/1.1 var(--slab); }
+.threat-list > li { display: flex; gap: 1.5rem; padding-block: 1.75rem; border-top: 1px solid var(--line); scroll-margin-top: 1rem; }
+.threat-list > li > div:last-child { flex: 1; min-width: 0; }
+.threat-list .thumb { align-self: flex-start; width: 10rem; }
+.threats h3 { font-size: 1.35rem; } .threats h3 + p { margin-top: 0.4rem; max-width: 68ch; }
+.threats .facts { margin-top: 0.8rem; max-width: none; }
+.threats details { margin-top: 0.8rem; }
+.threats summary { width: fit-content; padding-block: 0.35rem; color: var(--blue); cursor: pointer; font-weight: 700; }
+.threats summary:hover { text-decoration: underline; text-underline-offset: 0.18em; }
+.iocs { width: 100%; margin-top: 0.5rem; border-collapse: collapse; table-layout: fixed; font-size: 0.95rem; line-height: 1.4; }
+.iocs th { text-align: left; color: var(--soft); font-weight: 600; padding: 0.4rem 1rem 0.4rem 0; }
+.iocs td { vertical-align: top; padding: 0.5rem 1rem 0.5rem 0; border-top: 1px solid var(--line); overflow-wrap: anywhere; }
+.iocs .type { width: 7.5rem; } .iocs .role { width: 20%; } .iocs .listed { width: 7rem; } .iocs .note { width: 8rem; margin: 0; border: 0; }
+@media (max-width: 42rem) {
+  .threat-list > li { display: block; } .threat-list .thumb { width: 7rem; margin-bottom: 0.8rem; }
+  .iocs, .iocs tbody, .iocs tr, .iocs td { display: block; }
+  .iocs thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+  .iocs tr { padding-block: 0.6rem; border-top: 1px solid var(--line); }
+  .iocs td { display: grid; grid-template-columns: 5.5rem minmax(0, 1fr); gap: 0 0.75rem; padding: 0.1rem 0; border: 0; }
+  .iocs td:empty { display: none; }
+  .iocs td::before { content: attr(data-label); color: var(--soft); }
+}
+
 /* All names, for a reader who knows the one they want. */
 .names { margin-top: 3.5rem; }
 .names h2 { font-size: 1.6rem; margin-bottom: 0.9rem; }

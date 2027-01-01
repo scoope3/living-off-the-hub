@@ -40,6 +40,46 @@ cases:
   fake-github-install-pages: Fake install pages that ask you to paste a command
   folder-open-task-ethereum-wallet: Hidden editor tasks in other people's repositories that start a script
 
+# What the Feeds page says about each case, in the order of the page. A case without a line here stands above them with its title alone.
+# title: for a case that has none in the list above. picture: the technique whose drawing stands beside it, when it is not the first one by name.
+threats:
+  folder-open-task-ethereum-wallet:
+    about: A hidden editor task runs a script when a trusted project folder is opened. The script reads the address of its server from an Ethereum wallet.
+  fake-fixes-github-issues:
+    about: A stranger answers an issue with one line to paste into PowerShell. The line downloads and starts a program.
+  fake-github-install-pages:
+    about: A button in the README opens a page that asks visitors to pause their virus protection and paste a PowerShell command.
+  gta-package-setup-pages:
+    title: Fake GTA 6 downloads behind a page that looks like GitHub
+    about: The page shows a progress list and starts the download by itself. The ZIP file holds a Windows program.
+  fake-integrity-scan-pages:
+    title: Fake security scans that end in a download
+    about: The page plays a scan, reports that no threats were found and sends the browser to a ZIP file. No file is checked.
+  mcp-kit-packages-wallet-stealer:
+    title: Copies of helpers for AI tools that start a hidden downloader
+    about: The packages were on PyPI and npm under names that end in -kit. They try to run a second program out of sight.
+  fake-mcp-servers-clipboard-wallet-swap:
+    picture: working-decoy
+    about: The helper works and also installs a program that watches the clipboard.
+  encrypted-powershell-kit:
+    about: A pasted line starts a chain of encrypted scripts. They check the country, take screenshots and install the program.
+  fake-ai-plugin-clickfix:
+    title: Fake AI plugin pages that copy a hidden command
+    about: The Copy button on a fake AI plugin page puts a different command on the clipboard. It downloads a loader for an info-stealer.
+  github-game-lure-hidden-screenconnect:
+    about: The page offers Cyberpunk 2077 with one line for PowerShell. The line installs a hidden ScreenConnect client.
+  mcp-aevo-server-unclaimed-name:
+    about: A package took a name that setup instructions already used. It sends trading keys to a Telegram bot.
+  weex-mcp-unclaimed-name:
+    about: A package took the name that a README told people to install. It sends API keys to a stranger's server.
+  fake-desktop-app-share-links:
+    picture: link-laundering
+    about: Fake desktop versions of paid programs lead through share links to an installer with an info-stealer.
+  github-lure-page-hops:
+    about: Repositories offer free copies of paid software. The link runs through a chain of web pages to a download or a command.
+  windows-defender-cc-lure-repos:
+    about: Repositories offer cracked software and ask for one line in PowerShell. The line leads to an info-stealer.
+
 # Links to outside reports may only go to these hosts. Add a publisher here in the same change
 # that adds the link, so that a reviewer sees it.
 allowed_link_hosts:

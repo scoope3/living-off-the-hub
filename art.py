@@ -110,3 +110,15 @@ DRAWINGS = {
     # Gists: a chalk mark on a post box
     "chalk-mark": line("M96 186V62c0-60 128-60 128 0v124z", "np") + line("M118 72h84", "n fat") + line("M96 92h128", "np") + line("M138 114l44 48M182 114l-44 48", "nx fat") + line("M110 186h100", "n") + line("M254 150l34-34", "nw fat") + line("M30 70c14-10 26-10 40 0M24 94c18-10 32-10 48 0", "nw dash") + hook(228, 52, 44),
 }
+
+# A threat on the Feeds page without a technique of its own: the GitHub feature whose colours it takes, and its drawing.
+THREATS = {
+    "gta-package-setup-pages": ("pages", box(30, 20, 190, 132, "w", 6) + box(30, 20, 190, 24, "p", 6) + ring(44, 32, 4, "g") + ring(58, 32, 4, "g") + ring(72, 32, 4, "g") + line("M50 66h110M50 84h84", "np")
+        + box(50, 108, 150, 18, "g", 9) + box(50, 108, 112, 18, "p", 9) + line("M222 104c34 0 40 6 40 20m-10-8l10 12 10-12", "nx") + box(222, 134, 80, 54, "x", 4) + word(240, 170, "ZIP", "g", 24) + hook(286, 100, 44)),
+    "fake-integrity-scan-pages": ("pages", box(40, 24, 120, 150, "w", 6) + line("M60 54h80M60 76h80M60 98h50", "np") + ring(184, 96, 54, "k") + ring(184, 96, 42, "g") + line("M164 96l14 16 28-32", "n fat") + line("M224 136l44 44", "n fat")
+        + box(64, 120, 66, 44, "x", 4) + word(76, 150, "ZIP", "g", 20) + hook(116, 128, 42)),
+    "fake-ai-plugin-clickfix": ("not-stated", box(24, 26, 150, 148, "w", 8) + box(44, 50, 110, 30, "p", 4) + line("M44 100h90M44 118h64", "np") + box(72, 134, 82, 28, "k", 6) + word(91, 154, "Copy", "w", 18) + line("M164 148c30 0 34-10 44-20", "nx dash")
+        + box(208, 44, 88, 122, "k", 6) + box(218, 60, 68, 96, "w", 2) + box(234, 34, 36, 20, "p", 4) + box(226, 84, 52, 24, "x", 2) + word(232, 101, "&gt; ...", "w mono", 13) + hook(262, 96, 46)),
+    "mcp-kit-packages-wallet-stealer": ("not-stated", box(26, 76, 120, 100, "p", 4) + line("M26 104h120", "nw") + box(72, 76, 28, 28, "w") + word(62, 152, "tool", "w", 24) + box(174, 76, 120, 100, "p", 4) + line("M174 104h120", "nw") + box(220, 76, 28, 28, "w")
+        + word(198, 152, "tool-kit", "w", 20) + line("M156 126h8", "n") + box(206, 30, 54, 40, "x", 3) + line("M220 50h26", "nw") + hook(248, 34, 46)),
+}

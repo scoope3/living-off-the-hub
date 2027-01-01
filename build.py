@@ -133,6 +133,21 @@ def log_group(slot, log):
     return "Windows event logs" if log in ("Security", "System", "Application") or log.endswith(" Operational") else "Files and settings"
 
 
+# The indicators on the Feeds page: the group in master.py, what one of them is called, and the word for several.
+SHOWN = {"domains": ("Host", "hosts"), "ip-addresses": ("IP address", "IP addresses"), "pages": ("Page", "pages"), "file-hashes": ("SHA-256", "files"),
+         "packages": ("Package", "packages"), "smart-contracts": ("Smart contract", "smart contracts"), "wallets": ("Wallet", "wallets"),
+         "email-addresses": ("E-mail", "e-mail addresses"), "autonomous-systems": ("Autonomous system", "autonomous systems"), "publisher-accounts": ("Publisher account", "publisher accounts")}
+
+
+def defang(name, value):
+    """An indicator as a page shows it, so that no reader and no program opens it by mistake."""
+    if name == "email-addresses":
+        return value.replace("@", "[at]").replace(".", "[.]")
+    if name in ("domains", "ip-addresses", "pages"):
+        return re.sub(r"^http", "hxxp", value).replace(".", "[.]").replace(":", "[:]" if name == "ip-addresses" else ":")
+    return value
+
+
 def anchor(text):
     return re.sub(r"[^a-z0-9]+", "-", text.lower()).strip("-")
 
@@ -250,7 +265,10 @@ class Site:
 
     def drawing(self, x):
         """The drawing of a technique. A new entry without one shows the hook alone."""
-        inside = art.DRAWINGS.get(x["id"]) or art.hook(124, 46, 108)
+        return self.picture(art.DRAWINGS.get(x["id"]))
+
+    def picture(self, inside):
+        inside = inside or art.hook(124, 46, 108)
         return f'<svg class="art" viewBox="0 0 320 200" aria-hidden="true" focusable="false">{inside}</svg>'
 
     def features(self):
@@ -628,16 +646,67 @@ class Site:
         return self.page(f"Contribute | {self.name}", "How to send a technique, a detection rule or a correction.", body, current="contribute")
 
     def indicators(self):
-        """The four formats of the one list, and nothing else. The files by type and by case and the CSV files keep their addresses, and are not listed."""
+        """The four formats of the one list, and then the threats with their indicators. The files by case keep their addresses, and are not listed."""
         base = self.config["site_url"]
 
         def way(title, path, folder=""):
             return f'<li><h2>{title}</h2><code><a href="{e(path)}">{e(f"{base}/{folder or path}")}</a></code></li>'
         ways = (way("All indicators", "feed/all.json"), way("STIX 2.1", "feed/stix/all.json"),
                 way("MISP", "feed/all/misp/manifest.json", "feed/all/misp"), way("Host list", "feed/hosts.txt"))
-        body = f"""<div class="intro"><h1>Feeds</h1></div>
-<ul class="feeds">{"".join(ways)}</ul>"""
-        return self.page(f"Feeds | {self.name}", "All indicators behind the techniques as JSON, STIX 2.1, a MISP feed and a host list.", body, current="indicators")
+        body = f"""{HOOK_SYMBOL}<div class="intro"><h1>Feeds</h1></div>
+<ul class="feeds">{"".join(ways)}</ul>
+{self.threats()}"""
+        return self.page(f"Feeds | {self.name}", "All indicators behind the techniques as JSON, STIX 2.1, a MISP feed and a host list, and the threats they belong to.",
+                         body, current="indicators")
+
+    def threats(self):
+        """Every case as a threat: what it does, its techniques, how many indicators it has of each kind, and the indicators. The repositories are
+        counted, and the file of the case holds them."""
+        groups, about = self.all.groups, self.config["threats"]
+        found = {case: {} for case in [*sorted(self.feed.titles.keys() - about.keys()), *about] if case in self.feed.titles}
+        for name in ("repositories", *SHOWN):
+            for row in groups[name]:
+                for case in row["cases"].split("; "):
+                    found[case].setdefault(name, []).append(row)
+        words = {"repositories": ("", "repositories"), **SHOWN}
+
+        def count(name, n):
+            one, several = words[name]
+            return f"{n:,} {several if n != 1 else {'repositories': 'repository', 'file-hashes': 'file'}.get(name) or several.removesuffix('es' if several.endswith('sses') else 's')}"
+        totals = "".join(f'<li><strong>{len(groups[name]):,}</strong> {count(name, len(groups[name])).split(" ", 1)[1]}</li>' for name in words if groups[name])
+        out = ""
+        for case, kinds in found.items():
+            if not kinds:
+                continue
+            used = [x for x in self.entries if case in [s["case"] for s in x["seen_in"]]]
+            used.sort(key=lambda x: x["id"] != about.get(case, {}).get("picture"))
+            look, picture = (used[0]["github_feature"][0], art.DRAWINGS.get(used[0]["id"])) if used else art.THREATS.get(case, ("not-stated", None))
+            title = e(self.config["cases"].get(case) or about.get(case, {}).get("title") or self.feed.titles[case])
+            links = ", ".join(f'<a href="techniques/{e(x["id"])}.html">{e(x["name"])}</a>' for x in used)
+            numbers = ", ".join(count(name, len(rows)) for name, rows in kinds.items() if name != "repositories")
+            repositories = f'{len(kinds["repositories"]):,}' if "repositories" in kinds else ""
+            rows = [(name, row) for name in SHOWN for row in kinds.get(name, [])]
+            out += (f'<li id="{e(case)}"><div class="thumb w w-{e(look)}">{self.picture(picture)}</div><div><h3>{title}</h3>'
+                    + (f"<p>{e(about[case]["about"])}</p>" if case in about else "") + '<dl class="facts">'
+                    + (f"<div><dt>Techniques</dt><dd>{links}</dd></div>" if links else "")
+                    + (f"<div><dt>Repositories</dt><dd>{repositories}</dd></div>" if repositories else "")
+                    + f'<div><dt>Analysis</dt><dd><a href="{e(self.case_link(case, "case-page"))}" rel="noopener noreferrer">{e(self.feed.titles[case])}</a></dd></div>'
+                    + f'<div><dt>Download</dt><dd><a href="feed/by-case/{e(case)}.csv" download>All indicators as CSV<span class="sr">: {title}</span></a></dd></div></dl>'
+                    + (f'<details><summary>{numbers}<span class="sr">: {title}</span></summary>{self.indicator_table(rows, title)}</details>' if rows else "") + "</div></li>")
+        return f'<section class="threats"><h2>Threats</h2><ul class="totals">{totals}</ul><ul class="threat-list">{out}</ul></section>'
+
+    def indicator_table(self, rows, title):
+        """The indicators of one threat. title: as it stands in the page."""
+        noted = any(row["warning"] for _, row in rows)
+        dated = any(row["recorded"] for _, row in rows)
+        labels = ["Type", "Indicator", "Role", *(["Listed"] if dated else []), *(["Note"] if noted else [])]
+        out = ""
+        for name, row in rows:
+            role = row["role"].replace(f" ({row['warning']})", "").replace(" | ", ", ").replace("; ", ", ")    # the note beside it says that
+            cells = [SHOWN[name][0], f'<code>{e(defang(name, row["value"]))}</code>', e(role[:1].upper() + role[1:]), *([e(row["recorded"])] if dated else []), *([e(row["warning"])] if noted else [])]
+            out += "<tr>" + "".join(f'<td data-label="{label}"><div>{cell}</div></td>' if cell else "<td></td>" for label, cell in zip(labels, cells)) + "</tr>"
+        head = "".join(f'<th scope="col" class="{label.lower()}">{label}</th>' for label in labels)
+        return f'<table class="iocs" aria-label="Indicators: {title}"><thead><tr>{head}</tr></thead><tbody>{out}</tbody></table>'
 
     def misp_page(self):
         """What a browser gets at the MISP feed's address. MISP itself reads manifest.json below it."""
@@ -733,6 +802,7 @@ def render(root=library.ROOT, cases=None, left_out=(), entries_out=(), detection
         files["feed/all.csv"] = site.all.csv()
         files["feed/all.json"] = site.all.json()
         files.update({f"feed/by-type/{k}.csv": v for k, v in site.all.by_type().items()})
+        files.update({f"feed/by-case/{k}.csv": v for k, v in site.all.by_case().items()})
         files["feed/stix/all.json"] = site.all.stix(site.history)
         files.update({f"feed/all/misp/{k}": v for k, v in site.all.misp(site.history).items()})
         files["feed/all/misp/index.html"] = site.all_misp_page()

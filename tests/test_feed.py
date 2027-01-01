@@ -97,22 +97,63 @@ class FeedTest(unittest.TestCase):
         self.assertEqual(files["feed/hosts.txt"], "bad.example\n")
         self.assertEqual(len(list(csv.DictReader(io.StringIO(files["feed/indicators.csv"])))), len(ROWS))
 
-    def test_page_shows_no_indicator_and_has_no_search(self):
+    def test_the_formats_come_first_on_the_page(self):
         files = self.files()
         page = files["indicators.html"]
-        for text in ("a/<b>", "a/&lt;b&gt;", "someone@", "bad.example", "bad[.]example"):
-            self.assertNotIn(text, page)
         listed = ["feed/all.json", "feed/stix/all.json", "feed/all/misp/manifest.json", "feed/hosts.txt"]
-        self.assertEqual(re.findall(r'href="(feed/[^"]+)"', page), listed)
+        self.assertEqual(re.findall(r'href="(feed/[^"]+)"', page), [*listed, "feed/by-case/one.csv"])
+        self.assertLess(page.index("feed/hosts.txt"), page.index("<h2>Threats</h2>"))
         # Subscribers of the lists by case and by type keep their addresses, though the page does not list them.
         for path in (*listed, "feed/all.csv", "feed/misp/manifest.json", "feed/stix/bundle.json", "feed/indicators.csv", "feed/by-type/repositories.csv"):
             self.assertIn(path, files)
+        self.assertEqual(re.findall(r"<h[123]>([^<]+)</h[123]>", page), ["Feeds", "All indicators", "STIX 2.1", "MISP", "Host list", "Threats", "Case one"])
 
-    def test_the_feeds_page_holds_only_names_and_addresses(self):
+    def test_the_page_shows_indicators_that_nobody_can_open(self):
         page = self.files()["indicators.html"]
-        main = page[page.index("<main"):page.index("</main>")]
-        self.assertEqual(re.findall(r"<h[12]>([^<]+)</h[12]>", main), ["Feeds", "All indicators", "STIX 2.1", "MISP", "Host list"])
-        self.assertNotIn("<p", main)
+        self.assertIn("<code>bad[.]example</code>", page)
+        self.assertIn("<code>pypi:some-tool</code>", page)
+        self.assertIn("<code>someone[at]example[.]org</code>", page)
+        for text in ("bad.example", "someone@", "<b>", "github.com/a/"):    # no live host, no live e-mail address and no repository by name
+            self.assertNotIn(text, page)
+        self.assertEqual(build.defang("pages", "https://a.example/b.c"), "hxxps://a[.]example/b[.]c")
+        self.assertEqual(build.defang("ip-addresses", "2001:db8::1"), "2001[:]db8[:][:]1")
+        self.assertEqual(build.defang("packages", "npm:a.b"), "npm:a.b")
+
+    def test_every_kind_of_indicator_has_a_word_for_the_page(self):
+        self.assertEqual({*build.SHOWN, "repositories"}, set(master.GROUPS))
+
+    def test_the_warning_of_the_cases_is_read_as_ours(self):
+        long = ("Author address on the earliest commit that added the lure command; the address can be forged or the account taken over, so it may belong to a victim",
+                "Address on a commit that GitHub links to the account that owns the lure repository; it is not known whether this address added the lure, "
+                "and the account may have been taken over, which was not checked, so it may belong to a victim",
+                "Email address, or a value holding one; it can be forged or misused, so it may belong to a victim")
+        for text in long:
+            with self.subTest(text):
+                (self.repo / "cases/one/indicators.csv").write_text(
+                    HEAD + f'email,someone@example.org,lure_commit_author,operator,lure commit author address (may belong to a victim),"{text}",,2026-01-01,,readme,\n'
+                    + "domain,bad.example,loader_script_host,operator,role,words,,2026-01-01,,readme,\n")
+                self.commit("2099-01-01T00:00:00Z")
+                files = self.files()
+                self.assertFalse([name for name, data in files.items() if name.startswith("feed/") and "belong to a victim" in data])
+                row, = [r for r in csv.DictReader(io.StringIO(files["feed/all.csv"])) if r["type"] == "email"]
+                self.assertEqual(row["role"], "lure commit author address (probably a throwaway account)")
+                self.assertEqual(row["description"], text.split(";")[0] + "; probably a throwaway account")
+                self.assertIn("<td data-label=\"Role\"><div>Lure commit author address</div></td>", files["indicators.html"])
+
+    def test_the_file_of_a_case_holds_its_rows(self):
+        files = self.files()
+        rows = [r for r in csv.DictReader(io.StringIO(files["feed/all.csv"])) if "one" in r["cases"].split("; ")]
+        self.assertTrue(rows)
+        self.assertEqual(list(csv.DictReader(io.StringIO(files["feed/by-case/one.csv"]))), rows)
+
+    def test_every_case_with_a_text_says_what_it_does(self):
+        config = build.library.settings(ROOT)[0]
+        for case, threat in config["threats"].items():
+            self.assertTrue(threat["about"].endswith("."), case)
+            self.assertTrue(case in config["cases"] or threat["title"], case)
+            self.assertLessEqual(set(threat), {"title", "about", "picture"})
+            if "picture" in threat:
+                self.assertIn(case, [s["case"] for s in build.library.read_yaml(ROOT / "techniques" / f'{threat["picture"]}.yaml')["seen_in"]])
 
     def test_no_page_shows_a_date_of_its_own(self):
         """A date on a page contradicts the date of the feeds, which changes with the cases."""
@@ -534,7 +575,7 @@ class FeedTest(unittest.TestCase):
                 self.link(evidence, linked)
                 row, = self.table(name)
                 self.assertEqual([row[k] for k in master.OWNER],
-                                 ["someone@example.org", basis, "may belong to a victim"] if basis else ["", "", ""])
+                                 ["someone@example.org", basis, "probably a throwaway account"] if basis else ["", "", ""])
 
     def test_two_owner_addresses_keep_their_own_basis(self):
         link = "https://github.com/a/<b>"
@@ -598,7 +639,7 @@ class FeedTest(unittest.TestCase):
     def test_warning_column(self):
         files = self.files()
         self.assertEqual({r["type"]: r["warning"] for r in self.table("feed/all.csv")},
-                         {"domain": "", "ip": "not for detection", "url": "", "email": "may belong to a victim", "package": "",
+                         {"domain": "", "ip": "not for detection", "url": "", "email": "probably a throwaway account", "package": "",
                           "contract_address": "", "crypto_address": ""})
         self.assertEqual([r["warning"] for r in self.table("feed/by-type/ip-addresses.csv")], ["not for detection"])
 
@@ -633,7 +674,7 @@ class FeedTest(unittest.TestCase):
         files = self.files()
         self.assertEqual(json.loads(files["feed/all.json"])["note"], master.NOTE)
         warnings = {r["type"]: r["warning"] for r in csv.DictReader(io.StringIO(files["feed/all.csv"]))}
-        self.assertEqual((warnings["email"], warnings["ip"]), ("may belong to a victim", "not for detection"))
+        self.assertEqual((warnings["email"], warnings["ip"]), ("probably a throwaway account", "not for detection"))
         self.assertEqual(warnings["url"], "")    # so the note may not say that the field marks repositories
 
     def test_network_and_account_rows_are_context(self):
@@ -675,7 +716,7 @@ class FeedTest(unittest.TestCase):
         text = self.files()["feed/indicators.csv"]
         self.assertEqual(text.split("\n", 1)[0], "type,value,role,case,scopes,evidence_types,recorded,linked_to,source,details,description,warning")
         self.assertEqual({(r["case"], r["type"]): r["warning"] for r in csv.DictReader(io.StringIO(text))},
-                         {("one", "domain"): "", ("one", "ip"): "not for detection", ("one", "email"): "may belong to a victim", ("one", "url"): "",
+                         {("one", "domain"): "", ("one", "ip"): "not for detection", ("one", "email"): "probably a throwaway account", ("one", "url"): "",
                           ("one", "package"): "", ("one", "contract_address"): "", ("one", "crypto_address"): "", ("two", "domain"): "not for detection"})
 
     def test_full_stix_has_no_pattern_for_addresses_and_unmarked_hosts(self):
@@ -684,10 +725,10 @@ class FeedTest(unittest.TestCase):
         self.assertEqual(labels, {f"{t} {v}": label for t, v, _, _, label in ROWS if "malicious-activity" in label})
         by_id = {o["id"]: o for o in objects}
         notes = {o["abstract"]: [by_id[i] for i in o["object_refs"]] for o in objects if o["type"] == "note"}
-        mail, = notes["These e-mail addresses may belong to a victim"]
+        mail, = notes["These e-mail addresses are probably throwaway accounts"]
         host, = notes["These hosts are not for detection"]
         marking, = mail.pop("object_marking_refs")
-        self.assertIn("may belong to a victim", by_id[marking]["definition"]["statement"])
+        self.assertIn("probably a throwaway account", by_id[marking]["definition"]["statement"])
         # The ids that the stix2 library gives these values.
         self.assertEqual(mail, {"type": "email-addr", "spec_version": "2.1", "id": "email-addr--6c8da77d-e9c8-545c-b65d-09358a426582",
                                 "value": "someone@example.org"})

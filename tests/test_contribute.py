@@ -409,6 +409,7 @@ class Contribute(unittest.TestCase):
         """Every setting except the list of hosts for links. Some of them switch checks off or decide where links and feeds lead."""
         config = library.load(ROOT)[0]
         config.pop("allowed_link_hosts")
+        config.pop("threats")    # texts only; test_feed.py looks at them
         self.assertEqual(config, {
             "name": "LOLHub: Living off the Hub", "short_name": "LOLHub",
             "tagline": "A framework of GitHub abuse techniques for defenders, with detection, prevention and indicators.",
