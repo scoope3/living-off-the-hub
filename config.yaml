@@ -43,6 +43,9 @@ cases:
 # What the Feeds page says about each case, in the order of the page. A case without a line here stands above them with its title alone.
 # title: for a case that has none in the list above. picture: the technique whose drawing stands beside it, when it is not the first one by name.
 threats:
+  copied-tools-hidden-line:
+    title: Copied Discord and Roblox tools with a hidden line that starts a password stealer
+    about: One line of the code goes on behind hundreds of blanks. The hidden part fetches a program from a paste site and runs it.
   folder-open-task-ethereum-wallet:
     about: A hidden editor task runs a script when a trusted project folder is opened. The script reads the address of its server from an Ethereum wallet.
   fake-fixes-github-issues:
