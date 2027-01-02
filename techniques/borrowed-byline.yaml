@@ -81,10 +81,23 @@ for_visitors:
   - A list of well-known contributors is no proof. Checkmarx showed that the contributors section can
     be filled through spoofed commits.
   what_to_do:
-  - Sign your commits and then switch on vigilant mode, so that unsigned commits under your name are flagged as
-    Unverified.
-  - Check whether a repository that you do not know lists you as a contributor.
-  - Use fine-grained personal access tokens.
+  - Add the ruleset rule Require signed commits to the default branch. An unsigned commit under a borrowed name is
+    then rejected at the push. Every contributor has to set up signing before that.
+  - Put `.github/workflows/` into CODEOWNERS and require a review from code owners, because the commits under Dependabot's
+    name added workflow files.
+  - Block classic personal access tokens in the token policy of the organisation, and set a maximum lifetime for fine-grained
+    ones.
+  - Treat a commit by dependabot[bot] or renovate[bot] as forged when its `verification` object in the GitHub API
+    says `unsigned`, in a repository where the bot normally signs.
+  - Switch on vigilant mode in your account settings, so that unsigned commits under your name show as Unverified.
+  - Look at the Contributors list of an unknown repository and check whether a named developer knows of it. Search
+    your own name and e-mail address in commit search to find repositories that borrow them.
+  response:
+  - Find the account that pushed the commit in the Activity view of the repository. On GitHub Enterprise Cloud the
+    Git push events of the audit log also show it, for seven days. The author field is the part the attacker chose.
+  - Revoke the token or SSH key that made the push, and check which other repositories it reached.
+  - Revert the commits on every branch and delete the workflow files they added.
+  - Replace every Actions secret that the changed workflows could read.
 report_to:
 - Report the commit to GitHub and tell the owners of the repository.
 attack:
@@ -154,4 +167,4 @@ limits:
   GitHub Enterprise customers, and the announcement gives no date for general availability.
 status: published
 created: '2026-12-26'
-updated: '2026-12-31'
+updated: '2027-01-01'

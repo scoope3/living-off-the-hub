@@ -138,23 +138,32 @@ for_visitors:
   - The task is set to start when the folder is opened, and its terminal is hidden.
   - GitHub's record of pushes shows a recent force push for a commit that carries an old date.
   what_to_do:
-  - Keep automatic tasks switched off in Visual Studio Code, also for your own projects.
-  - Open a folder you don't know in Restricted Mode, and read its task file on GitHub before that.
-  - Search your own repositories for task files that start when a folder is opened. GitHub's search leaves out forks
-    and other branches, so look through the history of each clone as well.
+  - 'Set Task: Allow Automatic Tasks to off in the user settings of Visual Studio Code, and leave Workspace Trust
+    on.'
+  - Search your organisation with `path:.vscode folderOpen` in GitHub code search. It leaves out forks and other branches,
+    so search each clone with `git log --all` as well.
+  - Add a push ruleset with Restrict file paths for `.vscode/**` to private and internal repositories that have no
+    need for the folder.
+  - Alert when Visual Studio Code starts Node.js with a file in `.vscode` or a font file on the command line (Sysmon
+    event 1).
+  - Read the files of an unknown project on GitHub or in a plain text viewer before you open the folder in an editor.
   response:
-  - Don't open the folder in an editor. Read the files on GitHub or in a plain text viewer.
-  - Disconnect every computer that opened the folder with automatic tasks allowed, and treat it as compromised.
-  - From a clean computer, end all sessions and replace the GitHub, npm, SSH and cloud secrets. Then rebuild the
-    affected computer.
-  - Remove the task and the script on every branch, and compare each branch with a copy from before the change.
+  - Disconnect every computer that opened the folder with automatic tasks allowed.
+  - From a clean computer, replace the GitHub, npm, SSH and cloud keys and end all sessions. Then install the affected
+    computer again.
+  - Open the Activity view of the repository and filter for force pushes. Each entry names the commit before the push,
+    and that is the one to restore.
+  - Delete the task and the script on every branch, and check the other repositories that the same token could write
+    to.
 prevention:
-- kind: switch on
-  advice: Switch on branch rules that refuse force pushes.
+- kind: block
+  advice: Add the ruleset rule Block force pushes to the default and release branches, with an empty bypass list.
+    On all branches it also stops a normal rebase of a pushed branch.
   basis:
   - folder-open-task-ethereum-wallet
-- kind: block
-  advice: Block automatic tasks in the settings of Visual Studio Code on managed computers.
+- kind: switch on
+  advice: 'Roll out the user setting Task: Allow Automatic Tasks as off, and alert when the settings file of a repository
+    sets it to on.'
   basis:
   - folder-open-task-ethereum-wallet
 report_to:

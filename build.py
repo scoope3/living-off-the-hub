@@ -106,6 +106,11 @@ def detection_block(text):
     return text
 
 
+def advice(text):
+    """A line of the Defense section, with the parts between backticks as code."""
+    return re.sub(r"`([^`]+)`", r"<code>\1</code>", e(text))
+
+
 def code(text):
     """A field or a value as code, with places where a narrow column may break it: inside a path, and at the dots of a long key."""
     signs = r"[\\/.]" if re.fullmatch(r"[\w-]+(?:\.[\w-]+){2,}", text) else r"[\\/]"
@@ -426,7 +431,7 @@ class Site:
             parts.append((title, f'<section id="{anchor(title)}"><h2>{title}</h2>{inner}</section>'))
 
         def card(title, items, tag="ul", more=""):
-            return f'<div class="card"><h3>{title}</h3><{tag}>{"".join(f"<li>{e(i)}</li>" for i in items)}</{tag}>{more}</div>' if items else ""
+            return f'<div class="card"><h3>{title}</h3><{tag}>{"".join(f"<li>{advice(i)}</li>" for i in items)}</{tag}>{more}</div>' if items else ""
 
         steps = "".join(f'<li><span class="number w w-{e(home)}" aria-hidden="true">{i}</span><span>{e(text)}</span></li>' for i, text in enumerate(x["how_it_works"], 1))
         variants = f'<details class="variants"><summary>{many(len(x["variants"]), "variant")}</summary>{ul(x["variants"])}</details>' if x["variants"] else ""

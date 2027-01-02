@@ -107,6 +107,9 @@ class Off(unittest.TestCase):
                 checks = [text for x in entries for slot in x["detection"].values() for a in slot for text in (build.code(a["field"]), build.conditions(a["value"]))]
                 self.assertTrue(checks)
                 pages = "".join(data.decode() for name, data in files.items() if name.endswith(".html"))
+                for x in entries:    # an advice line may name the same field
+                    for line in x["for_visitors"]["what_to_do"] + x["for_visitors"].get("response", []) + [p["advice"] for p in x.get("prevention", [])]:
+                        pages = pages.replace(f"<li>{build.advice(line)}</li>", "")
                 self.assertFalse([text for text in checks if text in pages])
                 checks = []
                 checks += [t for x in entries for t in x["for_visitors"]["how_to_tell"] + x["honest_lookalikes"]]
@@ -390,7 +393,10 @@ class Coverage(unittest.TestCase):
             page = self.files[f'techniques/{x["id"]}.html'].decode()
             self.assertEqual("<h3>For organisations</h3>" in page, "prevention" in x)
             for advice in x.get("prevention", []):
-                self.assertIn(f'<li>{build.e(advice["advice"])}</li>', page)
+                self.assertIn(f'<li>{build.advice(advice["advice"])}</li>', page)
+
+    def test_code_in_the_advice_is_escaped(self):
+        self.assertEqual(build.advice('Run `<b> & "x"` & go'), 'Run <code>&lt;b&gt; &amp; &quot;x&quot;</code> &amp; go')
 
     def test_faults_in_the_advice_are_named(self):
         good = "  advice: Block the hosts in the feeds that have no warning.\n  basis:\n  - encrypted-powershell-kit\n"
@@ -406,7 +412,7 @@ class Coverage(unittest.TestCase):
                 root = pathlib.Path(tmp) / "copy"
                 shutil.copytree(ROOT, root, ignore=shutil.ignore_patterns(".git", "internal", "__pycache__"))
                 path = root / "techniques/readme-paste-trap.yaml"
-                text = path.read_text(encoding="utf-8")
+                text = path.read_text(encoding="utf-8").replace("\nprevention:\n", "\nprevention:\n- kind: block\n" + good, 1)
                 self.assertIn(old, text)
                 path.write_text(text.replace(old, new, 1), encoding="utf-8")
                 found = [p for p in check.examine(root)[0] if p.startswith("readme-paste-trap.yaml: ")]

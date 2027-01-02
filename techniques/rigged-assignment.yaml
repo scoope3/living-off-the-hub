@@ -136,15 +136,22 @@ for_visitors:
   - Visual Studio Code asks you to trust the repository author when you open the folder. Jamf reports
     that the task file is processed once that trust is granted.
   what_to_do:
-  - Confirm that the company exists and that the interviewer works for it.
-  - Don't use a company computer for job interviews.
-  - Read the package manifest, the install scripts and the task files of a repository before you install its dependencies
-    or mark it as trusted in Visual Studio Code.
-  - Look closely at dependencies that were published very recently or that make network connections during installation.
+  - Open the project in a virtual machine without shared folders, SSH agent or browser profile, and never on a company
+    computer. A dev container is not enough, because Visual Studio Code forwards the SSH agent into it.
+  - Install with `ignore-scripts=true`, and read `preinstall`, `install`, `postinstall` and `prepare` in the npm manifest.
+    Read the code behind `start` and `test` too, because npm still runs those when you call them.
+  - Read the task file in `.vscode` for `folderOpen`, and the Tailwind and other build configurations for plugins
+    you don't know. A plugin runs at build time without an install script.
+  - Look up the creation date of each dependency in the npm registry. A package that is days old in a hiring test
+    is the payload until shown otherwise.
+  - Alert when Node.js or Python connects to an outside address on port 1224, or when Python runs from a `.pyp` folder
+    in the user profile.
   response:
-  - If you ran anything from the repository, reset or wipe the devices that may be affected.
-  - Change your account passwords, and replace the credentials and tokens that were stored on those devices.
-  - Review the security log of your GitHub account for repository invitations that you accepted.
+  - Isolate the computer, and look in the home folder for the `.pyp` folder and the `.npl` file of InvisibleFerret
+    and for `.npm-ws` files under `.node_modules`.
+  - Replace GitHub, npm, SSH and cloud keys and end browser sessions from a clean device, then move crypto wallets.
+  - Check the GitHub security log for `repo.add_member` and for keys or tokens that were added after the test.
+  - Install the computer again. A backdoor was part of the chain.
 report_to:
 - Report the repository to GitHub.
 - If you were targeted, contact your employer's security department.

@@ -168,25 +168,34 @@ for_visitors:
   - Be careful with any page that asks you to pause your antivirus.
   - The host in the command has nothing to do with the maker of the program.
   what_to_do:
-  - "Don't paste the line, and get the program from its maker."
+  - Put PowerShell into Constrained Language Mode through App Control for Business on computers where nobody writes
+    scripts. It blocks `Add-Type` and direct .NET and Windows calls of scripts that the policy does not allow, for
+    every user of the computer.
+  - Add an outbound Windows Firewall rule that blocks Windows PowerShell and PowerShell 7 from the internet on computers
+    that don't need it.
+  - Switch on the attack surface reduction rule 5beb7efe-fd9a-4556-801d-275e5ffc04cc against obfuscated scripts.
+  - Decode the command as text before you judge it. Names with a wildcard and hosts in quoted pieces hide the download.
   response:
-  - If you ran the line, take the computer off the network.
-  - Change your passwords from a different device that you trust, and sign out of all other sessions.
-  - Move money from any wallet on that computer to a new wallet made on a clean device.
-  - Reinstall the system.
+  - Isolate the computer, and read PowerShell event 4104 to get each script and the next host.
+  - Look for services named ScreenConnect Client with an ID that is not yours (System event 7045), and for a ScreenConnect
+    entry under the Uninstall key with `SystemComponent` set to 1.
+  - Run `Get-MpPreference` as administrator, and remove the exclusions for the temporary folder under `ExclusionPath`.
+  - Revoke sessions at the identity provider, and replace passwords, developer keys and wallets from a clean device.
+  - Install the system again.
 prevention:
 - kind: block
-  advice: Block the hosts in the feeds that have no warning.
+  advice: Block the feed hosts that have no warning on DNS and proxy, and alert when PowerShell resolves a domain
+    that was registered in the last 30 days.
   basis:
   - encrypted-powershell-kit
 - kind: allow-list
-  advice: If you use ScreenConnect for your own support, compare the client code in the service name
-    with your own.
+  advice: If you use ScreenConnect, allow only the folder with your client ID by a path rule in App Control for
+    Business. A publisher rule can also allow the client of an attacker.
   basis:
   - github-game-lure-hidden-screenconnect
 - kind: switch on
-  advice: Switch on PowerShell script-block logs, logs of process starts with their command lines,
-    and logs of registry changes.
+  advice: Log script blocks (PowerShell 4104), process starts with their command line (Security 4688) and registry
+    writes under the Uninstall key (Sysmon 13).
   basis:
   - github-game-lure-hidden-screenconnect
   - encrypted-powershell-kit
@@ -225,4 +234,4 @@ limits:
 - The number of people who ran one of these commands and the operators of the repositories are not known.
 status: published
 created: '2026-12-22'
-updated: '2026-12-31'
+updated: '2027-01-01'

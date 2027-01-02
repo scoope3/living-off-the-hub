@@ -84,12 +84,16 @@ for_visitors:
   - Open the list of commits and look at what they change. Many commits that change nothing of use are
     a warning sign.
   what_to_do:
-  - Judge the project by its maker, its code and what its commits change.
-  - If the page also offers paid software for free, leave it and report it.
+  - Compare the oldest commit date with `created_at` of the repository in the GitHub API. Commits from months before
+    that were imported or backdated.
+  - Read the push times in the Activity view of the repository. GitHub sets those, and the person who commits sets
+    the date in the history.
+  - 'Look for a workflow with a `schedule` trigger and `contents: write` that changes one small file again and again.'
+  - Compare two automatic commits. If only a date or a counter changes, leave them out of any activity score.
 prevention:
 - kind: allow-list
-  advice: Don't put a repository or a tool on an allow-list because of its commit history or a recent
-    update.
+  advice: Base approval of a repository on a verified owner, signed releases or release attestations, and leave
+    commit count and last update out of the score.
   basis:
   - fake-mcp-servers-clipboard-wallet-swap
   - fake-desktop-app-share-links
@@ -144,4 +148,4 @@ limits:
   back-dated commits on one MIOU repository. How common either is among lures is not known.
 status: published
 created: '2026-12-26'
-updated: '2026-12-31'
+updated: '2027-01-01'

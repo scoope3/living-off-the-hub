@@ -79,8 +79,18 @@ for_visitors:
   - The link comes from somewhere other than the project. In March 2024 it sat on a cloned website that
     ranked above the real one in Google.
   what_to_do:
-  - Follow the instructions of a project's maintainers on how to download its officially released software.
-  - If you maintain a project, hand out software through GitHub Releases or the release process of a package registry.
+  - Read the path of the link. A file that a maintainer released has `/releases/download/` in it, and a file from
+    a comment has `/files/` and a number.
+  - On the proxy, block ZIP, EXE and MSI downloads from github[.]com with `/files/` and a number in the path, and
+    leave out `/user-attachments/files/`, where GitHub keeps ordinary attachments.
+  - Compare the SHA-256 of a download with the `digest` of the release asset in the GitHub API, where that field is
+    filled.
+  - If you maintain a project, switch on immutable releases. Each release then gets an attestation that users can
+    check.
+  response:
+  - Search proxy logs for the same path, and take the referrer to find the website that handed out the link.
+  - Look for the Lua 5.1 library beside a .bat file and one .exe file in the folder where the ZIP was unpacked.
+  - Isolate the computers that started it, and revoke their sessions at the identity provider.
 report_to:
 - Report the address of the file to GitHub. The project named in the address is honest, so do not report
   the project as malicious.
@@ -147,4 +157,4 @@ limits:
   or who uploaded the files.
 status: published
 created: '2026-12-26'
-updated: '2026-12-31'
+updated: '2027-01-01'

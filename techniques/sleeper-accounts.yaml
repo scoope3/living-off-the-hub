@@ -70,10 +70,15 @@ for_visitors:
   - Open the list of repositories, because a second repository that holds nothing of use, beside a free
     copy of paid software, is a warning sign.
   what_to_do:
-  - Don't run or download anything from the account, and report the repository.
+  - 'Put three dates side by side: `created_at` of the account and of the repository in the GitHub API, and the push
+    that brought the lure text in the Activity view. Weeks without activity between them are the sign.'
+  - Search for the text of the placeholder README, and group the accounts by creation date. That gives you the rest
+    of the batch before it is used.
+  - Report the whole batch, with the accounts that hold no lure yet.
 prevention:
 - kind: allow-list
-  advice: Don't put a repository on an allow-list because its account is old.
+  advice: Use the date of the current README or release in the score, and not the age of the account. Check again
+    when an old repository changes its README.
   basis:
   - windows-defender-cc-lure-repos
 report_to:
@@ -111,4 +116,4 @@ limits:
 - That an older account looks more trustworthy to people is an assumption, and it was not measured.
 status: published
 created: '2026-12-22'
-updated: '2026-12-31'
+updated: '2027-01-01'

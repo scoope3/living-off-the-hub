@@ -120,17 +120,25 @@ for_visitors:
   - A search that finds nothing is not proof. Wiz notes that the August 2025 repositories did not show
     up in search once GitHub had disabled them, and advises reviewing the audit log.
   what_to_do:
-  - Treat everything in such a repository as public, even when it is encoded.
-  - Restrict or disable install scripts in build pipelines, and use short-lived, scoped automation tokens.
+  - Set `ignore-scripts=true` in the npm configuration of build machines. To let named packages run their install
+    scripts, use the `allowScripts` policy of npm without that setting, because `ignore-scripts` overrides it.
+  - Set `min-release-age` in npm (in days) or `minimumReleaseAge` in pnpm (in minutes) to several days. The installation
+    then skips versions that are newer.
+  - Use fine-grained tokens without the Administration permission. Such a token cannot create a repository. Check
+    what `gh auth token` returns as well, because the malware takes that token.
+  - Publish packages through trusted publishing with OpenID Connect, so that no npm token lies on a runner or a laptop.
+  - Alert on audit log events that create a public repository or make a private one public, and when a Node.js process
+    starts `gh auth token`. A repository on a member's own account shows only in the security log of that member.
   response:
-  - Remove the malicious package versions from every machine and pipeline that installed them, and clean the package
-    cache.
-  - Revoke and replace every GitHub token, npm token, SSH key, API key and environment variable secret that may
-    have leaked into such a repository. Removal of the repository does not make the tokens safe.
-  - If a crypto wallet was exposed, move the funds to a new wallet.
-  - Review the GitHub audit log for what the leaked token did afterwards.
-  - Delete the unauthorized repository.
-  - If the data in it was encrypted, assume the worst case.
+  - Make the repository private at once and keep a copy of it. Its files show which secrets to replace. If they are
+    encrypted, replace every secret that the machine or the runner held.
+  - Revoke the GitHub token that created it, then replace every npm token, SSH key, cloud key and environment variable
+    that it may hold. Hiding or deleting the repository does not make them safe.
+  - Remove the malicious package version from lockfiles, caches and images, and install again from a clean lockfile.
+  - Search the audit log for what the token did after that, with a look at new workflow files and at private repositories
+    that became public.
+  - Check ~/.bashrc and ~/.zshrc for lines that the malware added.
+  - Move crypto wallets to a new recovery phrase.
 report_to:
 - Report the repository to GitHub.
 - Report the malicious package to the package registry, through its own way of reporting malware.
@@ -203,4 +211,4 @@ limits:
   ways in.
 status: published
 created: '2026-12-26'
-updated: '2026-12-31'
+updated: '2027-01-01'

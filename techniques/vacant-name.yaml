@@ -115,17 +115,25 @@ for_visitors:
     when.
   - A home page link in a package proves nothing, because anyone can type it.
   what_to_do:
-  - "Don't install the package until you have checked who published it."
-  - "If you maintain a project, register the package name before your instructions use it."
+  - Look the name up in the registry before you run the command, and read the upload date, the publisher and the repository
+    link of the package. The project's own repository has to name the package back.
+  - Delay new packages with `exclude-newer` in uv, `--uploaded-prior-to` in pip or `min-release-age` in npm. A package
+    that was uploaded yesterday is then refused.
+  - Pin the exact version in the configuration of the AI tool. Without one, the runner can fetch a newer upload at
+    each start.
+  - If you maintain a project, publish a working version before the README uses the name, and use trusted publishing.
+    PyPI treats an empty package as name squatting and can remove it.
   response:
-  - "If the package ran, treat every key it could reach as stolen, and do the next two steps from a different, clean device."
-  - "If a wallet key was among them, move the funds to a new wallet before anything else."
-  - "Replace the other keys."
-  - "Remove the name from the settings of your AI tool."
+  - Before anything else, move the funds of every wallet whose key was in the environment or the settings of the tool,
+    from a clean device.
+  - Search the configuration of every AI tool (`mcpServers`), shell histories and package caches for the name.
+  - Replace the other keys that the process could read, starting with exchange and cloud keys.
+  - Remove the name from the settings, clear the package cache, and search the proxy log for the host the package
+    reported to.
 prevention:
 - kind: allow-list
-  advice: Allow a package only after someone has checked its publisher and its upload date in the
-    package store.
+  advice: Serve PyPI and npm through an internal registry proxy that holds back new packages until someone approves
+    them, and block direct access to both.
   basis:
   - mcp-aevo-server-unclaimed-name
   - weex-mcp-unclaimed-name
@@ -179,4 +187,4 @@ limits:
   possible victims.
 status: published
 created: '2026-12-22'
-updated: '2026-12-31'
+updated: '2027-01-01'

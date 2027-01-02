@@ -193,9 +193,12 @@ class Pages(unittest.TestCase):
                 self.assertEqual(bar, re.findall(r'<section id="([a-z-]+)"><h2>([^<]*)</h2>', page))
                 self.assertEqual([title for _, title in bar][:2], ["Attack", "Defense"])
                 text = html.unescape(re.sub(r"<[^>]*>", " ", page))
-                for said in (*x["how_it_works"], *x["variants"], *x["for_visitors"]["what_to_do"], *x["for_visitors"].get("response", []),
-                             *(p["advice"] for p in x.get("prevention", [])), *x["report_to"], *(s["shows"] for s in x["seen_in"])):
+                for said in (*x["how_it_works"], *x["variants"], *(s["shows"] for s in x["seen_in"])):
                     self.assertIn(said, text)
+                for said in (*x["for_visitors"]["what_to_do"], *x["for_visitors"].get("response", []), *(p["advice"] for p in x.get("prevention", [])),
+                             *x["report_to"]):
+                    self.assertIn(f"<li>{build.advice(said)}</li>", page)
+                    self.assertNotIn("`", build.advice(said))
                 self.assertIn(x["summary"], re.sub(r"\s+", " ", text))
 
     def test_every_tactic_has_a_colour(self):

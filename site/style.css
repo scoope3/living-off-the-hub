@@ -125,6 +125,7 @@ main { padding-bottom: 4rem; }
 .parts + .body { margin-top: 1.75rem; } .parts + .body > section { scroll-margin-top: 4.5rem; }
 .parts + .body h2 { font-size: 1.9rem; margin-bottom: 1rem; }
 .card { padding: 1.2rem 1.35rem 1.35rem; background: var(--panel); border-radius: 0.75rem; }
+.card code { font-size: 0.9em; overflow-wrap: anywhere; }
 .card h3, .body .card h3 { margin: 0 0 0.5rem; font-size: 1.15rem; }
 .cards { display: grid; gap: 1rem; grid-template-columns: repeat(auto-fit, minmax(min(100%, 15.5rem), 1fr)); }
 .attack, .cards { align-items: start; } .strip ~ .panel { margin-top: 1.5rem; } .scene .more { margin-top: 0.75rem; font-size: 1rem; }

@@ -151,16 +151,23 @@ for_visitors:
     one bug appeared to have run the command. That developer wrote in the issue that it worked after running
     it and restarting the program, and asked why.
   what_to_do:
-  - Don't copy, paste or run a command from such a comment.
-  - Avoid a link when something seems off, and don't add unknown software to the exceptions of your antivirus program.
+  - Set the interaction limit of the public repository to prior contributors while a wave runs. It stops comments
+    from accounts without a commit on the default branch, and that includes people who report real bugs.
+  - Run a workflow on `issue_comment` that hides a comment when `author_association` is NONE and the text holds an
+    archive password, a file host or a PowerShell command.
+  - On the web gateway, block encrypted archives from file hosts, because a scanner cannot open them.
+  - Test the attack surface reduction rule 01443614-cd74-433a-b99e-2ecdc07bfc25 in audit mode, then switch it on.
+    It needs cloud protection and stops programs that are new or rare, which can include your own builds.
+  - Put PowerShell into Constrained Language Mode through App Control for Business on computers where nobody writes
+    scripts. The policy applies to every user of the computer.
   response:
-  - If you ran the program or the command, treat the device as compromised.
-  - From a clean device, change the passwords of all your accounts, with a unique password for each site,
-    and replace credentials and tokens.
-  - Log out of all sessions that were active on the affected device.
-  - Move cryptocurrency to a new wallet.
-  - Scan the affected device with up-to-date antivirus software, and switch on two-factor sign-in wherever
-    you can.
+  - Isolate the device, and read PowerShell event 4104 and Sysmon event 1 to get the host and the program that the
+    command fetched.
+  - Revoke refresh tokens and sessions at the identity provider. Lumma Stealer takes cookies, and those survive a
+    password change.
+  - Replace the GitHub, package registry, SSH and cloud keys that were stored on the device.
+  - Move crypto wallets to a new recovery phrase from a clean device.
+  - Install the device again and restore documents only.
 report_to:
 - Report the comment to GitHub.
 attack:
@@ -219,4 +226,4 @@ limits:
 - None of the sources says that GitHub changed how comments on issues work.
 status: published
 created: '2026-12-26'
-updated: '2026-12-31'
+updated: '2027-01-01'

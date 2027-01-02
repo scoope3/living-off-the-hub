@@ -121,19 +121,28 @@ for_visitors:
   - On one route the installer ends with a false error message, so an error doesn't mean that nothing
     was installed.
   what_to_do:
-  - If you only downloaded the ZIP file, delete it without opening it.
+  - Follow the link to its end in a sandbox, and judge the last host and the file. The share link and the publishing
+    page say nothing about either.
+  - Check the signature of the installer with `Get-AuthenticodeSignature`. The signer has to be the maker of the product.
+  - Allow MSI files only from signed publishers or managed folders with a Windows Installer rule in AppLocker or App
+    Control for Business.
   response:
-  - If you ran the installer, assume that saved passwords, browser sessions, wallets and developer keys
-    may have been taken, and replace them from a different device.
+  - Isolate the computer, and look for a copy of Node.js and new folders under `AppData\Local` from the time of the
+    installation.
+  - Run `Get-MpPreference` as administrator, read `ExclusionPath` in the output, and remove the exclusions that the
+    installer added.
+  - Revoke sessions at the identity provider, and replace saved passwords and developer keys from a clean device.
+  - Move crypto wallets to a new recovery phrase.
 prevention:
 - kind: block
-  advice: Block the hosts in the feeds that have no warning, and leave the sharing and publishing services as a whole
-    open.
+  advice: On the proxy, alert on a ZIP, MSI or EXE download that follows a visit to telegra[.]ph or share[.]google
+    on the same computer within minutes. A redirect leaves no referrer of its own.
   basis:
   - fake-desktop-app-share-links
   - windows-defender-cc-lure-repos
 - kind: switch on
-  advice: Switch on logs for new files, and watch the exclusion list of Microsoft Defender.
+  advice: Set `DisableLocalAdminMerge` for Microsoft Defender and switch on tamper protection. Exclusions that an
+    installer adds are then ignored. Alert on Defender event 5007.
   basis:
   - fake-desktop-app-share-links
 report_to:
@@ -177,4 +186,4 @@ limits:
 - Shared stealer infrastructure doesn't show that the same people run the repositories.
 status: published
 created: '2026-12-22'
-updated: '2026-12-31'
+updated: '2027-01-01'

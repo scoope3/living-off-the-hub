@@ -95,11 +95,19 @@ for_visitors:
     held the repository.
   - The repository ID behind the address is not the one that you recorded earlier.
   what_to_do:
-  - When you download software directly from GitHub, refer to a specific commit ID.
-  - In a workflow, lock an action to a specific commit ID. With Go, lock the cryptographic hashes of all your dependencies
-    in the checksum file of the module.
-  - Regularly check your repositories for links that fetch from other GitHub repositories.
-  - If you change the name of your organisation, keep the old name as a placeholder.
+  - List every GitHub address in Go module files, npm manifests, `.gitmodules`, Dockerfiles, install scripts and workflow
+    files, and ask the GitHub API for each one. Status 301 means that the repository has moved. If the old owner name
+    also gives 404, somebody may be able to register it.
+  - Change each of those addresses to the current owner, and pin it to a full commit SHA.
+  - Record the numeric `id` of each repository you depend on. It changes when another repository takes the address.
+  - For Go modules, commit the checksum file and keep the checksum database on. A module with other content then fails
+    to build.
+  - When you rename an account or an organisation, register the old name again at once and keep an empty account on
+    it.
+  response:
+  - Compare the `id` and `created_at` of the repository with your record to see when the address changed hands.
+  - List the builds since that day, and treat what they produced and the secrets they could read as compromised.
+  - Point the dependency at the real repository by commit SHA, and clear module, package and action caches.
 report_to:
 - Report the repository to GitHub.
 - Tell the maintainer of the project whose instructions or scripts still use the old address.
@@ -171,4 +179,4 @@ limits:
   as well.
 status: published
 created: '2026-12-26'
-updated: '2026-12-31'
+updated: '2027-01-01'

@@ -109,19 +109,28 @@ for_visitors:
     the start-up files and not only the main script.
   - Watch for code that contacts a server that has nothing to do with the service the tool is for.
   what_to_do:
-  - "If you only downloaded the tool and never installed or started it, delete it without opening it."
+  - Read the start-up files (`__init__.py`) and search the source for `subprocess`, `ctypes`, long byte strings and
+    code that is decoded and then run. A server for an AI tool may read `stdin`, but it has no reason to run what
+    it reads as code.
+  - Run a helper for an AI tool in a container that can reach only the API it is made for.
+  - Alert when Python starts another Python that reads its code from standard input, or starts Rundll32 (Sysmon event
+    1).
   response:
-  - "If you installed or started the tool, take the computer off the network, because closing the tool or the AI assistant is not enough."
-  - "Treat every password, browser session and wallet on that computer as stolen, and replace them from a different device."
-  - "Don't send crypto from that computer, and don't copy an address again as a check, because the program gives you the same wrong address each time."
+  - Isolate the computer. The second program runs on after the tool and the AI assistant are closed.
+  - Look for a user CLSID key whose `InprocServer32` value points to a library named `msedgeview` in the EdgeWebView
+    folder under `AppData\Local`. Honest programs such as OneDrive also register libraries under `AppData\Local`.
+  - Send no crypto from the computer. A second copy gives the same wrong address, so compare the address with one
+    on another device.
+  - Replace passwords, sessions and keys from a clean device, and move the wallets.
 prevention:
 - kind: allow-list
-  advice: Allow a helper for an AI tool only after someone has read its code, including the
-    start-up file of its own folder.
+  advice: Approve a helper for an AI tool by commit SHA or file hash after a read of its source, and review the
+    diff before each update.
   basis:
   - fake-mcp-servers-clipboard-wallet-swap
 - kind: switch on
-  advice: Switch on logs of changes to the registry class keys of each user.
+  advice: Log registry writes to the CLSID keys of each user (Sysmon 13), and alert when `InprocServer32` gets a
+    path in an EdgeWebView folder under `AppData\Local`.
   basis:
   - fake-mcp-servers-clipboard-wallet-swap
 report_to:
@@ -176,4 +185,4 @@ limits:
 - The number of people who lost money is not known.
 status: published
 created: '2026-12-22'
-updated: '2026-12-31'
+updated: '2027-01-01'

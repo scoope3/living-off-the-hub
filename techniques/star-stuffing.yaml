@@ -73,11 +73,17 @@ for_visitors:
   - GitHub no longer shows you who starred a repository, and many stars on one that is only days old are
     a reason for care.
   what_to_do:
-  - Judge the project by its maker, its code and its history.
-  - If the page also offers paid software for free, leave it and report it.
+  - On a repository you administer or collaborate on, ask the GitHub API for the stargazers with the `star+json` media
+    type. It returns `starred_at`, and a count per hour shows the burst. GitHub closed this list to everybody else
+    in 2026.
+  - For a repository of somebody else, read `stargazers_count` in the GitHub API each day and keep the values. A jump
+    on one day without a release or a news post is the burst.
+  - Where you have a list of stargazers, read `created_at`, `followers` and `public_repos` of a sample. Accounts from
+    the same days that are otherwise empty point to a batch.
 prevention:
 - kind: allow-list
-  advice: Don't put a repository or a tool on an allow-list because of its star count.
+  advice: Leave the star count out of the approval score for repositories, packages and AI tools. Use a verified
+    owner, signed releases and dependents that you know.
   basis:
   - fake-desktop-app-share-links
   - fake-mcp-servers-clipboard-wallet-swap
@@ -129,4 +135,4 @@ limits:
   who described such repositories with bought stars on 2026-09-04.
 status: published
 created: '2026-12-22'
-updated: '2026-12-31'
+updated: '2027-01-01'

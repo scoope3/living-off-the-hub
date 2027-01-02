@@ -89,14 +89,24 @@ for_visitors:
   - The link leads to a site that is not GitHub's, and the page asks you to verify that you are human
     and then to paste something into the Windows Run box.
   what_to_do:
-  - Don't click a link in such a notification and don't reply to it.
-  - Never authorise an OAuth app that you don't know.
-  - Review your authorised OAuth apps regularly.
+  - Switch on OAuth app access restrictions for the organisation. An app that no owner approved then gets no access
+    to its private repositories, even when a member authorises it.
+  - Read the `scope` value in the address of the authorisation page. A security notice needs no `repo`, `delete_repo`
+    or `workflow`.
+  - On the mail gateway, hold messages from GitHub's notification address whose text has a link with the path `login/oauth/authorize`.
+  - During a wave, set the interaction limit of the public repository to prior contributors, for 24 hours up to six
+    months. It also stops new users from reporting real bugs.
+  - Have members search their own security log for `action:oauth_authorization.create` and report app names that they
+    don't know. The event is not in the audit log of the organisation.
   response:
-  - If you authorised the app, revoke its access at once. Open the GitHub settings, then Applications,
-    and revoke every GitHub App or OAuth app that is unfamiliar or suspicious.
-  - Then look for new or unexpected GitHub Actions workflows and for private gists that you did not create.
-  - Replace your credentials and authorisation tokens.
+  - Revoke the app under Settings, Applications, Authorized OAuth Apps, and every other OAuth or GitHub App there
+    that you don't know.
+  - Search the audit log for pushes, new repositories and changes of visibility after the time of the authorisation.
+  - Look for changed files in `.github/workflows/`, new deploy keys, new webhooks and private gists that nobody on
+    the team made.
+  - Replace the Actions secrets of every repository that the app could write to.
+  - If you pasted a command from a scanner site into the Run box, isolate the computer and read the command in the
+    registry under `RunMRU`. Then end all sessions and replace passwords and keys from a clean device.
 report_to:
 - Report the issue or the comment to GitHub with its abuse reporting tools.
 attack:
@@ -166,4 +176,4 @@ limits:
   it was flagged. It does not mention e-mail.
 status: published
 created: '2026-12-26'
-updated: '2026-12-31'
+updated: '2027-01-01'

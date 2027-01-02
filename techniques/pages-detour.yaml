@@ -113,19 +113,24 @@ for_visitors:
   - That page sends you on to another host, which belongs neither to GitHub nor to the maker of the program.
   - A page asks you to copy a command and run it on your computer, for example to unlock a download.
   what_to_do:
-  - "Leave the page and get the program from its maker."
-  - "If you downloaded a file, delete it without opening it."
+  - On the proxy, block or isolate a click from a github[.]io page to a domain that was registered in the last 30
+    days.
+  - Open the page in a sandbox and read its script. The outside host stands there as a download address or as encoded
+    text.
+  - Enable the Group Policy Remove Run menu from Start Menu for users who don't need it, and alert when Explorer starts
+    PowerShell with a download or an encoded command on the command line (Sysmon event 1).
   response:
-  - "If you ran a command or a file, take the computer off the network and treat it as compromised."
-  - "Change your passwords from a different device."
-  - "Sign out of all other sessions."
+  - Isolate the computer, and read the pasted command in PowerShell event 4104 or in the shell history of the Mac.
+  - On a Mac, read the script that the command fetched to see what it installs, then look for new files in `~/Library/LaunchAgents`
+    and `/Library/LaunchDaemons` from that time.
+  - Revoke sessions at the identity provider, and replace passwords and keys from a clean device.
 prevention:
 - kind: block
-  advice: Block the outside hosts in the feeds that have no warning.
+  advice: Block the outside hosts in the feeds that have no warning, on DNS and proxy, with all their subdomains.
   basis:
   - github-lure-page-hops
 - kind: switch on
-  advice: Keep DNS and proxy logs switched on, so that past connections to these hosts can be found.
+  advice: Log the referrer on the proxy. A github[.]io referrer in front of a blocked host gives you the lure repository.
   basis:
   - github-lure-page-hops
 report_to:
@@ -180,4 +185,4 @@ limits:
 - No figure was found for how many people followed the links.
 status: published
 created: '2026-12-22'
-updated: '2026-12-31'
+updated: '2027-01-01'

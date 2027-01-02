@@ -89,14 +89,19 @@ for_visitors:
   - The account is not the one that the maker of the tool uses, and stars, forks or a long commit history
     prove nothing.
   what_to_do:
-  - "Don't run a copy of a tool that was removed as malware."
-  - "If you forked such a tool yourself, delete your fork."
+  - Read `parent` and `source` of a fork in the GitHub API and search their names in reports. After a public original
+    is deleted, GitHub makes another fork the upstream, so these fields may no longer name the original.
+  - Search for a line of the loader in GitHub code search to find copies that are not marked as forks.
+  - Look for forks of the tool in your own organisation, in package caches and in container images that were built
+    from it.
   response:
-  - "If you ran a copy, take the computer off the network."
-  - "Treat every password, browser session and wallet on it as stolen, and replace them from a different device."
+  - Isolate the computer and look for a Python process that still runs after the tool was closed.
+  - Delete the fork, every clone and every image that was built from it.
+  - Replace the passwords, sessions and keys from the computer on a clean device, and move its wallets.
 prevention:
 - kind: block
-  advice: Don't rely on a block of the original repository, because it does not cover the forks.
+  advice: Block the server of the loader and the SHA-256 of its files. A block on the address of the original repository
+    misses every fork.
   basis:
   - fake-mcp-servers-clipboard-wallet-swap
 report_to:
@@ -156,4 +161,4 @@ limits:
 - All of this rests on one case, the MIOU campaign.
 status: published
 created: '2026-12-23'
-updated: '2026-12-31'
+updated: '2027-01-01'

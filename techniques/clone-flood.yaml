@@ -104,13 +104,21 @@ for_visitors:
   - A line of code runs far past the edge of the screen.
   - The fork counter shows thousands of forks and the fork list is empty.
   what_to_do:
-  - Get the code from the official repository of the project.
-  - Read the code before you run it, and look for an exec call that takes the result of a web request.
-  - If you have to run it, use a sandbox, a container or a virtual environment.
+  - Search the source files for 80 or more blanks in a row with code behind them, with the pattern `[ \t]{80,}\S`.
+    Word wrap in the editor shows the same line.
+  - Search for `exec(`, `eval(` and `compile(` on a line that also holds `requests`, `urlopen`, `Fernet` or `__import__`.
+  - Take the address of the repository from the project's package page or website, and compare its owner and `created_at`
+    in the GitHub API with the copy you found.
+  - Run an unknown tool in a container without a network and without your home folder, for example with `--network
+    none` and no volume mounts.
+  - Alert when a process writes a `.py` file into the Startup folder or straight into `AppData\Roaming` (Sysmon event
+    11).
   response:
-  - Remove the local copy.
-  - Treat the cookies, login data, keys and crypto wallets on the computer as stolen.
-  - If you install the tool again, verify the source before you do.
+  - Read the hidden line to get the host it asks, and search DNS and proxy logs for that host on all devices.
+  - Look for Python files in the Startup folder and for scheduled tasks that were created after the tool ran (Security
+    event 4698).
+  - End all browser sessions from the side of each service. The stolen cookies go on working after a local logout.
+  - Move crypto wallets to a new recovery phrase from a clean device, and install the computer again.
 report_to:
 - Report the repository to GitHub.
 attack:
@@ -180,4 +188,4 @@ limits:
   does not say how many of the 109 repositories GitHub removed.
 status: published
 created: '2026-12-26'
-updated: '2026-12-31'
+updated: '2027-01-01'

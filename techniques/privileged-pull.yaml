@@ -97,21 +97,26 @@ for_visitors:
   - GitHub's Policy insights list the workflow runs that its default policy blocked.
   - A pull request with a trivial change has a branch name that holds shell syntax or encoded text.
   what_to_do:
-  - Use the plain pull_request trigger when the workflow needs no write permission and no secrets.
-  - If it needs them, handle the code of the pull request in an unprivileged pull_request workflow, and do the privileged
-    part in a second workflow on workflow_run. Treat what the unprivileged run hands over as untrusted.
-  - Don't treat values that the sender controls, such as a branch name, as trusted.
-  - Don't rely on a label that a maintainer must set before the workflow runs, because the sender may push new changes
-    after the label is set.
-  - Since 2026-12-02 GitHub blocks this trigger by default in affected public repositories. If a workflow needs
-    it, allow it in an Actions event policy that is scoped to that workflow file, and only after you have confirmed
-    that the workflow can't run untrusted code with access to secrets or a privileged token.
-  - Give the job's token the least permissions it needs, and let the runner reach only the hosts it needs.
+  - Use the `pull_request` trigger. A run from a fork then gets a read-only token and no secrets.
+  - If a step needs write access, build in a `pull_request` workflow, hand the result over as an artifact, and do
+    the privileged step in a second workflow on `workflow_run`. Treat the artifact as untrusted data.
+  - Pass titles, branch names and comments to the shell through an `env` variable in quotes, and never as an expression
+    inside `run`.
+  - 'Don''t check out the head of the pull request under `pull_request_target`. If a job must read it, set `persist-credentials:
+    false` and run nothing from it.'
+  - Don't count on the approval setting for outside contributors or on a label. A `pull_request_target` workflow runs
+    regardless of that setting, and the sender can push again after a label is set.
+  - Since 2026-12-02 GitHub blocks this trigger by default in affected public repositories. Allow it only in an Actions
+    event policy for one workflow file, after you have confirmed that the workflow runs no code from the pull request.
+  - Set `permissions` in each job to what it needs, and limit the outbound hosts of the runner.
   response:
-  - Remove the workflow that was used.
-  - Revoke the tokens and secrets that may have been exposed, and make new ones.
-  - Review the GitHub audit logs for unusual API use.
-  - Check what was published in the project's name after the run.
+  - Disable the workflow, and cancel its queued and running jobs.
+  - Revoke every token and secret that the job could read, the personal access tokens among the secrets included.
+  - Search the audit log for what those tokens did after the run, such as pushes, new releases and changed workflow
+    files.
+  - Compare each package version and release since the run with its source commit, and withdraw those that don't match.
+  - Delete the Actions caches of the repository if the workflow had write access to them. By default GitHub now gives
+    runs on this trigger read-only access to the caches of the default branch.
 report_to:
 - Report the account that opened the pull request to GitHub.
 - If a package was published with stolen credentials, report it to the package registry.
@@ -182,4 +187,4 @@ limits:
 - It is not known how many public repositories still have such a workflow.
 status: published
 created: '2026-12-26'
-updated: '2026-12-31'
+updated: '2027-01-01'

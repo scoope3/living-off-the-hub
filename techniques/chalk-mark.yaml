@@ -84,14 +84,20 @@ for_visitors:
   - A server address that no longer answers does not show that the program has stopped. McAfee and Hunt
     Intelligence each describe a program that turns to GitHub when its own server cannot be reached.
   what_to_do:
-  - Keep a list of the people, network segments and devices that need GitHub, so that requests from elsewhere stand
-    out.
-  - Block GitHub services at the web proxy for devices that do not need them.
-  - Don't open attachments and links in e-mails from unknown sources, and keep antivirus software up to date.
+  - On the proxy, allow raw[.]githubusercontent[.]com, gist[.]githubusercontent[.]com and api[.]github[.]com only
+    for developer groups and build servers. Other staff can keep github[.]com itself, without some pictures in READMEs
+    and without installers that load files from these hosts.
+  - Alert when a process other than a browser, git, gh or an editor asks for these three hosts. Sysmon events 22 and
+    3 give the process in the Image field.
+  - Decrypt TLS for the three hosts on the proxy, so that the log holds the path of the file, the gist or the commit
+    search.
   response:
-  - Do not stop at blocking the server address that you know, because the program can fetch a new one from GitHub.
-  - Search your stored network logs for the lookup, which can stay the same when the attacker changes servers.
-  - Report the content to GitHub.
+  - Block the full path or the search term on the proxy together with the server address. The program reads the same
+    place again and gets the next address.
+  - Search the proxy log for that path on all devices, and take the process name from Sysmon event 22 or 3 on each
+    device that asked.
+  - Copy the commit history or the gist revisions before you report the content, because older versions can hold earlier
+    server addresses. Block those too.
 report_to:
 - Report the repository, gist or account to GitHub.
 attack:
@@ -152,4 +158,4 @@ limits:
   here.
 status: published
 created: '2026-12-26'
-updated: '2026-12-31'
+updated: '2027-01-01'

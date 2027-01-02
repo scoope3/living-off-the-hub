@@ -124,15 +124,23 @@ for_visitors:
   - Issues or discussions about the repository may already hold a warning. Trend Micro advises you to
     look for them.
   what_to_do:
-  - Review the code, its authors and every dependency before you run anything.
-  - Test a proof of concept in an isolated environment such as a virtual machine.
-  - Download code and dependencies from official and trusted repositories.
-  - Do not rely on a sandbox run of a single file.
+  - Build and run it in a virtual machine with a snapshot, without shared folders, clipboard or SSH agent, and with
+    a network that reaches only the test target.
+  - Read what the build starts before you build. That is the Makefile, the setup script, `PreBuildEvent` in a Visual
+    Studio project and every line of the Python requirements file.
+  - Run `find . -type f -exec file {} +` in the repository. An ELF program with the name of a build file, such as
+    aclocal.m4, or a Windows program in place of the Python code is the payload.
+  - Look up the owner and the upload date of each required package on PyPI, and read the package before you install
+    it. `--only-binary :all:` stops setup scripts, but not code that runs when the package is imported.
+  - Run the proof of concept as a whole in the sandbox, because a package from its requirements can wait until the
+    exploit loads it.
   response:
-  - If you built or ran such a proof of concept, treat the machine as compromised.
-  - On Linux, remove SSH keys that you did not authorise.
-  - If you ran the fake exploit of CVE-2023-35829, delete the kworker file, remove its path from the shell startup
-    file (bashrc) and check the temporary folder for its hidden PID file.
+  - Compare the `authorized_keys` file of SSH with your own list and remove the rest.
+  - For the fake exploit of CVE-2023-35829, delete `~/.local/kworker`, remove its line from `~/.bashrc` and look for
+    the hidden PID file in the temporary folder.
+  - Search the network logs of the machine for FTP (port 21) and for requests to api[.]mapbox[.]com.
+  - Replace the SSH keys, browser sessions and client credentials that the machine held, and go back to the snapshot
+    or install it again.
 report_to:
 - Report the repository and the account that holds it to GitHub.
 attack:
@@ -204,4 +212,4 @@ limits:
   say by whom.
 status: published
 created: '2026-12-26'
-updated: '2026-12-31'
+updated: '2027-01-01'

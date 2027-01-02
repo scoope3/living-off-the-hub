@@ -82,16 +82,21 @@ for_visitors:
   - Look at the commit history, because a README whose only real change is the host in the command is
     a warning sign.
   what_to_do:
-  - Don't use the command or the link, even if it was judged safe before.
-  - If you report the repository, give the date on which you saw it and the host it named then.
+  - Store the head commit of the repository and of its GitHub Pages source with every check. A new commit makes the
+    old verdict void. The README can stay the same while the linked page gets another host.
+  - Give allow verdicts on repository and GitHub Pages links a short lifetime on the proxy and in the scanner cache.
+  - Write detections for the form of the command, such as a download that goes straight into execution in PowerShell
+    event 4104. That form stays when the host changes.
+  - Name the commit in a report to GitHub, so that the reviewer sees the host you saw.
 prevention:
 - kind: block
-  advice: Block both the old and the new hosts in the feeds that have no warning.
+  advice: Keep a host on the blocklist after the README moves on, and add the new one on the same day. Refresh the
+    feed at least daily.
   basis:
   - windows-defender-cc-lure-repos
   - github-lure-page-hops
 - kind: switch on
-  advice: Keep DNS and proxy logs switched on, so that visits from before and after a change can be found.
+  advice: After each swap, search DNS and proxy logs for both hosts, back to the day the repository was created.
   basis:
   - windows-defender-cc-lure-repos
   - github-lure-page-hops
@@ -129,4 +134,4 @@ limits:
 - Whoever makes a commit also sets the date on it.
 status: published
 created: '2026-12-22'
-updated: '2026-12-31'
+updated: '2027-01-01'

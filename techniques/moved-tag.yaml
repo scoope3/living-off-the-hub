@@ -95,18 +95,20 @@ for_visitors:
     so workflows appeared to complete normally.
   - In March 2025 the secrets could be seen in the build log of the run.
   what_to_do:
-  - Name each action by a full commit hash.
-  - If you are an administrator, enforce this in the allowed actions policy. The same policy can block one action
-    or one version.
-  - If you maintain an action, switch on immutable releases, so that their Git tags cannot be changed or deleted.
-  - Search the code of your repositories for every use of the action.
-  - Give the token of a workflow only the permissions that it needs, and watch and limit the outbound connections
-    of runners.
+  - Switch on Require actions to be pinned to a full-length commit SHA in the Actions policy of the organisation.
+    A workflow that names a tag then fails.
+  - Let Dependabot raise the pinned SHA through a pull request, and read the diff of the action before you merge it.
+  - 'Set `permissions: contents: read` at the top of each workflow, and give a job more only where it needs it.'
+  - Replace stored cloud keys with OpenID Connect, so that the runner holds only a short-lived token.
+  - Put an allow-list of outbound hosts on the runners. In one variant the secrets go to a host that imitates the
+    vendor.
+  - If you maintain an action, switch on immutable releases. Their Git tags cannot be moved. Older releases stay open
+    to change until you publish them again.
   response:
-  - Stop using the action until the case is resolved.
-  - Review the logs of recent runs of the action for leaked secrets, and start with public repositories.
-  - Replace at once every secret that you find in a log.
-  - Delete the affected workflow runs, so that the logs with the secrets are no longer available.
+  - Block the action in the Actions policy with an entry that starts with an exclamation mark, such as `!OWNER/ACTION@*`.
+  - Find the affected runs. The log step Set up job names each action with the commit SHA that the tag pointed to.
+  - Search those logs for long Base64 text, and start with public repositories, where anyone can read them.
+  - Replace every secret that the job could read, then delete the logs of the run.
 report_to:
 - Report the compromised action to GitHub.
 attack:
@@ -180,4 +182,4 @@ limits:
   here.
 status: published
 created: '2026-12-26'
-updated: '2026-12-31'
+updated: '2027-01-01'
