@@ -158,9 +158,8 @@ class Pages(unittest.TestCase):
             for part, mine in ((rows, lambda x: x["github_feature"][0] == key), (more, lambda x: key in x["github_feature"][1:])):
                 self.assertEqual(re.findall(r'<a href="techniques/([^"]+)\.html">([^<]*)</a>', part),
                                  [(x["id"], build.e(x["name"])) for x in self.site.entries if mine(x)], key)
-        css = self.files["assets/style.css"].decode()
-        for key in known:
-            self.assertIn(f"\n.w-{key} {{ --bg:", css)
+        palette = re.search(r"\n\.w \.art, \.thumb\.w { ([^}]*)}", self.files["assets/style.css"].decode())[1]    # one for every drawing
+        self.assertEqual(re.findall(r"(--[a-z]+):", palette), ["--bg", "--ink", "--pop", "--pale", "--bad", "--face"])
 
     def test_every_technique_has_a_drawing_of_its_own(self):
         import xml.etree.ElementTree as tree

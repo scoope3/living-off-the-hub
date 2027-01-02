@@ -1,4 +1,4 @@
-"""One drawing for each technique, 320 by 200. A letter in `class` picks a colour of the GitHub feature the drawing stands in (site/worlds.css):
+"""One drawing for each technique, 320 by 200. A letter in `class` picks a colour of the one palette in site/worlds.css:
 k ink, p second colour, w light, g background, x the attacker's part; n, np, nw, nx are lines in those colours. The hook marks what the attacker put there."""
 import math
 
@@ -65,7 +65,7 @@ DRAWINGS = {
         + ring(244, 146, 38, "x") + box(216, 100, 20, 16, "x", 2, ' transform="rotate(-28 226 108)"') + line("M200 84l-8-10M214 78v-14M228 84l10-10", "nx") + hook(262, 118, 46),
     # Pages: a stage front
     "pages-detour": box(22, 22, 176, 136, "w", 6) + box(22, 22, 176, 24, "p", 6) + ring(36, 34, 4, "g") + ring(50, 34, 4, "g") + ring(64, 34, 4, "g") + box(84, 78, 52, 80, "g", 2) + ring(126, 120, 3, "w")
-        + line("M110 158c0 34 90 30 130 18s36-50 24-74", "nx fat") + line("M248 112l14-16 16 14", "nx fat") + box(216, 34, 86, 46, "x", 4) + word(228, 63, "detour", "g", 19) + hook(282, 78, 44),
+        + line("M110 158c0 34 90 30 130 18s36-50 24-74", "nx fat") + line("M248 112l14-16 16 14", "nx fat") + box(216, 34, 86, 46, "x", 4) + word(228, 63, "detour", "w", 19) + hook(282, 78, 44),
     # Releases: boxes and a wash
     "link-laundering": box(52, 12, 150, 172, "w", 8) + line("M52 46h150", "n") + ring(76, 29, 7, "k") + ring(100, 29, 7, "p") + box(150, 22, 36, 14, "p", 3) + ring(127, 114, 56, "k") + ring(127, 114, 44, "g")
         + '<g transform="rotate(-30 127 114)">' + line("M98 104h22a10 10 0 0 1 0 20h-22a10 10 0 0 1 0-20zM134 104h22a10 10 0 0 1 0 20h-22a10 10 0 0 1 0-20z", "nw") + line("M118 114h18", "nw") + "</g>"
@@ -85,9 +85,9 @@ DRAWINGS = {
     "leftover-forks": line("M160 42a56 56 0 1 0 .1 0z", "n dash") + line("M136 74l48 48M184 74l-48 48", "n") + table_fork(18, 44, "p") + table_fork(62, 44, "p") + table_fork(232, 44, "p") + table_fork(276, 44, "x") + hook(276, 138, 42),
     # Commits: one line of history
     "borrowed-byline": line("M70 196c0-70 40-84 90-84s90 14 90 84z", "k") + ring(160, 66, 40, "k") + line("M104 46h112M126 44c0-34 68-34 68 0z", "k fatk") + line("M138 66h12M170 66h12", "nx") + box(104, 128, 112, 54, "w", 6) + box(104, 128, 112, 20, "p", 6)
-        + word(114, 143, "author", "g", 13) + word(116, 172, "trusted", "g", 20) + hook(206, 116, 44),
+        + word(114, 143, "author", "k", 13) + word(116, 172, "trusted", "k", 20) + hook(206, 116, 44),
     "planted-task": line("M44 66h70l16 18h142v30H44z", "p") + line("M30 100h256l-16 74H46z", "w") + line("M160 100c0-30 0-40 2-54M162 60c-30 2-40-14-42-32 24 0 42 8 42 32zM162 48c4-24 22-32 44-32 0 22-14 36-44 32z", "x nx") + line("M0 186h320", "n")
-        + hook(148, 112, 56) + word(56, 160, ".vscode", "g", 17),
+        + hook(148, 112, 56) + word(56, 160, ".vscode", "k", 17),
     # Issues: voices
     "false-alarm": line("M160 28c44 0 54 36 56 74l16 30H88l16-30c2-38 12-74 56-74z", "p") + ring(160, 24, 9, "k") + line("M88 132h144", "n fat") + hook(146, 130, 54) + line("M66 56c-12 20-12 44 0 64M44 42c-20 30-20 62 0 92M254 56c12 20 12 44 0 64M276 42c20 30 20 62 0 92", "nx"),
     "helpful-stranger": line("M20 18h130a10 10 0 0 1 10 10v46a10 10 0 0 1-10 10H62l-22 20V84H20a10 10 0 0 1-10-10V28a10 10 0 0 1 10-10z", "w") + line("M30 40h106M30 60h70", "np") + line("M140 96h160a10 10 0 0 1 10 10v54a10 10 0 0 1-10 10h-16v22l-24-22H140a10 10 0 0 1-10-10v-54a10 10 0 0 1 10-10z", "x")
@@ -114,11 +114,11 @@ DRAWINGS = {
 # A threat on the Feeds page without a technique of its own: the GitHub feature whose colours it takes, and its drawing.
 THREATS = {
     "gta-package-setup-pages": ("pages", box(30, 20, 190, 132, "w", 6) + box(30, 20, 190, 24, "p", 6) + ring(44, 32, 4, "g") + ring(58, 32, 4, "g") + ring(72, 32, 4, "g") + line("M50 66h110M50 84h84", "np")
-        + box(50, 108, 150, 18, "g", 9) + box(50, 108, 112, 18, "p", 9) + line("M222 104c34 0 40 6 40 20m-10-8l10 12 10-12", "nx") + box(222, 134, 80, 54, "x", 4) + word(240, 170, "ZIP", "g", 24) + hook(286, 100, 44)),
+        + box(50, 108, 150, 18, "g", 9) + box(50, 108, 112, 18, "p", 9) + line("M222 104c34 0 40 6 40 20m-10-8l10 12 10-12", "nx") + box(222, 134, 80, 54, "x", 4) + word(240, 170, "ZIP", "w", 24) + hook(286, 100, 44)),
     "fake-integrity-scan-pages": ("pages", box(40, 24, 120, 150, "w", 6) + line("M60 54h80M60 76h80M60 98h50", "np") + ring(184, 96, 54, "k") + ring(184, 96, 42, "g") + line("M164 96l14 16 28-32", "n fat") + line("M224 136l44 44", "n fat")
-        + box(64, 120, 66, 44, "x", 4) + word(76, 150, "ZIP", "g", 20) + hook(116, 128, 42)),
+        + box(64, 120, 66, 44, "x", 4) + word(76, 150, "ZIP", "w", 20) + hook(116, 128, 42)),
     "fake-ai-plugin-clickfix": ("not-stated", box(24, 26, 150, 148, "w", 8) + box(44, 50, 110, 30, "p", 4) + line("M44 100h90M44 118h64", "np") + box(72, 134, 82, 28, "k", 6) + word(91, 154, "Copy", "w", 18) + line("M164 148c30 0 34-10 44-20", "nx dash")
         + box(208, 44, 88, 122, "k", 6) + box(218, 60, 68, 96, "w", 2) + box(234, 34, 36, 20, "p", 4) + box(226, 84, 52, 24, "x", 2) + word(232, 101, "&gt; ...", "w mono", 13) + hook(262, 96, 46)),
-    "mcp-kit-packages-wallet-stealer": ("not-stated", box(26, 76, 120, 100, "p", 4) + line("M26 104h120", "nw") + box(72, 76, 28, 28, "w") + word(62, 152, "tool", "w", 24) + box(174, 76, 120, 100, "p", 4) + line("M174 104h120", "nw") + box(220, 76, 28, 28, "w")
-        + word(198, 152, "tool-kit", "w", 20) + line("M156 126h8", "n") + box(206, 30, 54, 40, "x", 3) + line("M220 50h26", "nw") + hook(248, 34, 46)),
+    "mcp-kit-packages-wallet-stealer": ("not-stated", box(26, 76, 120, 100, "p", 4) + line("M26 104h120", "nw") + box(72, 76, 28, 28, "w") + word(62, 152, "tool", "k", 24) + box(174, 76, 120, 100, "p", 4) + line("M174 104h120", "nw") + box(220, 76, 28, 28, "w")
+        + word(198, 152, "tool-kit", "k", 20) + line("M156 126h8", "n") + box(206, 30, 54, 40, "x", 3) + line("M220 50h26", "nw") + hook(248, 34, 46)),
 }

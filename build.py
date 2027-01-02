@@ -284,31 +284,27 @@ class Site:
             if mine or others:
                 yield key, title, about, mine, others
 
-    def door(self, key, title, text):
-        return f'<a class="w w-{e(key)}" href="#{e(key)}">{e(title)}<span>{text}</span></a>'
+    def door(self, key, title):
+        return f'<a class="w w-{e(key)}" href="#{e(key)}">{e(title)}</a>'
 
     def index(self):
-        """The techniques under the GitHub feature that each one names first, every feature in a look of its own. The features stand in the order of
-        the list in the schema. Above them is a repository page with each feature in its place, and below them all names from A to Z."""
-        stages = library.closed_list(self.schema, "stage")
+        """The techniques under the GitHub feature that each one names first, in the order of the list in the schema.
+        Above them is a link to each feature."""
         link = lambda x: f'<a href="techniques/{e(x["id"])}.html">{e(x["name"])}</a>'
         doors, worlds = "", ""
         for key, title, about, mine, others in self.features():
-            doors += self.door(key, title, many(len(mine) + len(others), "technique"))
+            doors += self.door(key, title)
             rows = ""
             for x in mine:
                 shown = re.split(r"(?<=[.]) (?=[A-Z])", x["summary"], maxsplit=1)[0]
-                rows += (f'<li>{self.drawing(x)}<div><h3>{link(x)}</h3><p class="tactic">{e(", ".join(stages[s][0] for s in x["stage"]))}</p>'
-                         f'<p>{e(shown)}</p>{self.report_label(x)}</div></li>')
-            rows = f'<ul{" class=" + chr(34) + "one" + chr(34) if len(mine) == 1 else ""}>{rows}</ul>' if rows else ""
+                rows += f'<li><h3>{link(x)}</h3><p>{e(shown)}</p>{self.report_label(x)}</li>'
+            rows = f'<ul>{rows}</ul>' if rows else ""
             more = f'<p class="more">See also {", ".join(map(link, others))}</p>' if others else ""
             worlds += f'<section class="world w w-{e(key)}" id="{e(key)}"><header><h2>{e(title)}</h2><p>{e(about)}</p></header>{rows}{more}</section>'
-        names = "".join(f"<li>{link(x)}</li>" for x in self.entries)
-        body = f"""{HOOK_SYMBOL}<div class="intro">
-<h1>What are you looking at?</h1><p>Pick the part of GitHub to see how attackers abuse it. The hook marks what they put there.</p></div>
+        body = f"""<div class="intro">
+<h1>What are you looking at?</h1><p>Pick the part of GitHub to see how attackers abuse it.</p></div>
 <nav class="repo" aria-label="GitHub features">{doors}</nav>
-<div class="worlds">{worlds}</div>
-<section class="names"><h2>All techniques</h2><ul>{names}</ul></section>"""
+<div class="worlds">{worlds}</div>"""
         return self.page(f"{self.name} | GitHub abuse techniques for defenders", self.config["tagline"], body, current="index")
 
     def report_label(self, x, link=False):
@@ -531,12 +527,12 @@ class Site:
             f'<a href="{href}"{" aria-current=" + chr(34) + "page" + chr(34) if href == here else ""}>{label}</a>' for href, label in pages) + "</nav>"
 
     def coverage_page(self):
-        """The Detection page: a repository page as the way in, the rules in short, and then under each GitHub feature its techniques with their
+        """The Detection page: a link to each feature as the way in, the rules in short, and then under each GitHub feature its techniques with their
         rules and artifacts. Each technique stands in full under the feature that it names first."""
         doors = worlds = ""
         shown = set()    # a rule of two techniques stands in full under the first one
         for key, title, _, mine, others in self.features():
-            blocks, rules, count = "", 0, 0
+            blocks = ""
             for x in mine:
                 names = {r["name"]: r["about"] for r in x.get("rules", [])}
                 new = "".join(self.rule(name, names[name], "h4", kind=True) for name in self.by_level(names) if name not in shown)
@@ -545,15 +541,13 @@ class Site:
                 table = self.artifacts([x], [slot for slot in PLACES if x["detection"][slot]], label=f'Artifacts of {x["name"]}')
                 if not names and not table:
                     continue
-                rules, count = rules + len(names), count + sum(len(x["detection"][slot]) for slot in PLACES)
                 blocks += (f'<article id="{e(x["id"])}"><header><div class="thumb w w-{e(key)}">{self.drawing(x)}</div>'
                            f'<h3><a href="techniques/{e(x["id"])}.html">{e(x["name"])}</a></h3></header>'
                            + (f'<ul class="rules">{new}</ul>' if new else "") + (f'<p>See also {again}</p>' if again else "") + table + "</article>")
             others = [x for x in others if x.get("rules") or any(x["detection"].values())]
             if not blocks and not others:
                 continue
-            total = ", ".join([many(rules, "rule")] * bool(rules) + [many(count, "artifact")] * bool(count)) or many(len(others), "technique")
-            doors += self.door(key, title, total)
+            doors += self.door(key, title)
             more = ", ".join(f'<a href="#{e(x["id"])}">{e(x["name"])}</a>' for x in others)
             worlds += (f'<section class="covered" id="{e(key)}"><header class="w w-{e(key)}"><h2>{e(title)}</h2></header>{blocks}'
                        + (f'<p class="more">See also {more}</p>' if more else "") + "</section>")

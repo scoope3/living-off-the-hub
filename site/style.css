@@ -1,5 +1,5 @@
 /* A lake at night, and by day in light mode. On a route, blue means the step happens on GitHub, red means the visitor has left it.
-   Each ATT&CK tactic has a colour of its own, and worlds.css holds the looks of the GitHub features. */
+   Each ATT&CK tactic has a colour of its own, and worlds.css holds the drawings and the lists by GitHub feature. */
 :root {
   color-scheme: dark;
   --water: #0d1d2b; --panel: #15293a; --ink: #e7eef4; --soft: #a4b8c8; --line: #2c465b;
@@ -127,12 +127,12 @@ main { padding-bottom: 4rem; }
 .card { padding: 1.2rem 1.35rem 1.35rem; background: var(--panel); border-radius: 0.75rem; }
 .card code { font-size: 0.9em; overflow-wrap: anywhere; }
 .card h3, .body .card h3 { margin: 0 0 0.5rem; font-size: 1.15rem; }
-.cards { display: grid; gap: 1rem; grid-template-columns: repeat(auto-fit, minmax(min(100%, 15.5rem), 1fr)); }
+.cards { display: grid; gap: 1rem; grid-template-columns: repeat(auto-fit, minmax(min(100%, 26rem), 1fr)); }
 .attack, .cards { align-items: start; } .strip ~ .panel { margin-top: 1.5rem; } .scene .more { margin-top: 0.75rem; font-size: 1rem; }
-.attack { display: grid; gap: 1rem; grid-template-columns: minmax(0, 1fr) minmax(0, 2fr); }
-.body .how { list-style: none; padding: 0; display: grid; gap: 1rem; grid-template-columns: repeat(auto-fit, minmax(min(100%, 18rem), 1fr)); }
-.body .how li { display: flex; gap: 0.9rem; margin: 0; max-width: none; padding: 1.1rem 1.2rem; border: 1px solid var(--line); border-radius: 0.75rem; }
-.number { flex: none; display: grid; place-items: center; width: 2.1rem; height: 2.1rem; border-radius: 50%; font: 700 1.05rem/1 var(--slab); }
+.attack { display: grid; gap: 1.5rem 2.5rem; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
+.body .how { list-style: none; padding: 0.4rem 0 0; display: grid; gap: 0.9rem; }
+.body .how li { display: flex; gap: 0.9rem; margin: 0; max-width: 62ch; }
+.number { flex: none; display: grid; place-items: center; width: 1.7rem; height: 1.7rem; border: 1px solid var(--line); border-radius: 50%; font: 700 0.9rem/1 var(--text); }
 .body .variants { margin-top: 1rem; } .variants summary { font-weight: 700; } .variants ul { margin-top: 0.4rem; }
 .body .dated { list-style: none; padding: 0; }
 .body .dated li { display: grid; grid-template-columns: 12rem minmax(0, 1fr); gap: 0 1.5rem; margin: 0; max-width: none; padding-block: 0.9rem; border-top: 1px solid var(--line); }

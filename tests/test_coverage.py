@@ -256,7 +256,7 @@ class Coverage(unittest.TestCase):
         self.assertIn('<div class="intro"><h1>Detection</h1><p>', self.page)
         features = [build.e(title) for _, title, *_ in self.site.features()]
         self.assertEqual(re.findall(r"<h2>([^<]*)</h2>", self.page), ["Rules"] + features)
-        self.assertEqual(re.findall(r'<a class="w w-[a-z-]+" href="#[a-z-]+">([^<]*)<span>', self.page), features)
+        self.assertEqual(re.findall(r'<a class="w w-[a-z-]+" href="#[a-z-]+">([^<]*)</a>', self.page), features)
         for name, data in self.files.items():
             for old in ("On the device", "In DNS, proxy and firewall logs", "On the repository", "On the GitHub account", "On the package page",
                         "Look-alikes", "What to look for", "Visible signs", "Account and Audit Log Artifacts"):

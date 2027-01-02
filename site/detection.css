@@ -24,20 +24,18 @@
 .artifacts .place th { padding-top: 1.3rem; color: var(--ink); font-family: var(--slab); }
 .rules .kind { margin: 0 0 0.15rem; font-weight: 700; font-size: 0.95rem; color: var(--red); }
 
-/* The Detection page: two ways in, the rules in short, and a plain sheet for each GitHub feature under a strip in its look. */
+/* The Detection page: two ways in, the rules in short, and a part for each GitHub feature. */
 .views { display: flex; flex-wrap: wrap; gap: 0.5rem; margin-bottom: 1.5rem; }
 .views a { padding: 0.55rem 1.1rem; border: 2px solid var(--line); border-radius: 2rem; color: var(--ink); text-decoration: none; }
 .views a:hover { border-color: var(--blue); } .views a[aria-current] { background: var(--ink); border-color: var(--ink); color: var(--water); }
 .all-rules, .covered, .log-group { margin-bottom: 3.5rem; scroll-margin-top: 1rem; }
 .all-rules h2, .log-group h2 { font-size: 1.8rem; margin-bottom: 0.8rem; }
 .all-rules p { margin-top: 1rem; }
-.covered > header { padding: 1.1rem clamp(1rem, 3vw, 2rem); border-radius: 0.8rem 0.8rem 0 0; }
-.covered h2 { font-family: var(--face); font-size: clamp(1.9rem, 1.4rem + 2vw, 2.9rem); line-height: 1.05; }
-.covered > article, .covered > .more { padding: 1.75rem clamp(1rem, 3vw, 2rem); border: 2px solid var(--line); border-top: 0; }
-.covered > :last-child { border-radius: 0 0 0.8rem 0.8rem; }
+.covered h2 { font-size: 1.8rem; }
+.covered > article, .covered > .more { padding-block: 1.5rem; }
 .covered article { scroll-margin-top: 1rem; }
 .covered article > header { display: flex; align-items: center; gap: 1.1rem; margin-bottom: 1rem; }
-.covered h3 { font-size: 1.5rem; } .covered h4 { font: 700 1.15rem/1.3 var(--slab); margin: 0; }
+.covered h3 { font-size: 1.3rem; } .covered h4 { font: 700 1.15rem/1.3 var(--slab); margin: 0; }
 .covered .rules { list-style: none; padding: 0; margin-bottom: 1rem; } .rules > li { scroll-margin-top: 1rem; }
 .covered .rules p { max-width: 68ch; }
 .log-group h3 { font-size: 1.15rem; margin: 1.4rem 0 0.4rem; }

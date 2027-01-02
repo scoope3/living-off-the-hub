@@ -179,11 +179,10 @@ class FeedTest(unittest.TestCase):
                     self.assertNotIn(tag, text, name)
         self.assertNotRegex(files["assets/theme.js"], r"(?i)https?:|fetch|XMLHttp|import|innerHTML|eval|cookie|src")
 
-    def test_every_technique_stands_once_in_the_world_of_its_feature_and_once_by_name(self):
+    def test_every_technique_stands_once_under_its_feature(self):
         page = self.files()["index.html"]
         ids = sorted(x["id"] for x in build.Site(ROOT, entries_out=BAD.entries).entries)
         self.assertEqual(sorted(re.findall(r'<h3><a href="techniques/([^"]+)\.html"', page)), ids)
-        self.assertEqual(sorted(re.findall(r'href="techniques/([^"]+)\.html"', page.split('<section class="names">')[1])), ids)
 
     def test_every_address_on_the_feeds_page_opens(self):
         """A person who opens the printed MISP address gets a page, not GitHub's 404."""
