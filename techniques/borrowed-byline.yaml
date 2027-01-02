@@ -83,8 +83,8 @@ for_visitors:
   what_to_do:
   - Add the ruleset rule Require signed commits to the default branch. An unsigned commit under a borrowed name is
     then rejected at the push. Every contributor has to set up signing before that.
-  - Put `.github/workflows/` into CODEOWNERS and require a review from code owners, because the commits under Dependabot's
-    name added workflow files.
+  - Put the folder with the workflow files into CODEOWNERS and require a review from code owners, because the commits
+    under Dependabot's name added workflow files.
   - Block classic personal access tokens in the token policy of the organisation, and set a maximum lifetime for fine-grained
     ones.
   - Treat a commit by dependabot[bot] or renovate[bot] as forged when its `verification` object in the GitHub API

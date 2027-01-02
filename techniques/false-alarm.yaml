@@ -102,8 +102,7 @@ for_visitors:
   - Revoke the app under Settings, Applications, Authorized OAuth Apps, and every other OAuth or GitHub App there
     that you don't know.
   - Search the audit log for pushes, new repositories and changes of visibility after the time of the authorisation.
-  - Look for changed files in `.github/workflows/`, new deploy keys, new webhooks and private gists that nobody on
-    the team made.
+  - Look for changed workflow files, new deploy keys, new webhooks and private gists that nobody on the team made.
   - Replace the Actions secrets of every repository that the app could write to.
   - If you pasted a command from a scanner site into the Run box, isolate the computer and read the command in the
     registry under `RunMRU`. Then end all sessions and replace passwords and keys from a clean device.
