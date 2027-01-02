@@ -101,7 +101,7 @@ class Off(unittest.TestCase):
         for line in ("show_detections: false\n", "", "show_detections: 'yes'\n"):    # only a plain true switches them on
             files, entries = self.files(line)
             with self.subTest(line):
-                self.assertFalse([k for k in files if k in ("coverage.html", "logs.html") or k.startswith("rules/")])
+                self.assertFalse([k for k in files if k in ("coverage.html", "logs.html", "assets/filter.js") or k.startswith("rules/")])
                 for x in json.loads(files["entries.json"])["entries"]:
                     self.assertFalse({"detection", "rules", "coverage"} & set(x))
                 checks = [text for x in entries for slot in x["detection"].values() for a in slot for text in (build.code(a["field"]), build.conditions(a["value"]))]
@@ -118,14 +118,14 @@ class Off(unittest.TestCase):
                     for text in [*checks, "A Sample Rule", "sample-rule"]:
                         self.assertNotIn(build.e(text), page, name)
                         self.assertNotIn(json.dumps(text, ensure_ascii=False), page, name)
-                    for text in ("coverage.html", "logs.html", "<h2>Detection</h2>", "<h2>Rules</h2>", 'class="artifacts"', 'class="rule-facts"', build.HUNTS, "rules/index.json",
+                    for text in ("coverage.html", "filter.js", "<h2>Detection</h2>", "<h2>Rules</h2>", 'class="artifacts"', 'class="rule-facts"', build.HUNTS, "rules/index.json",
                                  *build.PLACES.values(), "Visible signs", "False positives"):
                         self.assertNotIn(text, page, name)
 
     def test_they_come_back_with_the_switch(self):
         files, _ = self.files("show_detections: true\n")
         self.assertIn("coverage.html", files)
-        self.assertIn("logs.html", files)
+        self.assertIn("assets/filter.js", files)
         self.assertIn("rules/sample-rule.yml", files)
         self.assertIn("rules/index.json", files)
 
@@ -149,18 +149,13 @@ class Coverage(unittest.TestCase):
         self.site = build.Site(self.root)
         self.files = build.render(self.root)
         self.page = self.files["coverage.html"].decode()
-        self.logs = self.files["logs.html"].decode()
 
     def blocks(self, page=None):
         """The part of the Detection page for each technique."""
-        return dict(re.findall(r'<article id="([^"]*)">(.*?)</article>', page or self.page, re.S))
-
-    def groups(self, page=None):
-        """The part of the page by log for each log."""
-        return dict(re.findall(r'<section class="log-group" id="[^"]*"><h2>([^<]*)</h2>(.*?)</section>', page or self.logs, re.S))
+        return dict(re.findall(r'<details class="covered" id="([^"]*)"[^>]*>(.*?)</table></details>', page or self.page, re.S))
 
     def rows(self, table):
-        return [dict(re.findall(r'<td data-label="([^"]*)"><div>(.*?)</div></td>', row, re.S)) for row in re.findall(r"<tr>(<td.*?)</tr>", table, re.S)]
+        return [dict(re.findall(r'<td data-label="([^"]*)"><div>(.*?)</div></td>', row, re.S)) for row in re.findall(r"<tr[^>]*>(<td.*?)</tr>", table, re.S)]
 
     def same(self, row, a):
         ids = a.get("event_id", [])
@@ -189,22 +184,25 @@ class Coverage(unittest.TestCase):
                 self.assertEqual(exported[x["id"]][slot], {"seen_in_cases": seen, "reported": len(x["detection"][slot]) - seen})
             self.assertEqual(exported[x["id"]]["rules"], len(x.get("rules", [])))
 
-    def test_every_artifact_and_rule_is_on_the_page_by_log(self):
-        groups = self.groups()
-        self.assertEqual(list(groups), [g for g in build.LOG_GROUPS if g in groups])
-        found = {group: [r for r in self.rows(text) if "Field" in r] for group, text in groups.items()}
-        wanted = {}
-        for x in self.site.entries:
-            for slot in build.PLACES:
-                for a in x["detection"][slot]:
-                    group = build.log_group(slot, a["log"])
-                    wanted.setdefault(group, []).append(a)
-                    row, = [r for r in found[group] if self.same(r, a)]
-                    self.assertIn(f'<a href="techniques/{x["id"]}.html">{build.e(x["name"])}</a>', row["Technique"])
-        for group, rows in found.items():
-            self.assertLessEqual(len(rows), len(wanted.get(group, [])))
-            self.assertEqual(re.search(rf'<a href="#{build.anchor(group)}">[^<]*</a> <span class="quiet">([^<]*)</span>', self.logs)[1].endswith(build.many(len(rows), "artifact")), bool(rows))
-        self.assertIn('<a href="coverage.html#sample-rule">A Sample Rule</a>', groups["PowerShell"])
+    def test_the_filter_knows_every_row_and_offers_what_is_there(self):
+        """Each rule and artifact carries the value of its log, each technique its features, and the three lists hold these values and no others."""
+        offered = {name: dict(re.findall(r'<option value="([^"]+)">([^<]*)</option>', inside)) for name, inside in re.findall(r'<select id="([a-z]+)"[^>]*>(.*?)</select>', self.page)}
+        self.assertEqual(list(offered), ["feature", "technique", "log"])
+        known = library.closed_list(self.site.schema, "github_feature")
+        covered = [x for x in self.site.entries if x.get("rules") or any(x["detection"].values())]
+        self.assertEqual(offered["technique"], {x["id"]: build.e(x["name"]) for x in covered})
+        self.assertEqual(offered["feature"], {key: build.e(known[key][0]) for key in known if any(key in x["github_feature"] for x in covered)})
+        logs, blocks = {build.anchor(build.log_group("endpoint", "PowerShell Operational"))}, self.blocks()
+        self.assertEqual(list(blocks), [x["id"] for x in covered])
+        for x in covered:
+            self.assertIn(f'id="{x["id"]}" data-features="{" ".join(x["github_feature"])}">', self.page)
+            wanted = sorted(build.anchor(build.log_group(slot, a["log"])) for slot in build.PLACES for a in x["detection"][slot])
+            self.assertEqual(sorted(re.findall(r'<tr data-log="([a-z-]+)">', blocks[x["id"]])), wanted)
+            logs |= set(wanted)
+        self.assertEqual(set(offered["log"]), logs)
+        self.assertIn('<li id="sample-rule" data-rule="sample-rule" data-log="powershell">', blocks[test_rules.TECHNIQUE])
+        self.assertIn('<tr data-log="powershell"><td data-label="Rule"><div><a href="#sample-rule">', self.page)
+        self.assertIn('aria-label="Detections" hidden>', self.page)    # without the script there is no form
 
     def test_the_group_of_a_log(self):
         for slot, log, group in (("endpoint", "Sysmon", "Sysmon"), ("network", "Sysmon", "Sysmon"), ("endpoint", "PowerShell Operational", "PowerShell"),
@@ -214,49 +212,43 @@ class Coverage(unittest.TestCase):
                                  ("repository", "README", "Files in the repository"), ("package_registry", "npm registry metadata", "Package registries")):
             self.assertEqual(build.log_group(slot, log), group)
 
-    def test_every_link_inside_the_two_pages_has_a_target(self):
-        ids = {name: re.findall(r' id="([^"]*)"', self.files[name].decode()) for name in ("coverage.html", "logs.html")}
-        for name, found in ids.items():
-            self.assertEqual(len(found), len(set(found)), name)
-            for page, target in re.findall(r'href="((?:coverage|logs)\.html)?#([^"]*)"', self.files[name].decode()):
-                self.assertIn(target, ids[page or name])
+    def test_every_link_inside_the_page_has_a_target(self):
+        ids = re.findall(r' id="([^"]*)"', self.page)
+        self.assertEqual(len(ids), len(set(ids)))
+        for target in re.findall(r'href="#([^"]*)"', self.page):
+            self.assertIn(target, ids)
 
-    def test_a_rule_of_two_techniques_stands_once_in_full(self):
-        one, two = [x for x in self.site.entries if not library.from_report(x)][:2]
+    def test_a_rule_of_two_techniques_stands_under_both(self):
+        one, two = [x for x in self.site.entries if not library.from_report(x) and x["id"] != test_rules.TECHNIQUE][:2]
         for x in (one, two):
             x["rules"] = [{"name": "sample-rule", "about": "A line for the tests."}]
         page = self.site.coverage_page()
-        self.assertEqual(page.count('id="sample-rule"'), 1)
-        self.assertEqual(sum('<p>See also <a href="#sample-rule">A Sample Rule</a></p>' in text for text in self.blocks(page).values()), 1 + (test_rules.TECHNIQUE not in (one["id"], two["id"])))
+        self.assertEqual(page.count(' id="sample-rule"'), 1)
+        self.assertEqual([name for name, text in self.blocks(page).items() if 'data-rule="sample-rule"' in text], sorted([one["id"], two["id"], test_rules.TECHNIQUE]))
 
-    def test_the_same_artifact_of_two_techniques_is_one_row(self):
-        one, two = [x for x in self.site.entries if not library.from_report(x)][:2]
-        rows = lambda x: [{"log": "Sysmon", "event_id": [12, 13], "field": "TargetObject", "value": "*\\sample; Image: *\\sample.exe", "status": "seen in cases",
-                           "basis": [x["seen_in"][0]["case"]]}, {"log": "Another log", "field": "a", "value": "b", "status": "seen in cases", "basis": [x["seen_in"][0]["case"]]}]
-        for x in (one, two):
-            x["detection"] = {**x["detection"], "endpoint": rows(x)}
-        table = self.site.artifacts([one, two], ["endpoint"], technique=True)
+    def test_the_cells_of_an_artifact(self):
+        one = next(x for x in self.site.entries if not library.from_report(x))
+        basis = {"status": "seen in cases", "basis": [one["seen_in"][0]["case"]]}
+        one["detection"] = {**{slot: [] for slot in one["detection"]}, "endpoint": [
+            {"log": "Sysmon", "event_id": [12, 13], "field": "TargetObject", "value": "*\\sample; Image: *\\sample.exe", **basis}, {"log": "Another log", "field": "a", "value": "b", **basis}]}
+        table = self.site.artifacts(one)
         other, row = self.rows(table)
         self.assertNotIn("Event ID", other)
         self.assertIn("<td></td>", table)
+        self.assertNotIn("data-log", table)    # only the Detection page has the filter
         self.assertEqual(row["Event ID"], "12, 13")
         self.assertEqual(row["Value"], "<code>*\\<wbr>sample</code><br><code>Image: *\\<wbr>sample.exe</code>")
         self.assertEqual(build.code("commit.author.name"), "<code>commit.<wbr>author.<wbr>name</code>")
         self.assertEqual(build.code("/a/b or /c.txt"), "<code>/a/<wbr>b or /c.txt</code>")
-        self.assertTrue(all(f'techniques/{x["id"]}.html' in row["Technique"] for x in (one, two)))
-        self.assertNotIn(">Technique<", self.site.artifacts([one], ["endpoint"]))
-        for x in (one, two):
-            x["detection"]["endpoint"].pop(0)
-        self.assertNotIn("Event ID", self.site.artifacts([one, two], ["endpoint"], technique=True))    # no row has one
+        one["detection"]["endpoint"].pop(0)
+        self.assertNotIn("Event ID", self.site.artifacts(one))    # no row has one
 
     def test_the_headings_are_the_ones_of_the_trade(self):
         self.assertEqual(list(build.PLACES.values()), ["Endpoint Artifacts", "Network Artifacts", "Repository Artifacts",
                                                        "Account Artifacts", "Package Registry Artifacts"])
         self.assertEqual((build.RULES, build.HUNTS), ("Detections", "Threat Hunting"))
         self.assertIn('<div class="intro"><h1>Detection</h1><p>', self.page)
-        features = [build.e(title) for _, title, *_ in self.site.features()]
-        self.assertEqual(re.findall(r"<h2>([^<]*)</h2>", self.page), ["Rules"] + features)
-        self.assertEqual(re.findall(r'<a class="w w-[a-z-]+" href="#[a-z-]+">([^<]*)</a>', self.page), features)
+        self.assertEqual(re.findall(r"<h2>([^<]*)</h2>", self.page), ["Rules", "Techniques"])
         for name, data in self.files.items():
             for old in ("On the device", "In DNS, proxy and firewall logs", "On the repository", "On the GitHub account", "On the package page",
                         "Look-alikes", "What to look for", "Visible signs", "Account and Audit Log Artifacts"):
@@ -279,7 +271,7 @@ class Coverage(unittest.TestCase):
         rest = ('<details><summary>Sigma<span class="sr">: A Sample Rule</span></summary>'
                 f'<pre tabindex="0" role="region" aria-label="A Sample Rule"><code>{logic}</code></pre></details>'
                 '<p><a href="%srules/sample-rule.yml" download>Download<span class="sr"> the rule A Sample Rule</span></a></p></li></ul>')
-        self.assertIn(f'<ul class="rules"><li id="sample-rule"><p class="kind">Detection</p><h4>A Sample Rule</h4><p>A line for the tests.</p>{facts}{rest % ""}',
+        self.assertIn(f'<ul class="rules"><li id="sample-rule" data-rule="sample-rule" data-log="powershell"><p class="kind">Detection</p><h4>A Sample Rule</h4><p>A line for the tests.</p>{facts}{rest % ""}',
                       self.blocks()[technique])
         short = {"Rule": '<a href="#sample-rule">A Sample Rule</a>', "Technique": f'<a href="techniques/{technique}.html">{name}</a>',
                  "Log": "PowerShell Operational 4104", "Level": "high", "Type": "Detection"}
@@ -329,7 +321,7 @@ class Coverage(unittest.TestCase):
         x = next(x for x in self.site.entries if x["detection"]["network"])
         x["name"] = "<b>bold</b>"
         x["detection"]["network"][0].update(log="<b>bold</b>", field="<b>bold</b>", value="<b>bold</b>; Image: <b>bold</b>")
-        for page in (self.site.coverage_page(), self.site.logs_page(), self.site.entry(x)):
+        for page in (self.site.coverage_page(), self.site.entry(x)):
             self.assertNotIn("<b>", page)
             self.assertGreaterEqual(page.count("&lt;b&gt;bold"), 5)
 

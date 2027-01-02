@@ -229,7 +229,7 @@ class Contribute(unittest.TestCase):
             form = path.removeprefix("issues/new?template=")
             self.assertTrue((ROOT / ".github/ISSUE_TEMPLATE" / form if form != path else ROOT / path.removeprefix("blob/main/")).is_file(), path)
         for name, data in files.items():
-            if name.endswith(".html"):
+            if name.endswith(".html") and name != "logs.html":    # it only leads on to the Detection page
                 self.assertIn('contribute.html"', data.decode(), name)
         self.assertNotIn("about.html#", files["contribute.html"].decode())    # the page has no section to jump to
 

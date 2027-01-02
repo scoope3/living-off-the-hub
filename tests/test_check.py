@@ -146,11 +146,14 @@ class Pages(unittest.TestCase):
         known = library.closed_list(self.site.schema, name)
         return [known[key][0] for key in known if key in x[name]]
 
-    def test_every_feature_in_use_has_a_door_and_a_world_with_its_techniques(self):
+    def test_every_feature_in_use_has_a_bar_and_a_list_of_its_techniques(self):
         page = self.files["index.html"].decode()
         known = library.closed_list(self.site.schema, "github_feature")
         used = [key for key in known if any(key in x["github_feature"] for x in self.site.entries)]
-        self.assertEqual(re.findall(r'<a class="w w-([a-z-]+)" href="#([a-z-]+)">', page), [(key, key) for key in used])
+        bars = re.findall(r'<a href="#([a-z-]+)"><span class="label">([^<]*)</span><span class="bar" style="--share: ([0-9.]+)" aria-hidden="true"></span><span class="value">([0-9]+)<', page)
+        number = {key: sum(key in x["github_feature"] for x in self.site.entries) for key in used}
+        most = max(number.values())
+        self.assertEqual(bars, [(key, build.e(known[key][0]), f"{number[key] / most:.3f}", str(number[key])) for key in sorted(used, key=lambda key: -number[key])])
         worlds = re.findall(r'<section class="world w w-([a-z-]+)" id="([a-z-]+)"><header><h2>([^<]*)</h2><p>([^<]*)</p></header>(.*?)</section>', page)
         self.assertEqual([w[:4] for w in worlds], [(key, key, *map(build.e, known[key])) for key in used])
         for key, *_, inside in worlds:

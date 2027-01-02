@@ -169,15 +169,21 @@ class FeedTest(unittest.TestCase):
         self.assertEqual(data["count"], len(rows))
         self.assertNotIn("", [x for r in data["indicators"] for x in r["cases"] + r["linked_to"]])
 
-    def test_the_only_script_is_the_one_for_the_colours(self):
+    def test_the_only_scripts_are_the_colours_and_the_filter(self):
         files = self.files()
         for name, text in files.items():
-            if name.endswith(".html"):
-                self.assertEqual(re.findall(r"<script[^>]*>[^<]*", text), [f'<script src="{"../" * name.count("/")}assets/theme.js">'], name)
-                self.assertEqual(re.findall(r"<button[^>]*>", text), ['<button class="theme" type="button" hidden>'], name)
-                for tag in ("<form", "<select", "<input"):
-                    self.assertNotIn(tag, text, name)
-        self.assertNotRegex(files["assets/theme.js"], r"(?i)https?:|fetch|XMLHttp|import|innerHTML|eval|cookie|src")
+            if name.endswith(".html") and name != "logs.html":    # it only leads on to the Detection page
+                filters = name == "coverage.html"
+                self.assertEqual(re.findall(r"<script[^>]*>[^<]*", text),
+                                 [f'<script src="{"../" * name.count("/")}assets/theme.js">'] + ['<script src="assets/filter.js">'] * filters, name)
+                self.assertEqual(re.findall(r"<button[^>]*>", text), ['<button class="theme" type="button" hidden>'] + ['<button type="reset" hidden>'] * filters, name)
+                self.assertEqual([text.count(tag) for tag in ("<form", "<select", "<input")], [1, 3, 1] if filters else [0, 0, 0], name)
+        self.assertIn('content="0; url=coverage.html"', files["logs.html"])
+        self.assertNotIn("<script", files["logs.html"])
+        for said in ('addEventListener("popstate"', "event && !event.keep"):    # Back changes the form, and an address keeps its hash
+            self.assertIn(said, files["assets/filter.js"])
+        for name in ("assets/theme.js", "assets/filter.js"):
+            self.assertNotRegex(files[name], r"(?i)https?:|fetch|XMLHttp|import|innerHTML|eval|cookie|\bsrc\b")
 
     def test_every_technique_stands_once_under_its_feature(self):
         page = self.files()["index.html"]
